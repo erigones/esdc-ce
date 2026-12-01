@@ -124,4 +124,24 @@ for f in usr/include/demangle.h \
     fi
 done
 
+# illumos 18349: pchsmbus panics on unexpected I/O error.
+# Un interrupt SMBus spurio con ps_req == NULL fa dereferenziare NULL in
+# pchsmbus_io_error(); la correzione upstream aggiunge la guardia e azzera
+# HSTS in attach. Va applicata al sorgente e al tree di build.
+PATCH_FILE="${PATCH_FILE:-/data/illumos-18349.patch}"
+if [ -f "$PATCH_FILE" ]; then
+    for T in /data/erigonos-2026/illumos-joyent \
+             /data/erigonos-2026/smartos-live/projects/illumos; do
+        P="$T/usr/src/uts/common/io/i2c/ctrl/pchsmbus/pchsmbus.c"
+        [ -f "$P" ] || continue
+        if ! grep -q 'ps_stat_nintr' "$P"; then
+            (cd "$T" && patch -p1 < "$PATCH_FILE") || exit 1
+            echo "patch illumos 18349: $T"
+        fi
+    done
+    # forza la ricompilazione del modulo e del boot_archive che lo contiene
+    rm -f /data/erigonos-2026/smartos-live/projects/illumos/usr/src/uts/intel/pchsmbus/obj64/pchsmbus.o \
+          /data/erigonos-2026/smartos-live/projects/illumos/usr/src/uts/intel/pchsmbus/obj64/pchsmbus
+fi
+
 echo "build-fix completato"

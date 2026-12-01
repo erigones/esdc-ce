@@ -21,6 +21,7 @@ sono descritti nel documento `BUILD-erigonos-2026.md` consegnato con la build.
 | `build-fix.sh` | correzioni idempotenti ai sorgenti, da rilanciare prima di ogni build |
 | `etcrelease-fix.py` | `tools/build_etcrelease` tollera repo git senza remote/commit (già incluso nella patch, utile come script a sé) |
 | `nsadmin-fix.py` | `cmd/nsadmin/Makefile` tollerante a `BUILDVERSION_EXEC` (in un tree senza `.git` `/etc/versions/build` fallisce) |
+| `illumos-18349.patch` | Correzione runtime illumos #18349 (`pchsmbus`): guardia `ps_req == NULL` in `pchsmbus_io` e clear di `HSTS` in attach; applicata da `build-fix.sh` a `illumos-joyent` e `smartos-live/projects/illumos` |
 
 Le correzioni `build-fix.sh`/`*.py` usano i percorsi del build host
 (`/data/erigonos-2026`): se il bundle sta altrove vanno adattati i percorsi in
@@ -43,14 +44,22 @@ FORCE_PKGSRC=1 SKIP_PKGIN=yes MAX_JOBS=12 ./setup.sh
 # risultato: smartos-live/output/platform-<stamp>.tgz
 ```
 
+`illumos-18349.patch` deve essere presente in `/data/illumos-18349.patch` sul
+build host (oppure passare `PATCH_FILE=/percorso/illumos-18349.patch`);
+`build-fix.sh` lo applica a entrambi i tree e rimuove gli oggetti `pchsmbus`
+per forzare la ricompilazione. La build risultante resta una piattaforma
+`esdc_<stamp>` (ErigonOS/Danube Cloud), non un SmartOS vanilla.
+
 Il `default.configure-build` del bundle punta alle closed bins e a
 `illumos-adjunct` con URL `file://` locali: è una modifica d'ambiente, non parte
 della patch, e viene riscritta da `setup.sh` a ogni build.
 
 ## Cosa cambia nella patch
 
-Nessuna modifica riguarda codice eseguito a runtime: sono correzioni di build e
-adattamenti all'ambiente.
+Le modifiche della patch `smartos-live` sono di build/adattamento e non toccano il
+runtime. `illumos-18349.patch` è invece l'unica modifica runtime: corregge il
+panic `pchsmbus` che si verifica su sun2 (X4150) quando un interrupt SMBus
+spurio arriva senza una richiesta attiva.
 
 | File | Modifica |
 |---|---|
@@ -84,3 +93,7 @@ controlla lo SHA-1 del kernel e l'hash del `boot_archive`, poi scambia la
 directory `platform`. Richiede ≈930 MiB liberi in `/tmp` e ≈355 MiB liberi sulla
 chiavetta. `esdc-platform-upgrade-usb.sh` (riscrittura completa della chiavetta
 da un'immagine `.img.gz`) non serve per una piattaforma costruita internamente.
+
+Per il rollback da sun1 alla 20240627 usare `usb-platform-upgrade.sh -f`
+(sun1 è già su 20240627) con il device esplicito della chiavetta di sun2 e
+`/zones/PAOLO/md5sums.txt`; la tgz e l'md5 sono in `/zones/PAOLO`.
