@@ -164,8 +164,14 @@ class SessionAuthentication(BaseAuthentication):
         Enforce CSRF validation for session based authentication.
         """
         # Django 5 requires MiddlewareMixin subclasses to receive get_response.
-        # CSRFCheck.process_view() does not use the downstream handler.
-        reason = CSRFCheck(lambda request: None).process_view(request, None, (), {})
+        # process_request() loads the CSRF secret (cookie or session) into
+        # request.META; without it process_view() always reports a missing cookie.
+        # Run the check on the underlying HttpRequest: the API Request wrapper
+        # parses request.POST as an API body (JSON), which rejects GUI form data.
+        django_request = getattr(request, '_request', request)
+        check = CSRFCheck(lambda request: None)
+        check.process_request(django_request)
+        reason = check.process_view(django_request, None, (), {})
         if reason:
             # CSRF failed, bail with explicit error message
             raise exceptions.PermissionDenied('CSRF Failed: %s' % reason)

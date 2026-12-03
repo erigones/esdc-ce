@@ -6,17 +6,20 @@ import os
 import subprocess
 import tempfile
 import uuid
+from urllib.parse import urlencode
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.test import SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.utils.translation import gettext_lazy
 
+from api.authentication import SessionAuthentication
 from api.compat import is_non_str_iterable, total_seconds, unicode_http_header
-from api.exceptions import ParseError
+from api.exceptions import ParseError, PermissionDenied
 from api.fields import CharField, Field, get_component, humanize_strptime, is_simple_callable
 from api.parsers import JSONParser
 from api.renderers import JSONRenderer
-from api.request import is_form_media_type
+from api.request import Request, is_form_media_type
 from api.response import Response
 from api.utils.encoders import JSONEncoder
 from api.utils.formatting import camelcase_to_spaces, dedent, remove_trailing_string
@@ -29,6 +32,34 @@ from api.validators import (
     mac_address_validator,
     placeholder_validator,
 )
+
+
+class SessionAuthenticationCsrfTests(SimpleTestCase):
+    """La verifica CSRF deve usare la HttpRequest sottostante anche con corpi form-encoded."""
+
+    databases = []
+    token = 'a' * 32
+
+    def _api_request(self, body, content_type, **extra):
+        request = RequestFactory().post('/dc/form/', body, content_type=content_type, **extra)
+        request.COOKIES[settings.CSRF_COOKIE_NAME] = self.token
+        request.META['CSRF_COOKIE'] = self.token
+        return Request(request)
+
+    def test_form_encoded_post_passes_csrf(self):
+        body = urlencode({'csrfmiddlewaretoken': self.token, 'name': 'playtestdc'})
+        SessionAuthentication().enforce_csrf(
+            self._api_request(body, 'application/x-www-form-urlencoded'))
+
+    def test_missing_token_is_rejected(self):
+        body = urlencode({'name': 'playtestdc'})
+        with self.assertRaises(PermissionDenied):
+            SessionAuthentication().enforce_csrf(
+                self._api_request(body, 'application/x-www-form-urlencoded'))
+
+    def test_json_post_uses_csrf_header(self):
+        SessionAuthentication().enforce_csrf(
+            self._api_request('{"name": "playtestdc"}', 'application/json', **{settings.CSRF_HEADER_NAME: self.token}))
 
 
 class ApiJSONEncoderTests(SimpleTestCase):
