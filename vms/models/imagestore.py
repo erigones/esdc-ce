@@ -2,13 +2,11 @@ import hashlib
 from operator import itemgetter
 from frozendict import frozendict
 from collections import OrderedDict
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.utils.text import Truncator
 from django.utils.dateparse import parse_datetime
 from django.core.cache import cache
-from django.utils.six import iteritems
-# noinspection PyUnresolvedReferences
-from django.utils.six.moves.urllib.parse import urljoin
+from urllib.parse import urljoin
 
 # noinspection PyProtectedMember
 from vms.models.base import _DummyDataModel
@@ -94,16 +92,16 @@ class ImageStore(_DummyDataModel):
             data = dict(self.FIELDS)
             data.update(name=name, url=url)
 
-        super(ImageStore, self).__init__(data)
+        super().__init__(data)
 
     def __repr__(self):
-        return '<%s: %s>' % (self.__class__.__name__, self.name)
+        return '<{}: {}>'.format(self.__class__.__name__, self.name)
 
     @staticmethod
     def get_repositories(include_image_vm=False):
         from vms.models.image import ImageVm  # circular imports
 
-        repos = OrderedDict(sorted(iteritems(DefaultDc().settings.VMS_IMAGE_REPOSITORIES)))
+        repos = OrderedDict(sorted(DefaultDc().settings.VMS_IMAGE_REPOSITORIES.items()))
         image_vm = ImageVm()
 
         if include_image_vm and image_vm and image_vm.has_ip():
@@ -113,7 +111,7 @@ class ImageStore(_DummyDataModel):
 
     @classmethod
     def all(cls, repositories):
-        return [cls(repo, url=url) for repo, url in repositories.items()]
+        return [cls(repo, url=url) for repo, url in list(repositories.items())]
 
     @property
     def _cache_key_repo(self):
@@ -140,7 +138,7 @@ class ImageStore(_DummyDataModel):
         if excluded_ostypes:
             active_filters.append(lambda img: img['ostype'] not in excluded_ostypes)
 
-        images = filter(apply_filters(active_filters), self.images)
+        images = list(filter(apply_filters(active_filters), self.images))
 
         if limit:
             images = images[:limit]
@@ -191,7 +189,7 @@ class ImageStore(_DummyDataModel):
     @property
     def pk(self):  # Required by task_log
         assert self.url
-        return hashlib.md5(self.url).hexdigest()
+        return hashlib.md5(self.url.encode('utf-8')).hexdigest()
 
     @property
     def log_name(self):  # Required by task_log

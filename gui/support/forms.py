@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from gui.vm.utils import get_vms
 
@@ -62,6 +62,6 @@ class AddTicketForm(forms.Form):
         }))
 
     def __init__(self, request, *args, **kwargs):
-        super(AddTicketForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['vm'].choices = [('', _('Select Server'))] + \
             list(get_vms(request, prefetch_tags=False).values_list('hostname', 'alias'))

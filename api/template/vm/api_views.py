@@ -14,7 +14,7 @@ class TemplateVmView(APIView):
     order_by_default = order_by_fields = ('hostname',)
 
     def __init__(self, request, name, data):
-        super(TemplateVmView, self).__init__(request)
+        super().__init__(request)
         self.name = name
         self.data = data
         self.template = get_virt_object(request, VmTemplate, data=data, name=name)

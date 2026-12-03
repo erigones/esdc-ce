@@ -16,10 +16,11 @@ class VmDc(APIView):
     api.vm.migrate.views.vm_dc
     """
     def __init__(self, request, hostname_or_uuid, data):
-        super(VmDc, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.data = data
-        self.vm = get_vm(request, hostname_or_uuid, exists_ok=True, noexists_fail=True)
+        self.vm = get_vm(request, hostname_or_uuid,
+                         exists_ok=True, noexists_fail=True)
 
     @atomic
     def put(self):
@@ -29,10 +30,12 @@ class VmDc(APIView):
             raise VmIsLocked
 
         if vm.status not in (vm.STOPPED, vm.RUNNING, vm.NOTCREATED):
-            raise VmIsNotOperational('VM is not stopped, running or notcreated')
+            raise VmIsNotOperational(
+                'VM is not stopped, running or notcreated')
 
         if vm.json_changed():
-            raise PreconditionRequired('VM definition has changed; Update first')
+            raise PreconditionRequired(
+                'VM definition has changed; Update first')
 
         ser = VmDcSerializer(request, vm, data=self.data)
 
@@ -57,9 +60,11 @@ class VmDc(APIView):
                 Backup.update_resources(ns, vm, i)
                 Snapshot.update_resources(ns, vm, i)
 
-        detail = 'Successfully migrated VM %s from datacenter %s to datacenter %s' % (vm.hostname, old_dc.name, dc.name)
+        detail = 'Successfully migrated VM {} from datacenter {} to datacenter {}'.format(
+            vm.hostname, old_dc.name, dc.name)
         # Will create task log entry in old DC
-        res = SuccessTaskResponse(request, detail, vm=vm, msg=LOG_MIGRATE_DC, detail=detail)
+        res = SuccessTaskResponse(
+            request, detail, vm=vm, msg=LOG_MIGRATE_DC, detail=detail)
         # Create task log entry in new DC too
         task_log_success(task_id_from_task_id(res.data.get('task_id'), dc_id=dc.id), LOG_MIGRATE_DC, obj=vm,
                          detail=detail, update_user_tasks=False)

@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.validators import validate_alias
@@ -25,7 +25,7 @@ class IsoSerializer(s.ConditionalDCBoundSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, iso, *args, **kwargs):
-        super(IsoSerializer, self).__init__(request, iso, *args, **kwargs)
+        super().__init__(request, iso, *args, **kwargs)
         if not kwargs.get('many', False):
             self._dc_bound = iso.dc_bound
             self.fields['owner'].queryset = get_owners(request, all=True)
@@ -34,7 +34,7 @@ class IsoSerializer(s.ConditionalDCBoundSerializer):
         if attr == 'dc_bound':
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(IsoSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     def validate_alias(self, attrs, source):
         try:
@@ -54,7 +54,7 @@ class IsoSerializer(s.ConditionalDCBoundSerializer):
                 if Iso.objects.filter(dc_bound=self._dc_bound).count() >= int(limit):
                     raise s.ValidationError(_('Maximum number of ISO images reached'))
 
-        return super(IsoSerializer, self).validate(attrs)
+        return super().validate(attrs)
 
 
 class ExtendedIsoSerializer(IsoSerializer):

@@ -1,6 +1,4 @@
-from __future__ import division
 import random
-from django.utils.six import text_type
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 
@@ -24,14 +22,14 @@ def generate_sample_file(request):
     return ee.offer_download('dc_%s_sample_import.xlsx' % request.dc.name)
 
 
-class SampleTags(object):
+class SampleTags:
     @staticmethod
     def names():
         tags = (('TagX',), ('TagY',), ('TagZ',), ('',), ('TagX', 'Client1'), ('TagY', 'TagZ'), ('Internal1', 'TagZ'))
         return random.choice(tags)
 
 
-class SampleVm(object):
+class SampleVm:
     request = None
     hostname = None
     alias = None
@@ -104,7 +102,7 @@ class Export(ImportExportBase, Excel):
     request = None
 
     def __init__(self, request):
-        super(Export, self).__init__()
+        super().__init__()
 
         self.request = request
         # Create new Workbook with appropriate sheets
@@ -166,7 +164,7 @@ class Export(ImportExportBase, Excel):
             # Store datacenter into sheet
             self.sheet_dc[self.get_column_index('Hostname') + str_row] = vm.hostname
             self.sheet_dc[self.get_column_index('Alias') + str_row] = vm.alias
-            self.sheet_dc[self.get_column_index('Tags') + str_row] = ','.join([t for t in vm.tags.names()])
+            self.sheet_dc[self.get_column_index('Tags') + str_row] = ','.join([*vm.tags.names()])
             if vm.node:
                 if request.user.is_admin(request) and vm.node.hostname:
                     self.sheet_dc[self.get_column_index('Node') + str_row] = vm.node_hostname
@@ -253,7 +251,7 @@ class Export(ImportExportBase, Excel):
 
         for idx, os in Vm.OSTYPE:
             row_index += 1
-            self.update_cell(self.sheet_data, column_index, row_index, text_type(os))
+            self.update_cell(self.sheet_data, column_index, row_index, str(os))
 
         self.add_validation(column_index, row_index, self.get_column_index(label))
 

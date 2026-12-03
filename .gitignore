@@ -12,6 +12,11 @@ local_config.py
 local_gunicorn.py
 config.cfg
 
+# Runtime data and secrets
+data/
+.env
+.env.*
+
 # Packages
 *.egg
 *.egg-info
@@ -24,6 +29,7 @@ develop-eggs
 .installed.cfg
 MANIFEST
 envs
+.venv
 .initialized
 
 # Databases
@@ -61,3 +67,7 @@ celerybeat-schedule*
 ans/hosts.cfg
 ans/ha/cfg/local_vars.yml
 ans/ha/cfg/haconf.py
+
+# Local code-analysis output and agent notes (regenerable, not part of the source)
+graphify-out/
+reflections/

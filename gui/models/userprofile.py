@@ -1,5 +1,6 @@
-from django.utils.translation import LANGUAGE_SESSION_KEY, ugettext_lazy as _
-from django.utils.six import iteritems
+from django.utils.translation import gettext_lazy as _
+
+from core.compat import LANGUAGE_SESSION_KEY
 from django.db import models
 from django.conf import settings
 from timezone_field import TimeZoneField
@@ -32,10 +33,10 @@ class UserProfile(models.Model):
     )
     COUNTRIES = COUNTRIES
     TIMEZONES = tuple((pytz.timezone(tz), _(tz)) for tz in pytz.common_timezones)
-    PHONE_PREFIXES = tuple(_tel_prefix_item(prefix) for prefix, val in iteritems(_COUNTRY_CODE_TO_REGION_CODE))
+    PHONE_PREFIXES = tuple(_tel_prefix_item(prefix) for prefix, val in _COUNTRY_CODE_TO_REGION_CODE.items())
 
     # PK = FK = user
-    user = models.OneToOneField(User, primary_key=True)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     # Other fields here
     tos_acceptation = models.BooleanField(_('Terms of Service'), default=False)
     # email is in user model
@@ -95,7 +96,7 @@ class UserProfile(models.Model):
         verbose_name_plural = _('User profiles')
 
     def __unicode__(self):
-        return '%s' % (self.user,)
+        return '{}'.format(self.user)
 
     @property
     def first_name(self):

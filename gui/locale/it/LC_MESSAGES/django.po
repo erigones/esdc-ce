@@ -2427,7 +2427,7 @@ msgstr "Annulla"
 
 #: templates/base_no_auth.html:22 templates/gui/accounts/login.html:26
 msgid "Sign in"
-msgstr "Registrati"
+msgstr "Accedi"
 
 #: templates/base_no_auth.html:23 templates/gui/accounts/register.html:111
 msgid "Sign up"
@@ -7536,3 +7536,663 @@ msgstr "Importazione non riuscita"
 #: widgets.py:211
 msgid "The phone number entered is not valid."
 msgstr "Il numero di telefono inserito non è valido."
+
+#: templates/gui/system/settings.html:15
+msgid "Switch to main DC<br>and show all settings"
+msgstr "Passa al DC principale<br>e mostra tutte le impostazioni"
+
+#: templates/gui/system/settings.html:19
+msgid "Virtual datacenters and the Danube Cloud system itself can be configured via virtual datacenter settings. There are two kinds of settings:"
+msgstr "I datacenter virtuali e il sistema Danube Cloud stesso possono essere configurati tramite le impostazioni del datacenter virtuale. Esistono due tipi di impostazioni:"
+
+#: templates/gui/system/settings.html:21
+msgid "Global DC settings"
+msgstr "Impostazioni globali del DC"
+
+#: templates/gui/system/settings.html:21
+msgid "Global settings have an impact on the behavior of all virtual datacenters and the Danube Cloud system, including objects that cannot be associated with a virtual datacenter (compute nodes). These settings can be modified in the default <em>main</em> virtual datacenter."
+msgstr "Le impostazioni globali influenzano il comportamento di tutti i datacenter virtuali e del sistema Danube Cloud, inclusi gli oggetti che non possono essere associati a un datacenter virtuale (nodi di calcolo). Queste impostazioni possono essere modificate nel datacenter virtuale <em>main</em> predefinito."
+
+#: templates/gui/system/settings.html:22
+msgid "Local DC settings"
+msgstr "Impostazioni locali del DC"
+
+#: templates/gui/system/settings.html:22
+msgid "Local DC settings affect an actual virtual datacenter and can be modified in every virtual datacenter."
+msgstr "Le impostazioni locali del DC riguardano un datacenter virtuale effettivo e possono essere modificate in ogni datacenter virtuale."
+
+#: api/dc/base/serializers.py:238
+msgid "Registration"
+msgstr "Registrazione"
+
+#: api/vm/replica/dc_settings.py:5
+msgid "Replication"
+msgstr "Replica"
+
+#: api/dc/base/serializers.py
+msgid "Default domain part of the hostname of a newly created virtual server."
+msgstr "Parte di dominio predefinita del nome host di un server virtuale appena creato."
+
+#: api/dc/base/serializers.py
+msgid "Name of the company using this virtual datacenter."
+msgstr "Nome dell’azienda che utilizza questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Name of this site used mostly in email and text message templates."
+msgstr "Nome di questo sito, usato principalmente nei modelli di email e SMS."
+
+#: api/dc/base/serializers.py
+msgid "Link to this site used mostly in email and text message templates."
+msgstr "Collegamento a questo sito, usato principalmente nei modelli di email e SMS."
+
+#: api/dc/base/serializers.py
+msgid "Signature attached to outgoing emails related to this virtual datacenter."
+msgstr "Firma allegata alle email in uscita relative a questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "URL pointing to an image, which will be displayed as a logo on the main page. If empty the default Danube Cloud logo will be used."
+msgstr "URL di un’immagine visualizzata come logo nella pagina principale. Se vuota verrà usato il logo predefinito di Danube Cloud."
+
+#: api/dc/base/serializers.py
+msgid "URL pointing to an image, which will be displayed as an icon in the navigation bar. If empty the default Danube Cloud icon will be used."
+msgstr "URL di un’immagine visualizzata come icona nella barra di navigazione. Se vuota verrà usata l’icona predefinita di Danube Cloud."
+
+#: api/dc/base/serializers.py
+msgid "Destination email address used for all support tickets related to this virtual datacenter."
+msgstr "Indirizzo email di destinazione usato per tutti i ticket di assistenza relativi a questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Phone number displayed in the support contact details."
+msgstr "Numero di telefono mostrato nei dettagli di contatto dell’assistenza."
+
+#: api/dc/base/serializers.py
+msgid "Whether to send a confirmation email to the user after a support ticket has been sent to SUPPORT_EMAIL."
+msgstr "Se inviare un’email di conferma all’utente dopo l’invio di un ticket di assistenza a SUPPORT_EMAIL."
+
+#: api/dc/base/serializers.py
+msgid "Email address used as the \"From\" address for all outgoing emails related to this virtual datacenter."
+msgstr "Indirizzo email usato come mittente (\"From\") per tutte le email in uscita relative a questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Whether to completely disable sending of emails related to this virtual datacenter."
+msgstr "Se disabilitare completamente l’invio delle email relative a questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Whether to log API user callback requests into the tasklog."
+msgstr "Se registrare le richieste di callback degli utenti API nel registro attività."
+
+#: api/dc/base/serializers.py
+msgid "Whether to enable support for SunOS and Linux zones in this virtual datacenter."
+msgstr "Se abilitare il supporto per le zone SunOS e Linux in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of virtual servers that can be defined in this virtual datacenter."
+msgstr "Numero massimo di server virtuali definibili in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Default operating system type. One of: 1 - Linux VM, 2 - SunOS VM, 3 - BSD VM, 4 - Windows VM, 5 - SunOS Zone, 6 - Linux Zone."
+msgstr "Tipo di sistema operativo predefinito. Uno tra: 1 - VM Linux, 2 - VM SunOS, 3 - VM BSD, 4 - VM Windows, 5 - Zona SunOS, 6 - Zona Linux."
+
+#: api/dc/base/serializers.py
+msgid "Default hypervisor type. One of: 1 - KVM, 2 - Bhyve, 3 - none"
+msgstr "Tipo di hypervisor predefinito. Uno tra: 1 - KVM, 2 - Bhyve, 3 - nessuno"
+
+#: api/dc/base/serializers.py
+msgid "Controls whether server synchronization with the monitoring system is enabled by default."
+msgstr "Controlla se la sincronizzazione dei server con il sistema di monitoraggio è abilitata per impostazione predefinita."
+
+#: api/dc/base/serializers.py
+msgid "Default value of the server's CPU shares, relative to other servers."
+msgstr "Valore predefinito delle quote CPU del server, relativo agli altri server."
+
+#: api/dc/base/serializers.py
+msgid "Default value of the server's IO throttling priority, relative to other servers."
+msgstr "Valore predefinito della priorità di limitazione I/O del server, relativa agli altri server."
+
+#: api/dc/base/serializers.py
+msgid "Default DNS resolvers used for newly created servers."
+msgstr "Resolver DNS predefiniti usati per i server appena creati."
+
+#: api/dc/base/serializers.py
+msgid "List of public SSH keys added to every virtual machine in this virtual datacenter."
+msgstr "Elenco delle chiavi SSH pubbliche aggiunte a ogni macchina virtuale in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Default VM metadata (key=value string pairs)."
+msgstr "Metadati VM predefiniti (coppie chiave=valore)."
+
+#: api/dc/base/serializers.py
+msgid "Default disk model of newly created KVM server disks. One of: virtio, ide, scsi."
+msgstr "Modello disco predefinito dei dischi dei server KVM appena creati. Uno tra: virtio, ide, scsi."
+
+#: api/dc/base/serializers.py
+msgid "Default disk model of newly created bhyve server disks. One of: virtio, ahci, nvme."
+msgstr "Modello disco predefinito dei dischi dei server bhyve appena creati. Uno tra: virtio, ahci, nvme."
+
+#: api/dc/base/serializers.py
+msgid "Default disk compression algorithm. One of: off, lzjb, gzip, gzip-N, zle, lz4."
+msgstr "Algoritmo di compressione disco predefinito. Uno tra: off, lzjb, gzip, gzip-N, zle, lz4."
+
+#: api/dc/base/serializers.py
+msgid "Name of the default disk image used for newly created server disks."
+msgstr "Nome dell’immagine disco predefinita usata per i dischi dei server appena creati."
+
+#: api/dc/base/serializers.py
+msgid "Name of the default disk image used for newly created SunOS zone servers."
+msgstr "Nome dell’immagine disco predefinita usata per i server zona SunOS appena creati."
+
+#: api/dc/base/serializers.py
+msgid "Name of the default disk image used for newly created Linux zone servers."
+msgstr "Nome dell’immagine disco predefinita usata per i server zona Linux appena creati."
+
+#: api/dc/base/serializers.py
+msgid "Default virtual NIC model of newly created KVM server NICs. One of: virtio, e1000, rtl8139. Bhyve model is always virtio."
+msgstr "Modello NIC virtuale predefinito delle NIC dei server KVM appena creati. Uno tra: virtio, e1000, rtl8139. Il modello Bhyve è sempre virtio."
+
+#: api/dc/base/serializers.py
+msgid "Default NIC ID, which will be used for external monitoring."
+msgstr "ID NIC predefinito, usato per il monitoraggio esterno."
+
+#: api/dc/base/serializers.py
+msgid "Name of the default network used for newly created server NICs."
+msgstr "Nome della rete predefinita usata per le NIC dei server appena creati."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of DC-bound networks that can be created in this virtual datacenter."
+msgstr "Numero massimo di reti associate al DC creabili in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Whether to restrict VLAN IDs to the VMS_NET_VLAN_ALLOWED list."
+msgstr "Se limitare gli ID VLAN all’elenco VMS_NET_VLAN_ALLOWED."
+
+#: api/dc/base/serializers.py
+msgid "List of VLAN IDs available for newly created DC-bound networks in this virtual datacenter."
+msgstr "Elenco degli ID VLAN disponibili per le nuove reti associate al DC in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Whether to restrict VXLAN IDs to the VMS_NET_VXLAN_ALLOWED list."
+msgstr "Se limitare gli ID VXLAN all’elenco VMS_NET_VXLAN_ALLOWED."
+
+#: api/dc/base/serializers.py
+msgid "List of VXLAN IDs available for newly created DC-bound networks in this virtual datacenter."
+msgstr "Elenco degli ID VXLAN disponibili per le nuove reti associate al DC in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of DC-bound server images that can be created in this virtual datacenter."
+msgstr "Numero massimo di immagini server associate al DC creabili in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of DC-bound ISO images that can be created in this virtual datacenter."
+msgstr "Numero massimo di immagini ISO associate al DC creabili in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Name of the default storage used for newly created servers and server disks."
+msgstr "Nome dello storage predefinito usato per i server e i dischi dei server appena creati."
+
+#: api/dc/base/serializers.py
+msgid "Default VGA emulation driver of newly created servers. One of: std, cirrus, vmware."
+msgstr "Driver di emulazione VGA predefinito dei server appena creati. Uno tra: std, cirrus, vmware."
+
+#: api/dc/base/serializers.py
+msgid "Default VM boot firmware emulation. Options are \"bios\" or \"uefi\". Note that only \"uefi\" bootrom supports VNC."
+msgstr "Emulazione firmware di avvio VM predefinita. Opzioni: \"bios\" o \"uefi\". Nota che solo il bootrom \"uefi\" supporta VNC."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of snapshot definitions per server."
+msgstr "Numero massimo di definizioni di snapshot per server."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of automatic snapshots per server."
+msgstr "Numero massimo di snapshot automatici per server."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of manual snapshots per server."
+msgstr "Numero massimo di snapshot manuali per server."
+
+#: api/dc/base/serializers.py
+msgid "Predefined manual snapshot limit for new servers."
+msgstr "Limite predefinito di snapshot manuali per i nuovi server."
+
+#: api/dc/base/serializers.py
+msgid "Maximum size (% of all defined VM disk capacity) of settable server snapshot size within this datacenter."
+msgstr "Dimensione massima (% della capacità totale dei dischi VM definiti) della dimensione impostabile degli snapshot del server in questo datacenter."
+
+#: api/dc/base/serializers.py
+msgid "Predefined snapshot size limit (%) for new servers."
+msgstr "Limite predefinito di dimensione degli snapshot (%) per i nuovi server."
+
+#: api/dc/base/serializers.py
+msgid "Maximum size (MB) of settable server snapshot size within this datacenter."
+msgstr "Dimensione massima (MB) della dimensione impostabile degli snapshot del server in questo datacenter."
+
+#: api/dc/base/serializers.py
+msgid "Predefined snapshot size limit (MB) for new servers."
+msgstr "Limite predefinito di dimensione degli snapshot (MB) per i nuovi server."
+
+#: api/dc/base/serializers.py
+msgid "Maximum size (MB) of all snapshots in this virtual datacenter."
+msgstr "Dimensione massima (MB) di tutti gli snapshot in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of backup definitions per server."
+msgstr "Numero massimo di definizioni di backup per server."
+
+#: api/dc/base/serializers.py
+msgid "Upper retention limit used for new backup definitions."
+msgstr "Limite massimo di conservazione usato per le nuove definizioni di backup."
+
+#: api/dc/base/serializers.py
+msgid "Maximum size (MB) of all backups in this virtual datacenter."
+msgstr "Dimensione massima (MB) di tutti i backup in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Predefined compression algorithm for new file backups."
+msgstr "Algoritmo di compressione predefinito per i nuovi backup di file."
+
+#: api/dc/base/serializers.py
+msgid "Default value used for reverse DNS records of virtual server NIC's IP addresses. Available placeholders are: {ipaddr}, {hostname}, {alias}."
+msgstr "Valore predefinito usato per i record DNS inversi degli indirizzi IP delle NIC dei server virtuali. Segnaposto disponibili: {ipaddr}, {hostname}, {alias}."
+
+#: api/dc/base/serializers.py
+msgid "External URL address of Zabbix server in case you use some external reverse proxy. It is used in \"Monitoring -> Monitoring Server\" menu button. If blank, MON_ZABBIX_SERVER value is used (default). "
+msgstr "Indirizzo URL esterno del server Zabbix se si usa un reverse proxy esterno. È usato nel pulsante di menu \"Monitoraggio -> Server di monitoraggio\". Se vuoto, viene usato il valore MON_ZABBIX_SERVER (predefinito). "
+
+#: api/dc/base/serializers.py
+msgid "URL address of Zabbix server used for external monitoring of servers in this virtual datacenter. WARNING: Changing this and other MON_ZABBIX_* values in default virtual datacenter will affect the built-in internal monitoring of servers and compute nodes."
+msgstr "Indirizzo URL del server Zabbix usato per il monitoraggio esterno dei server in questo datacenter virtuale. ATTENZIONE: modificare questo e altri valori MON_ZABBIX_* nel datacenter virtuale predefinito influirà sul monitoraggio interno integrato di server e nodi di calcolo."
+
+#: api/dc/base/serializers.py
+msgid "Whether to perform HTTPS certificate verification when connecting to the Zabbix API."
+msgstr "Se eseguire la verifica del certificato HTTPS durante la connessione all’API Zabbix."
+
+#: api/dc/base/serializers.py
+msgid "Timeout in seconds used for connections to the Zabbix API."
+msgstr "Timeout in secondi usato per le connessioni all’API Zabbix."
+
+#: api/dc/base/serializers.py
+msgid "Username used for connecting to the Zabbix API."
+msgstr "Nome utente usato per connettersi all’API Zabbix."
+
+#: api/dc/base/serializers.py
+msgid "Password used for connecting to the Zabbix API."
+msgstr "Password usata per connettersi all’API Zabbix."
+
+#: api/dc/base/serializers.py
+msgid "Username used for the HTTP basic authentication required for connections to the Zabbix API."
+msgstr "Nome utente usato per l’autenticazione HTTP basic richiesta dalle connessioni all’API Zabbix."
+
+#: api/dc/base/serializers.py
+msgid "Password used for the HTTP basic authentication required for connections to the Zabbix API."
+msgstr "Password usata per l’autenticazione HTTP basic richiesta dalle connessioni all’API Zabbix."
+
+#: api/dc/base/serializers.py
+msgid "Whether to fetch and display the SLA value of virtual servers."
+msgstr "Se recuperare e visualizzare il valore SLA dei server virtuali."
+
+#: api/dc/base/serializers.py
+msgid "Whether newly created virtual servers can be automatically synchronized with the monitoring server."
+msgstr "Se i server virtuali appena creati possono essere sincronizzati automaticamente con il server di monitoraggio."
+
+#: api/dc/base/serializers.py
+msgid "Existing Zabbix host group, which will be used for all monitored servers in this virtual datacenter."
+msgstr "Gruppo host Zabbix esistente, usato per tutti i server monitorati in questo datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "List of Zabbix host groups, which will be used for all monitored servers in this virtual datacenter. Available placeholders are: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+msgstr "Elenco di gruppi host Zabbix usati per tutti i server monitorati in questo datacenter virtuale. Segnaposto disponibili: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+
+#: api/dc/base/serializers.py
+msgid "Whether to restrict Zabbix host group names to the MON_ZABBIX_HOSTGROUPS_VM_ALLOWED list."
+msgstr "Se limitare i nomi dei gruppi host Zabbix all’elenco MON_ZABBIX_HOSTGROUPS_VM_ALLOWED."
+
+#: api/dc/base/serializers.py
+msgid "List of Zabbix host groups that can be used by servers in this virtual datacenter. Available placeholders are: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+msgstr "Elenco di gruppi host Zabbix utilizzabili dai server in questo datacenter virtuale. Segnaposto disponibili: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+
+#: api/dc/base/serializers.py
+msgid "List of existing Zabbix templates, which will be used for all monitored servers in this virtual datacenter. Available placeholders are: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+msgstr "Elenco di template Zabbix esistenti usati per tutti i server monitorati in questo datacenter virtuale. Segnaposto disponibili: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+
+#: api/dc/base/serializers.py
+msgid "Whether to find and use existing Zabbix templates according to tags of a monitored virtual server."
+msgstr "Se trovare e usare template Zabbix esistenti in base ai tag di un server virtuale monitorato."
+
+#: api/dc/base/serializers.py
+msgid "Whether to restrict Zabbix template names to the MON_ZABBIX_TEMPLATES_VM_ALLOWED list."
+msgstr "Se limitare i nomi dei template Zabbix all’elenco MON_ZABBIX_TEMPLATES_VM_ALLOWED."
+
+#: api/dc/base/serializers.py
+msgid "List of Zabbix templates that can be used by servers in this virtual datacenter. Available placeholders are: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+msgstr "Elenco di template Zabbix utilizzabili dai server in questo datacenter virtuale. Segnaposto disponibili: {ostype}, {ostype_text}, {disk_image}, {disk_image_abbr}, {dc_name}."
+
+#: api/dc/base/serializers.py
+msgid "List of Zabbix templates that will be used for all monitored servers, for every virtual NIC of a server. Available placeholders are: {net}, {nic_id} + MON_ZABBIX_TEMPLATES_VM placeholders."
+msgstr "Elenco di template Zabbix usati per tutti i server monitorati, per ogni NIC virtuale di un server. Segnaposto disponibili: {net}, {nic_id} + segnaposto di MON_ZABBIX_TEMPLATES_VM."
+
+#: api/dc/base/serializers.py
+msgid "List of Zabbix templates that will be used for all monitored servers, for every virtual disk of a server. Available placeholders: {disk}, {disk_id} + MON_ZABBIX_TEMPLATES_VM placeholders."
+msgstr "Elenco di template Zabbix usati per tutti i server monitorati, per ogni disco virtuale di un server. Segnaposto disponibili: {disk}, {disk_id} + segnaposto di MON_ZABBIX_TEMPLATES_VM."
+
+#: api/dc/base/serializers.py
+msgid "Name or ID of the monitoring proxy, which will be used to monitor all monitored virtual servers."
+msgstr "Nome o ID del proxy di monitoraggio usato per monitorare tutti i server virtuali monitorati."
+
+#: api/dc/base/serializers.py
+msgid "Advanced User Management"
+msgstr "Gestione utenti avanzata"
+
+#: api/dc/base/serializers.py
+msgid "API access"
+msgstr "Accesso API"
+
+#: api/dc/base/serializers.py
+msgid "Virtual Datacenters"
+msgstr "Datacenter virtuali"
+
+#: api/dc/base/serializers.py
+msgid "WARNING: Do not disable this unless you know what you are doing!"
+msgstr "ATTENZIONE: non disabilitare questa opzione se non sai cosa stai facendo!"
+
+#: api/dc/base/serializers.py
+msgid "List of SSH keys to be added to compute nodes by default"
+msgstr "Elenco delle chiavi SSH da aggiungere ai nodi di calcolo per impostazione predefinita"
+
+#: api/dc/base/serializers.py
+msgid "Global image server (hostname or uuid) - primary IMGAPI source on all compute nodes. Empty value means that most of the image-related operations will be performed only in the DB."
+msgstr "Server immagini globale (hostname o uuid) — origine IMGAPI principale su tutti i nodi di calcolo. Un valore vuoto significa che la maggior parte delle operazioni sulle immagini verrà eseguita solo nel DB."
+
+#: api/dc/base/serializers.py
+msgid "Image server's NIC ID, which will be used to determine the IP address for constructing the IMGAPI source set on all compute nodes."
+msgstr "ID NIC del server immagini, usato per determinare l’indirizzo IP per la costruzione dell’origine IMGAPI impostata su tutti i nodi di calcolo."
+
+#: api/dc/base/serializers.py
+msgid "List of additional IMGAPI sources that will be set on all compute nodes."
+msgstr "Elenco di origini IMGAPI aggiuntive impostate su tutti i nodi di calcolo."
+
+#: api/dc/base/serializers.py
+msgid "Object (key=name, value=URL) with remote disk image repositories available in every virtual datacenter."
+msgstr "Oggetto (chiave=nome, valore=URL) con i repository di immagini disco remoti disponibili in ogni datacenter virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Default hostmaster email address used for SOA records of newly created domains."
+msgstr "Indirizzo email hostmaster predefinito usato per i record SOA dei domini appena creati."
+
+#: api/dc/base/serializers.py
+msgid "List of DNS servers used for NS records of newly created domains. Set to an empty list to disable automatic creation of NS records."
+msgstr "Elenco di server DNS usati per i record NS dei domini appena creati. Impostare un elenco vuoto per disabilitare la creazione automatica dei record NS."
+
+#: api/dc/base/serializers.py
+msgid "Default value for the SOA record of newly created domains. Available placeholders are: {nameserver} (replaced by first nameserver in DNS_NAMESERVERS) and {hostmaster} (replaced by DNS_HOSTMASTER). Set to an empty value to disable automatic creation of SOA records."
+msgstr "Valore predefinito per il record SOA dei domini appena creati. Segnaposto disponibili: {nameserver} (sostituito dal primo nameserver in DNS_NAMESERVERS) e {hostmaster} (sostituito da DNS_HOSTMASTER). Impostare un valore vuoto per disabilitare la creazione automatica dei record SOA."
+
+#: api/dc/base/serializers.py
+msgid "Hostname or IP address of the SMTP server used for all outgoing emails."
+msgstr "Nome host o indirizzo IP del server SMTP usato per tutte le email in uscita."
+
+#: api/dc/base/serializers.py
+msgid "Port of the SMTP server."
+msgstr "Porta del server SMTP."
+
+#: api/dc/base/serializers.py
+msgid "Whether to use an explicit TLS (secure) SMTP connection (STARTTLS)."
+msgstr "Se usare una connessione SMTP TLS esplicita (STARTTLS)."
+
+#: api/dc/base/serializers.py
+msgid "Whether to use an implicit TLS (secure) SMTP connection."
+msgstr "Se usare una connessione SMTP TLS implicita."
+
+#: api/dc/base/serializers.py
+msgid "Username for SMTP authentication."
+msgstr "Nome utente per l’autenticazione SMTP."
+
+#: api/dc/base/serializers.py
+msgid "Password for SMTP authentication."
+msgstr "Password per l’autenticazione SMTP."
+
+#: api/dc/base/serializers.py
+msgid "Email address to which hidden copies of all outgoing emails are sent."
+msgstr "Indirizzo email a cui vengono inviate copie nascoste di tutte le email in uscita."
+
+#: api/dc/base/serializers.py
+msgid "Maximum number of public SSH keys that can be stored in one user profile."
+msgstr "Numero massimo di chiavi SSH pubbliche memorizzabili in un profilo utente."
+
+#: api/dc/base/serializers.py
+msgid "Default country in user's profile."
+msgstr "Paese predefinito nel profilo utente."
+
+#: api/dc/base/serializers.py
+msgid "Default country phone prefix in user's profile."
+msgstr "Prefisso telefonico nazionale predefinito nel profilo utente."
+
+#: api/dc/base/serializers.py
+msgid "Default time zone in user's profile."
+msgstr "Fuso orario predefinito nel profilo utente."
+
+#: api/dc/base/serializers.py
+msgid "Whether compute nodes should be automatically synchronized with the monitoring server."
+msgstr "Se i nodi di calcolo devono essere sincronizzati automaticamente con il server di monitoraggio."
+
+#: api/dc/base/serializers.py
+msgid "Whether to fetch and display the SLA value of compute nodes."
+msgstr "Se recuperare e visualizzare il valore SLA dei nodi di calcolo."
+
+#: api/dc/base/serializers.py
+msgid "Existing Zabbix host group, which will be used for all monitored compute nodes."
+msgstr "Gruppo host Zabbix esistente, usato per tutti i nodi di calcolo monitorati."
+
+#: api/dc/base/serializers.py
+msgid "List of other Zabbix host groups, which will be used for all monitored compute nodes."
+msgstr "Elenco di altri gruppi host Zabbix usati per tutti i nodi di calcolo monitorati."
+
+#: api/dc/base/serializers.py
+msgid "List of existing Zabbix templates, which will be used for all monitored compute nodes."
+msgstr "Elenco di template Zabbix esistenti usati per tutti i nodi di calcolo monitorati."
+
+#: api/dc/base/serializers.py
+msgid "Currently used SMS provider."
+msgstr "Provider SMS attualmente usato."
+
+#: api/dc/base/serializers.py
+msgid "Username required for the selected SMS provider."
+msgstr "Nome utente richiesto per il provider SMS selezionato."
+
+#: api/dc/base/serializers.py
+msgid "Password required for the selected SMS provider."
+msgstr "Password richiesta per il provider SMS selezionato."
+
+#: api/dc/base/serializers.py
+msgid "Phone number used as sender for outgoing text messages."
+msgstr "Numero di telefono usato come mittente per i messaggi di testo in uscita."
+
+#: api/dc/base/serializers.py
+msgid "Whether to verify user's phone number during registration and phone number change"
+msgstr "Se verificare il numero di telefono dell’utente durante la registrazione e il cambio del numero."
+
+#: api/dc/base/serializers.py
+msgid "Default datacenter must be public."
+msgstr "Il datacenter predefinito deve essere pubblico."
+
+#: api/dc/base/serializers.py
+msgid "Cannot enable EMAIL_USE_TLS and EMAIL_USE_SSL together."
+msgstr "Impossibile abilitare contemporaneamente EMAIL_USE_TLS e EMAIL_USE_SSL."
+
+#: api/dc/base/serializers.py
+msgid "SMS support must be enabled first."
+msgstr "Il supporto SMS deve essere prima abilitato."
+
+#: api/dc/base/serializers.py
+msgid "This site hostname is already in use. Please supply a different site hostname."
+msgstr "Questo nome host del sito è già in uso. Fornisci un nome host del sito diverso."
+
+#: api/dc/base/serializers.py
+msgid "Cannot override global setting."
+msgstr "Impossibile sovrascrivere l’impostazione globale."
+
+#: api/dc/base/serializers.py
+msgid "Default datacenter must be owned by user with SuperAdmin rights."
+msgstr "Il datacenter predefinito deve essere di proprietà di un utente con diritti SuperAdmin."
+
+#: api/dc/base/serializers.py
+msgid "Domain is not available in this datacenter."
+msgstr "Il dominio non è disponibile in questo datacenter."
+
+#: api/dc/base/serializers.py
+msgid "Invalid VM status; VM must be running or stopped."
+msgstr "Stato VM non valido; la VM deve essere in esecuzione o arrestata."
+
+#: api/dc/base/serializers.py
+msgid "Invalid OS type; VM must be a SunOS Zone."
+msgstr "Tipo di sistema operativo non valido; la VM deve essere una zona SunOS."
+
+#: api/dc/base/serializers.py
+msgid "Object with name=%s does not exist."
+msgstr "L’oggetto con nome=%s non esiste."
+
+#: api/dc/base/serializers.py
+msgid "When disabled, the vCPUs server parameter on SunOS and Linux Zones can be set to 0, which removes the compute node CPU limit (cpu_cap) for the virtual server."
+msgstr "Se disabilitata, il parametro vCPUs del server nelle zone SunOS e Linux può essere impostato a 0, rimuovendo il limite CPU (cpu_cap) del nodo di calcolo per il server virtuale."
+
+#: api/dc/base/serializers.py
+msgid "Default time period (in seconds) for a graceful VM stop or reboot, after which a force stop/reboot is send to the VM (KVM only)."
+msgstr "Periodo di tempo predefinito (in secondi) per un arresto o riavvio ordinato della VM, trascorso il quale viene inviato un arresto/riavvio forzato alla VM (solo KVM)."
+
+#: api/dc/base/serializers.py
+msgid "This is the same setting as VMS_VM_STOP_TIMEOUT_DEFAULT but for a VM with Windows OS type, which usually takes longer to shutdown."
+msgstr "Questa è la stessa impostazione di VMS_VM_STOP_TIMEOUT_DEFAULT ma per una VM con sistema operativo Windows, che di solito richiede più tempo per l’arresto."
+
+#: api/dc/base/serializers.py
+msgid "Default PowerDNS replication type of newly created domain."
+msgstr "Tipo di replica PowerDNS predefinito per i domini appena creati."
+
+#: api/dc/base/serializers.py
+msgid "Default status of VM replica's resource (vCPU, RAM) reservation setting. By default, the resource reservation is enabled in order to have the vCPU and RAM available for future failover operation."
+msgstr "Stato predefinito dell’impostazione di prenotazione delle risorse (vCPU, RAM) della replica VM. Per impostazione predefinita la prenotazione delle risorse è abilitata, in modo da avere vCPU e RAM disponibili per una futura operazione di failover."
+
+#: api/dc/base/serializers.py
+msgid "Notifications"
+msgstr "Notifiche"
+
+#: api/task/serializers.py
+msgid "Object type (all)"
+msgstr "Tipo di oggetto (tutti)"
+
+#: api/task/serializers.py
+msgid "ISO image"
+msgstr "Immagine ISO"
+
+#: api/task/serializers.py
+msgid "PENDING"
+msgstr "IN ATTESA"
+
+#: api/task/serializers.py
+msgid "SUCCESS"
+msgstr "SUCCESSO"
+
+#: api/task/serializers.py
+msgid "FAILURE"
+msgstr "FALLITO"
+
+#: api/task/serializers.py
+msgid "REVOKED"
+msgstr "ANNULLATO"
+
+#: api/task/serializers.py
+msgid "STARTED"
+msgstr "AVVIATO"
+
+#: api/task/serializers.py
+msgid "RUNNING"
+msgstr "IN ESECUZIONE"
+
+#: api/task/serializers.py
+msgid "RETRY"
+msgstr "RIPROVA"
+
+#: api/task/serializers.py
+msgid "IGNORED"
+msgstr "IGNORATO"
+
+#: api/accounts/messages.py
+msgid "Update user profile"
+msgstr "Aggiornamento profilo utente"
+
+#: api/dc/messages.py
+msgid "Update datacenter settings"
+msgstr "Aggiornamento impostazioni del datacenter"
+
+#: vms/models/dc.py
+msgid "Public"
+msgstr "Pubblico"
+
+#: vms/models/dc.py
+msgid "Private"
+msgstr "Privato"
+
+#: vms/models/node.py
+msgid "online"
+msgstr "in linea"
+
+#: vms/models/node.py
+msgid "maintenance"
+msgstr "manutenzione"
+
+#: vms/models/node.py
+msgid "unreachable"
+msgstr "irraggiungibile"
+
+#: vms/models/node.py
+msgid "unlicensed"
+msgstr "senza licenza"
+
+#: vms/models/vm.py
+msgid "stopped"
+msgstr "arrestato"
+
+#: vms/models/vm.py
+msgid "running"
+msgstr "in esecuzione"
+
+#: vms/models/vm.py
+msgid "stopping"
+msgstr "in arresto"
+
+#: vms/models/vm.py
+msgid "notready"
+msgstr "non pronto"
+
+#: vms/models/vm.py
+msgid "deploying"
+msgstr "in distribuzione"
+
+#: vms/models/vm.py
+msgid "frozen"
+msgstr "congelato"
+
+#: vms/models/vm.py
+msgid "notcreated"
+msgstr "non creato"
+
+#: vms/models/vm.py
+msgid "stopped-"
+msgstr "arrestato (non pronto)"
+
+#: vms/models/vm.py
+msgid "running-"
+msgstr "in esecuzione (non pronto)"
+
+#: vms/models/vm.py
+msgid "frozen-"
+msgstr "congelato (non pronto)"
+
+#: vms/models/vm.py
+msgid "notcreated-"
+msgstr "non creato (non pronto)"
+
+#: vms/models/vm.py
+msgid "error"
+msgstr "errore"
+
+#: vms/models/vm.py
+msgid "unknown"
+msgstr "sconosciuto"

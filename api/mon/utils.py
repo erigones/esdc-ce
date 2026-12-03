@@ -32,7 +32,7 @@ class MonInternalTask(InternalTask):
         # Remove unused/useless parameters
         kwargs.pop('old_json_active', None)
 
-        return super(MonInternalTask, self).call(*args, **kwargs)
+        return super().call(*args, **kwargs)
 
 
 def get_mon_vms(sr=('dc',), order_by=('hostname',), **filters):

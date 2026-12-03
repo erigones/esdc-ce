@@ -19,7 +19,7 @@ class VmMonitoringView(APIView):
     api.mon.vm.mon_vm_define
     """
     def __init__(self, request, hostname_or_uuid, data):
-        super(VmMonitoringView, self).__init__(request)
+        super().__init__(request)
         self.vm = get_vm(request, hostname_or_uuid, sr=('dc',), exists_ok=True, noexists_fail=True)
         self.data = data
 
@@ -57,7 +57,7 @@ class VmMonitoringView(APIView):
 
 class VmSLAView(APIView):
     def __init__(self, request, hostname_or_uuid, yyyymm, data):
-        super(VmSLAView, self).__init__(request)
+        super().__init__(request)
         self.vm = get_vm(request, hostname_or_uuid, sr=(), exists_ok=True, noexists_fail=True)
         self.yyyymm = yyyymm
         self.data = data
@@ -75,7 +75,7 @@ class VmSLAView(APIView):
         _since = int(since.strftime('%s'))
         _until = int(until.strftime('%s')) - 1
         args = (vm.hostname, yyyymm, vm.node_history(_since, _until))
-        tidlock = 'mon_vm_sla vm:%s yyyymm:%s' % (vm.uuid, yyyymm)
+        tidlock = 'mon_vm_sla vm:{} yyyymm:{}'.format(vm.uuid, yyyymm)
 
         if current_month:
             cache_timeout = 300
@@ -91,7 +91,7 @@ class VmSLAView(APIView):
 class VmHistoryView(APIView):
 
     def __init__(self, request, hostname_or_uuid, graph_type, data):
-        super(VmHistoryView, self).__init__(request)
+        super().__init__(request)
         self.vm = get_vm(request, hostname_or_uuid, sr=('dc',), exists_ok=True, noexists_fail=True)
         self.graph_type = graph_type
         self.data = data

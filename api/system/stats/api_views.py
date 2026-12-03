@@ -1,5 +1,5 @@
 from django.core.cache import cache
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str
 from django.utils.timezone import now
 
 from api.api_views import APIView
@@ -20,9 +20,9 @@ class SystemStatsView(APIView):
             return res
 
         created = now()
-        dcs = {force_text(label).lower(): Dc.objects.filter(access=access).count()
+        dcs = {force_str(label).lower(): Dc.objects.filter(access=access).count()
                for access, label in Dc.ACCESS}
-        nodes = {force_text(label).lower(): Node.objects.filter(status=status).count()
+        nodes = {force_str(label).lower(): Node.objects.filter(status=status).count()
                  for status, label in Node.STATUS_DB}
         vms = {
             'notcreated': Vm.objects.filter(status__in=(Vm.NOTCREATED, Vm.NOTREADY_NOTCREATED, Vm.CREATING,

@@ -14,6 +14,6 @@ def imagestore_settings_changed_handler(task_id, dc, old_settings, new_settings)
 
         # We just need to delete cached data of removed image repositories
         if old_img_repositories != new_img_repositories:
-            for old_name, old_url in old_img_repositories.items():
+            for old_name, old_url in list(old_img_repositories.items()):
                 if new_img_repositories.get(old_name, None) != old_url:
                     ImageStore(old_name).delete()

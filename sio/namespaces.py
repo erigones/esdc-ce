@@ -1,12 +1,10 @@
-from socketio.namespace import BaseNamespace
 from logging import getLogger, DEBUG, INFO, ERROR, WARNING
+from threading import Event, Thread
 from django.core.cache import cache
 from blinker import signal
-from gevent import sleep
 from collections import deque
 # noinspection PyProtectedMember
 from django.db import close_old_connections
-from django.utils.six import iteritems
 
 from que import TT_MGMT, TT_INTERNAL, TG_DC_UNBOUND
 from que.utils import task_prefix_from_task_id, task_id_from_request, get_callback, is_callback, is_logtask
@@ -29,36 +27,46 @@ ACTIVE_USERS_LOGMSG1 = ACTIVE_USERS_LOGMSG0 + '\n---- ---- ----\n%s\n---- ---- -
 def log_active_users():
     count = len(ACTIVE_USERS)
     if count:
-        logger.info(ACTIVE_USERS_LOGMSG1, count, '\n'.join('%s:\t%s' % kv for kv in iteritems(ACTIVE_USERS)))
+        logger.info(ACTIVE_USERS_LOGMSG1, count, '\n'.join('%s:\t%s' % kv for kv in ACTIVE_USERS.items()))
     else:
         logger.info(ACTIVE_USERS_LOGMSG0, count)
 
 
-class APINamespace(BaseNamespace):
+class APINamespace:
     """
     Socket.IO namespace. It is responsible for socketio interaction between user browser and the API.
     After connecting to this namespace a que event monitor is started and waits for task signals.
-    """
-    def process_packet(self, packet):
-        """
-        Bug #chili-292 - Crafted websocket "packet" hangs socket.io thread.
-        """
-        try:
-            return super(APINamespace, self).process_packet(packet)
-        except KeyError as e:
-            logger.info('Caught exception in process_packet(%s', packet)
-            logger.exception(e)
-            return
 
-    def exception_handler_decorator(self, fun):
-        """Close DB connection here - https://github.com/abourget/gevent-socketio/issues/174"""
-        def wrap(*args, **kwargs):
-            self.log('APINamespace.%s(%s, %s)', fun.__name__, args, kwargs, level=DEBUG)
-            try:
-                return fun(*args, **kwargs)
-            finally:
-                close_old_connections()
-        return wrap
+    This class used to inherit from gevent-socketio's BaseNamespace.  The transport is now
+    provided by python-socketio, so the few pieces of session state that the old base class
+    supplied are implemented here explicitly.
+    """
+    def __init__(self, request, sess_id, emit_callback, disconnect_callback=None):
+        self.request = request
+        self.sess_id = sess_id
+        self.socket = type('Socket', (), {'sessid': sess_id})()
+        self._emit_callback = emit_callback
+        self._disconnect_callback = disconnect_callback
+        self._stop_event = Event()
+        self._monitor_thread = None
+        self.subscribed = False
+        self._active = False
+        self.initialize()
+
+    def emit(self, event, *args):
+        """Send an event through the active Socket.IO transport."""
+        if self._emit_callback:
+            self._emit_callback(event, list(args))
+
+    def spawn(self, func, *args):
+        """Run a session-local monitor in a daemon thread."""
+        thread = Thread(target=func, args=args, daemon=True, name='sio-%s' % self.sess_id)
+        thread.start()
+        return thread
+
+    def kill_local_jobs(self):
+        """Ask the que monitor thread to stop."""
+        self._stop_event.set()
 
     # noinspection PyAttributeOutsideInit
     def setup_user(self):
@@ -88,10 +96,19 @@ class APINamespace(BaseNamespace):
     def disconnect(self, *args, **kwargs):
         self.log('Unsubscribing from que event monitor')
         self.kill_local_jobs()
-        super(APINamespace, self).disconnect(*args, **kwargs)
+        self.subscribed = False
+        if self._disconnect_callback:
+            try:
+                self._disconnect_callback(self)
+            except Exception as ex:  # never let cleanup break the socket disconnect
+                logger.exception(ex)
 
     def subscribe(self):
-        self.spawn(self.que_monitor)
+        if self.subscribed:
+            return
+        self.subscribed = True
+        self._stop_event.clear()
+        self._monitor_thread = self.spawn(self.que_monitor)
         self.log('Watching que event monitor')
         self.emit('subscribed', self.sess_id)
 
@@ -102,7 +119,7 @@ class APINamespace(BaseNamespace):
     # noinspection PyUnusedLocal
     def on_subscribe(self, *args):
         self.log('Subscribing to que event monitor')
-        if self.request.user.is_authenticated():
+        if self.request.user.is_authenticated:
             self.subscribe()
 
     def get_request(self, method):
@@ -140,7 +157,7 @@ class APINamespace(BaseNamespace):
             f = getattr(viewspace, view)
         except AttributeError:
             self.log('API view "%s.%s not found', viewspace.__name__, view, level=ERROR)
-            self.emit('error', 'API view "%s.%s" not found' % (viewspace.__name__, view))
+            self.emit('error', 'API view "{}.{}" not found'.format(viewspace.__name__, view))
             return
 
         try:
@@ -278,12 +295,15 @@ class APINamespace(BaseNamespace):
         self.emit('task_event', event_result)
 
     def set_active_user(self):
+        self._active = True
         ACTIVE_USERS[self.sess_id] = (self.user_id, self.username, self.dc.name, self.session_key, self.user_ip)
         log_active_users()
 
     def del_active_user(self):
-        del ACTIVE_USERS[self.sess_id]
-        log_active_users()
+        if self._active:
+            self._active = False
+            ACTIVE_USERS.pop(self.sess_id, None)
+            log_active_users()
 
     def que_monitor(self):
         new_task = signal('task-for-' + self.user_id)
@@ -311,8 +331,10 @@ class APINamespace(BaseNamespace):
         self.set_active_user()
 
         try:
-            while True:
-                sleep(1.0)
+            while not self._stop_event.wait(1.0):
+                pass
         finally:
+            new_task.disconnect(process_task)
             self.log('Game over')
             self.del_active_user()
+            close_old_connections()

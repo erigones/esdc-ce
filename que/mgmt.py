@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 # noinspection PyProtectedMember
 from celery import Task, states
 from celery.utils.log import get_task_logger
@@ -8,7 +6,7 @@ from logging import getLogger
 
 try:
     # noinspection PyPep8Naming
-    import cPickle as pickle
+    import pickle as pickle
 except ImportError:
     import pickle
 
@@ -45,7 +43,7 @@ class MgmtCallbackTask(Task):
         from api.exceptions import OPERATIONAL_ERRORS
 
         try:
-            return super(MgmtCallbackTask, self).__call__(*args, **kwargs)  # run()
+            return super().__call__(*args, **kwargs)  # run()
         except OPERATIONAL_ERRORS as exc:
             self.logger.warning('Execution of mgmt callback task failed because of an operational error: %s', exc)
             self.retry(exc=exc)  # Will raise special exception
@@ -64,7 +62,7 @@ class MgmtTask(Task):
 
     def __call__(self, *args, **kwargs):
         self.logger = get_task_logger('que.mgmt')
-        task = 'MgmtTask %s%s' % (self.name, args[:2])
+        task = 'MgmtTask {}{}'.format(self.name, args[:2])
         tidlock = kwargs.pop('tidlock', None)
         check_user_tasks = kwargs.pop('check_user_tasks', False)
         kwargs.pop('cache_result', None)
@@ -83,12 +81,12 @@ class MgmtTask(Task):
 
             task_lock.task_check()  # Will raise an exception in case the lock does not exist
 
-            return super(MgmtTask, self).__call__(tid, *args, **kwargs)  # run()
+            return super().__call__(tid, *args, **kwargs)  # run()
         finally:
             task_lock.delete()
 
     def after_return(self, status, retval, task_id, args, kwargs, einfo):
-        task = '%s%s' % (self.name, args[:2])
+        task = '{}{}'.format(self.name, args[:2])
         self.logger.debug('MgmtTask %s returned %s. Result: """%s"""', task, status, retval)
         cache_result = kwargs.get('cache_result', None)
         cache_timeout = kwargs.get('cache_timeout', None)
@@ -113,7 +111,7 @@ class MgmtTask(Task):
             meta = {}
 
         tid = task_id_from_request(request, owner_id=owner_id, tt=tt, tg=tg)
-        task = 'MgmtTask %s[%s]%s' % (self.name, tid, args[:2])
+        task = 'MgmtTask {}[{}]{}'.format(self.name, tid, args[:2])
         tidlock_acquired = False
 
         if cache_result:

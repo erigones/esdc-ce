@@ -1,10 +1,5 @@
 #!/bin/bash
 
-if [ -f /opt/rh/python27/enable ]; then
-	# shellcheck disable=SC1091
-	. /opt/rh/python27/enable
-fi
-
 MAINDIR="$(cd "$(dirname "$0")/.." || exit 64 ; pwd -P)"
 ERIGONES_HOME=${ERIGONES_HOME:-"${MAINDIR}"}
 export ERIGONES_HOME
@@ -12,19 +7,19 @@ ENVS="${ERIGONES_HOME}/envs"
 PATH="${ERIGONES_HOME}/bin:/opt/local/bin:/opt/local/sbin:${ENVS}/bin:${PATH}"
 export PATH
 ACTIVATE="${ENVS}/bin/activate"
-PYTHONPATH="${ERIGONES_HOME}:${ERIGONES_HOME}/bin:${ERIGONES_HOME}/envs/lib/python2.7/site-packages:${PYTHONPATH}"
+PYTHONPATH="${ERIGONES_HOME}:${ERIGONES_HOME}/bin:${ERIGONES_HOME}/envs/lib/python3.12/site-packages:${PYTHONPATH}"
 export PYTHONPATH
 MANAGEPY="${ERIGONES_HOME}/bin/manage.py"
 ACTION="$1"
 
 init_envs() {
 	if [ -z "${1}" ]; then
-		virtualenv --python=python2 "${ENVS}"
+		python3.12 -m venv "${ENVS}"
 	else
-		virtualenv --python=python2 --always-copy "${ENVS}"
+		python3.12 -m venv "${ENVS}"
 	fi
 	activate_envs
-	pip2 install -r "${ERIGONES_HOME}/etc/requirements-init.txt"
+	pip3 install -r "${ERIGONES_HOME}/etc/requirements-init.txt"
 }
 
 activate_envs() {
@@ -72,12 +67,12 @@ exec_py() {
 	local py_file="$1"
 	shift
 
-	python2 "${py_file}" "${@}"
+	python3.12 "${py_file}" "${@}"
 }
 
 case "${ACTION}" in
 	"clean_envs")
-		virtualenv-2.7 --relocatable "${ENVS}"
+		python3.12 -m venv "${ENVS}"
 	;;
 	"init_envs")
 		init_envs

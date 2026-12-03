@@ -1,5 +1,3 @@
-# -*- coding: UTF-8 -*-
-from django.utils.six import text_type
 from django.db.models import Q
 from celery.utils.log import get_task_logger
 
@@ -49,7 +47,7 @@ def _log_mon_usergroup_action(result, mon, task_id, name, dc_name):
     # The result from mon.usergroup_{action} is a tuple (hostgroup_result[int], affected_users[dict])
     __log_mon_action(result[0], mon, task_id, MON_USERGROUP_ACTION_MESSAGES, MON_OBJ_USERGROUP, name, dc_name)
 
-    for res, users in result[1].items():
+    for res, users in list(result[1].items()):
         # Log only monitoring user creations and deletions
         # TODO: too much noise -> maybe we want that?
         if res in (MON_OBJ_CREATED, MON_OBJ_DELETED):
@@ -415,12 +413,12 @@ def mon_alert_list(task_id, dc_id, dc_bound=True, node_uuids=None, vm_uuids=None
 
                 mon_vms_nodes_map[connection_id][1].append(vm)
 
-    for mon, vms, nodes in mon_vms_nodes_map.values():
+    for mon, vms, nodes in list(mon_vms_nodes_map.values()):
         logger.info('Fetching monitoring alerts from Zabbix server: %s', mon.ezx.server)
         try:
             alerts.extend(mon.alert_list(vms=vms, nodes=nodes, since=since, until=until, last=last,
                                          show_events=show_events))
         except MonitoringError as exc:
-            raise MgmtTaskException(text_type(exc))
+            raise MgmtTaskException(str(exc))
 
     return alerts

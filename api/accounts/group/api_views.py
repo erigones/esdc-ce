@@ -25,7 +25,7 @@ class GroupView(APIView):
     order_by_default = order_by_fields = ('name',)
 
     def __init__(self, request, name, data, many=False):
-        super(GroupView, self).__init__(request)
+        super().__init__(request)
         self.name = name
         self.data = data
         self.many = many

@@ -1,7 +1,8 @@
+from django.conf import settings
 from django.shortcuts import render, redirect
 from django.db import transaction
 from django.contrib import messages
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST, require_GET
 
@@ -55,9 +56,21 @@ def update(request):
             ustatus = uform.save(action='update', args=(request.user.username,))
             upstatus = upform.save(action='update', args=(request.user.username,))
 
-            if (ustatus == 200 and upstatus in (200, 204)) or (upstatus == 200 and ustatus in (200, 204)):
+            if (ustatus == 200 and upstatus in (200, 201, 204)) or (upstatus == 200 and ustatus in (200, 201, 204)):
                 messages.success(request, _('Your profile was successfully updated'))
-                return redirect('profile')
+                # La lingua del profilo deve essere applicata subito: da Django 5 il middleware
+                # legge il cookie e non più la sessione, quindi va aggiornato anche il cookie.
+                profile.refresh_from_db(fields=('language', 'timezone'))
+                profile.activate_locale(request)
+                response = redirect('profile')
+                response.set_cookie(settings.LANGUAGE_COOKIE_NAME, str(profile.language),
+                                    max_age=settings.LANGUAGE_COOKIE_AGE,
+                                    path=settings.LANGUAGE_COOKIE_PATH,
+                                    domain=settings.LANGUAGE_COOKIE_DOMAIN,
+                                    secure=getattr(settings, 'LANGUAGE_COOKIE_SECURE', False),
+                                    httponly=getattr(settings, 'LANGUAGE_COOKIE_HTTPONLY', False),
+                                    samesite=getattr(settings, 'LANGUAGE_COOKIE_SAMESITE', None))
+                return response
     else:
         uform = UserForm(request, request.user, init=True)
         upform = UserProfileForm(request, profile, init=True)

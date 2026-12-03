@@ -1,6 +1,5 @@
 from django import forms
-from django.utils.six import iteritems
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 from pytz import utc
 
@@ -42,7 +41,7 @@ class BaseAlertFilterForm(SerializerForm):
                                   widget=forms.CheckboxInput(attrs={'class': 'checkbox fill-up input-navigation'}))
 
     def __init__(self, request, *args, **kwargs):
-        super(BaseAlertFilterForm, self).__init__(request, None, *args, **kwargs)
+        super().__init__(request, None, *args, **kwargs)
         self.api_data = None
 
         if request.user.is_staff:
@@ -56,14 +55,14 @@ class BaseAlertFilterForm(SerializerForm):
 
     @staticmethod
     def _remove_empty_fields(data):
-        for key, value in list(iteritems(data)):
+        for key, value in list(data.items()):
             if value in (None, [], ''):
                 del data[key]
 
         return data
 
     def clean(self):
-        cleaned_data = super(BaseAlertFilterForm, self).clean()
+        cleaned_data = super().clean()
 
         if self._errors:
             return cleaned_data

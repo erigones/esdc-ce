@@ -21,14 +21,14 @@ def diff_dict(old, new):
     set_ = {}
     remove_ = []
 
-    for k in new.keys():
+    for k in list(new.keys()):
         if k in old:  # key exists in both
             if new[k] != old[k]:  # but the value changed
                 set_[k] = new[k]
         else:  # something new appeared in new dict
             set_[k] = new[k]
 
-    for k in old.keys():
+    for k in list(old.keys()):
         if k not in new:  # key from old which was not found in new
             remove_.append(k)  # the remove array is a list of identifiers
 
@@ -44,20 +44,20 @@ def diff_dict_nested(old, new, key, remove_empty=()):
     remove_ = []
     update_ = []
 
-    for k in new.keys():
+    for k in list(new.keys()):
         if k in old:  # key exists in both
             if new[k] != old[k]:  # some settings have changed
                 for i, empty_val in remove_empty:
                     if i not in new[k] and i in old[k]:
                         new[k][i] = empty_val
-                for i, new_i in new[k].items():  # remove same attributes
+                for i, new_i in list(new[k].items()):  # remove same attributes
                     if i != key and i in old[k] and new_i == old[k][i]:
                         del new[k][i]
                 update_.append(new[k])
         else:  # something new appeared in new dict
             add_.append(new[k])
 
-    for k in old.keys():
+    for k in list(old.keys()):
         if k not in new:  # key from old which was not found in new
             remove_.append(old[k][key])  # the remove array is a list of identifiers
 

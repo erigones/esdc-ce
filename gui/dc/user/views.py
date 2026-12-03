@@ -1,6 +1,6 @@
 from django.db.models import Q
 from django.db import transaction
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_GET, require_POST
@@ -51,7 +51,7 @@ def dc_user_list(request):
             context['dc_users'] = AllIn()
         else:
             # Uses set() because of optimized membership ("in") checking
-            context['dc_users'] = set(users.filter((Q(id=dc.owner.id) | Q(roles__in=dc.roles.all())))
+            context['dc_users'] = set(users.filter(Q(id=dc.owner.id) | Q(roles__in=dc.roles.all()))
                                            .values_list('pk', flat=True))
     else:
         context['users'] = users.select_related('dc_bound')\

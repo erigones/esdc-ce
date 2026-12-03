@@ -1,5 +1,5 @@
 from django.db import connection
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 
 from api import status
 from api.api_views import APIView
@@ -25,7 +25,7 @@ class DcView(APIView):
     order_by_field_map = {'created': 'id'}
 
     def __init__(self, request, name, data):
-        super(DcView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 
@@ -59,7 +59,7 @@ class DcView(APIView):
 
     def is_extended(self, data):
         # Only SuperAdmin has access to extended stats!
-        return super(DcView, self).is_extended(data) and self.request.user.is_staff
+        return super().is_extended(data) and self.request.user.is_staff
 
     def get(self, many=False):
         return self._get(self.dc, many=many)
@@ -203,7 +203,7 @@ class DcView(APIView):
         connection.on_commit(lambda: dc_relationship_changed.send(task_id, dc_name=ser.object.name))  # Signal!
 
         # Update bound virt objects to be DC-unbound after DC removal
-        for model, objects in dc_bound_objects.items():
+        for model, objects in list(dc_bound_objects.items()):
             msg = LOG_VIRT_OBJECT_UPDATE_MESSAGES.get(model, None)
             if objects and msg:
                 for obj in objects:

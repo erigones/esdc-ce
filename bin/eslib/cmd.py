@@ -1,4 +1,3 @@
-from __future__ import print_function
 from subprocess import PIPE, STDOUT
 from functools import wraps, partial
 from time import time

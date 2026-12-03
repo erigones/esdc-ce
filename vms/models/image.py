@@ -1,7 +1,7 @@
 from uuid import uuid4
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from django.core.cache import cache
 from frozendict import frozendict
@@ -21,20 +21,20 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
     VM Image. The json dict will be a imgadm manifest.
     """
     _MANIFEST_TEMPLATE = frozendict({
-        u'v': 2,
-        u'owner': u'00000000-0000-0000-0000-000000000000',
-        u'state': u'active',
-        u'disabled': False,
-        u'public': False,
+        'v': 2,
+        'owner': '00000000-0000-0000-0000-000000000000',
+        'state': 'active',
+        'disabled': False,
+        'public': False,
     })
 
     OSTYPE2OS = frozendict({
-        _OSType.LINUX: u'linux',
-        _OSType.BSD: u'bsd',
-        _OSType.WINDOWS: u'windows',
-        _OSType.SUNOS: u'illumos',
-        _OSType.SUNOS_ZONE: u'smartos',
-        _OSType.LINUX_ZONE: u'linux',
+        _OSType.LINUX: 'linux',
+        _OSType.BSD: 'bsd',
+        _OSType.WINDOWS: 'windows',
+        _OSType.SUNOS: 'illumos',
+        _OSType.SUNOS_ZONE: 'smartos',
+        _OSType.LINUX_ZONE: 'linux',
     })
 
     # Used in add server and in payments during define_vm
@@ -99,7 +99,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
         (DELETING, _('deleting')),
     )
 
-    TAGS_KEY = u'erigones'
+    TAGS_KEY = 'erigones'
     DEFAULT_SIZE = 1024  # MB
     # Used in NodeStorage.size_images
     IMAGE_SIZE_TOTAL_KEY = 'image-size-total:%s'  # %s = zpool.id (NodeStorage)
@@ -127,7 +127,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
         unique_together = (('alias', 'owner', 'version'),)
 
     def __init__(self, *args, **kwargs):
-        super(Image, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.uuid:
             self.new = True
             self.uuid = str(uuid4())
@@ -150,7 +150,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
             if os == cls.OSTYPE2OS[_OSType.SUNOS_ZONE]:  # smartos
                 return _OSType.SUNOS
 
-            os2ostype = {v: k for k, v in cls.OSTYPE2OS.items() if k in cls.HVM_OSTYPES}
+            os2ostype = {v: k for k, v in list(cls.OSTYPE2OS.items()) if k in cls.HVM_OSTYPES}
 
             return os2ostype.get(manifest['os'], Image.LINUX)  # fallback for 'other' is Linux
 
@@ -165,7 +165,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
     @property
     def alias_version(self):
         """Alias including version - used in GUI"""
-        return '%s (%s)' % (self.alias, self.version)
+        return '{} ({})'.format(self.alias, self.version)
 
     @property
     def tags(self):
@@ -180,7 +180,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
         if not self.tags:
             return ''
 
-        return ','.join(map(unicode, sorted(self.tags)))
+        return ','.join(map(str, sorted(self.tags)))
 
     @property
     def backup(self):
@@ -227,21 +227,21 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
         manifest = dict(self._MANIFEST_TEMPLATE)
         manifest.update(self.manifest)
         manifest.update({
-            u'uuid': self.uuid,
-            u'name': self.alias,
-            u'version': self.version,
-            u'state': u'active',
-            u'disabled': (self.access in (self.DISABLED, self.INTERNAL)),
-            u'public': (self.access == self.PUBLIC),
-            u'os': self.ostype_to_os(self.ostype),
-            u'description': self.desc,
-            u'image_size': self.size,
+            'uuid': self.uuid,
+            'name': self.alias,
+            'version': self.version,
+            'state': 'active',
+            'disabled': (self.access in (self.DISABLED, self.INTERNAL)),
+            'public': (self.access == self.PUBLIC),
+            'os': self.ostype_to_os(self.ostype),
+            'description': self.desc,
+            'image_size': self.size,
         })
 
-        if u'tags' not in manifest:
-            manifest[u'tags'] = {}
+        if 'tags' not in manifest:
+            manifest['tags'] = {}
 
-        manifest[u'tags'].update({
+        manifest['tags'].update({
             self.TAGS_KEY: self.tags,
             'resize': self.resize,
             'deploy': self.deploy,
@@ -256,22 +256,22 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
                     pass
 
             if self.ostype == self.SUNOS_ZONE:
-                img_type = u'zone-dataset'
+                img_type = 'zone-dataset'
             elif self.ostype == self.LINUX_ZONE:
-                img_type = u'lx-dataset'
+                img_type = 'lx-dataset'
             else:
-                img_type = u'other'
+                img_type = 'other'
         else:
-            manifest[u'image_size'] = self.size
-            manifest[u'cpu_type'] = manifest.get('cpu_type', u'qemu64')
+            manifest['image_size'] = self.size
+            manifest['cpu_type'] = manifest.get('cpu_type', 'qemu64')
             # TODO: nic_driver, disk_driver
-            img_type = u'zvol'
+            img_type = 'zvol'
 
         if manifest.get('type', None) != 'other':
-            manifest[u'type'] = img_type
+            manifest['type'] = img_type
 
-        if u'published_at' not in manifest:
-            manifest[u'published_at'] = timezone.now().isoformat()
+        if 'published_at' not in manifest:
+            manifest['published_at'] = timezone.now().isoformat()
 
         return manifest
 
@@ -327,10 +327,10 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
         return False
 
     def _get_ns_key(self, ns):
-        return 'img:%s:ns:%s' % (self.uuid, ns.id)
+        return 'img:{}:ns:{}'.format(self.uuid, ns.id)
 
     def get_block_key(self, ns):
-        return '%s:%s:%s' % (cache.key_prefix, cache.version, self._get_ns_key(ns))
+        return '{}:{}:{}'.format(cache.key_prefix, cache.version, self._get_ns_key(ns))
 
     def set_ns_status(self, ns, status):
         cache.set(self._get_ns_key(ns), status, 3600 * 24)
@@ -414,7 +414,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
 
     def tasks_del(self, task_id, **additional_apiview):
         """Delete task from pending tasks dict in cache."""
-        apiview = super(Image, self).tasks_del(task_id, **additional_apiview)
+        apiview = super().tasks_del(task_id, **additional_apiview)
 
         if apiview.get('view') == 'image_snapshot':
             vm = self.src_vm
@@ -425,7 +425,7 @@ class Image(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _UserTask
         return apiview
 
 
-class ImageVm(object):
+class ImageVm:
     """
     Image server.
     """
@@ -442,15 +442,17 @@ class ImageVm(object):
             image_vm_uuid = self.get_uuid()
 
             if image_vm_uuid:
-                vm = Vm.objects.select_related('node').get(uuid=image_vm_uuid)
+                try:
+                    vm = Vm.objects.select_related('node').get(uuid=image_vm_uuid)
+                except Vm.DoesNotExist:
+                    vm = None
             else:
                 vm = False
 
             self.vm = vm
 
-    def __nonzero__(self):
+    def __bool__(self):
         return bool(self.vm)
-    __bool__ = __nonzero__
 
     @staticmethod
     def get_uuid():

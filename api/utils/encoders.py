@@ -27,7 +27,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Helper classes for parsers.
 """
-from __future__ import unicode_literals
+
 
 import datetime
 import decimal
@@ -35,8 +35,8 @@ import json
 import uuid
 
 from django.db.models.query import QuerySet
-from django.utils import six, timezone
-from django.utils.encoding import force_text
+from django.utils import timezone
+from django.utils.encoding import force_str
 from django.utils.functional import Promise
 
 from api.compat import total_seconds
@@ -51,7 +51,7 @@ class JSONEncoder(json.JSONEncoder):  # noqa: R701
         # For Date Time string spec, see ECMA 262
         # http://ecma-international.org/ecma-262/5.1/#sec-15.9.1.15
         if isinstance(obj, Promise):
-            return force_text(obj)
+            return force_str(obj)
         elif isinstance(obj, datetime.datetime):
             representation = obj.isoformat()
             if representation.endswith('+00:00'):
@@ -67,15 +67,15 @@ class JSONEncoder(json.JSONEncoder):  # noqa: R701
                 representation = representation[:12]
             return representation
         elif isinstance(obj, datetime.timedelta):
-            return six.text_type(total_seconds(obj))
+            return str(total_seconds(obj))
         elif isinstance(obj, decimal.Decimal):
             # Serializers will coerce decimals to strings by default.
             return float(obj)
         elif isinstance(obj, uuid.UUID):
-            return six.text_type(obj)
+            return str(obj)
         elif isinstance(obj, QuerySet):
             return tuple(obj)
-        elif isinstance(obj, six.binary_type):
+        elif isinstance(obj, bytes):
             # Best-effort for binary blobs. See #4187.
             return obj.decode('utf-8')
         elif hasattr(obj, 'tolist'):
@@ -91,5 +91,5 @@ class JSONEncoder(json.JSONEncoder):  # noqa: R701
             return tuple(item for item in obj)
         # Bug in celery exception pickling
         if isinstance(obj, Exception):
-            return '%s: %s' % (obj.__class__.__name__, six.text_type(obj))
-        return super(JSONEncoder, self).default(obj)
+            return '{}: {}'.format(obj.__class__.__name__, str(obj))
+        return super().default(obj)

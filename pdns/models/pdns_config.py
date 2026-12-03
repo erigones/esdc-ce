@@ -2,8 +2,7 @@ import time
 from datetime import datetime
 from logging import getLogger
 from django.db import models, connections
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import text_type
+from django.utils.translation import gettext_lazy as _
 
 logger = getLogger(__name__)
 
@@ -12,7 +11,7 @@ def epoch():
     return int(time.mktime(time.gmtime()))
 
 
-class DummyPdnsCfg(object):
+class DummyPdnsCfg:
     key = NotImplemented
     val = NotImplemented
     change_date = NotImplemented
@@ -24,18 +23,18 @@ class DummyPdnsCfg(object):
         abstract = True
 
     def __unicode__(self):
-        return '(%s: %s)' % (self.key, self.val)
+        return '({}: {})'.format(self.key, self.val)
 
     def save(self, *args, **kwargs):
         logger.info('Saving %s entry "%s" with content "%s"',
                     self.my_name, self.key, self.val)
         self.change_date = epoch()
-        return super(DummyPdnsCfg, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         logger.info('Deleting %s entry "%s" with content "%s"',
                     self.my_name, self.key, self.val)
-        return super(DummyPdnsCfg, self).delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)
 
     # noinspection PyShadowingBuiltins
     @classmethod
@@ -87,11 +86,11 @@ class DummyPdnsCfg(object):
     @property
     def desc(self):
         """Return entry description used in web templates"""
-        return text_type(self)
+        return str(self)
 
     @property
     def web_desc(self):
-        return '%s: %s' % (self.key, self.val)
+        return '{}: {}'.format(self.key, self.val)
 
     @property
     def changed(self):
@@ -106,7 +105,7 @@ class DummyPdnsCfg(object):
             logger.info('Sending pg_notify() with channel "%s" and payload "%s"' %
                         (cls.pg_notify_channel, cls.pg_notify_payload))
             # noinspection SqlDialectInspection,SqlNoDataSourceInspection
-            cursor.execute("select pg_notify('%s', '%s')" % (cls.pg_notify_channel, cls.pg_notify_payload))
+            cursor.execute("select pg_notify('{}', '{}')".format(cls.pg_notify_channel, cls.pg_notify_payload))
 
     # noinspection PyUnusedLocal
     @classmethod
@@ -222,18 +221,18 @@ class RecurseNetworks(models.Model):
         db_table = 'recurse_networks'
 
     def __unicode__(self):
-        return '(%s: %s)' % (self.net_name, self.subnet)
+        return '({}: {})'.format(self.net_name, self.subnet)
 
     def save(self, *args, **kwargs):
         logger.info('Saving allowed recurse network "%s" (id=%s) with content "%s"',
                     self.net_name, self.id, self.subnet)
         self.change_date = epoch()
-        return super(RecurseNetworks, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         logger.info('Deleting allowed recurse network "%s" (id=%s) with content "%s"',
                     self.net_name, self.id, self.subnet)
-        return super(RecurseNetworks, self).delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)
 
     # noinspection PyShadowingBuiltins
     @classmethod
@@ -304,11 +303,11 @@ class RecurseNetworks(models.Model):
     @property
     def desc(self):
         """Return entry description used in web templates"""
-        return text_type(self)
+        return str(self)
 
     @property
     def web_desc(self):
-        return '%s: %s' % (self.subnet, self.net_name)
+        return '{}: {}'.format(self.subnet, self.net_name)
 
     @property
     def changed(self):
@@ -323,7 +322,7 @@ class RecurseNetworks(models.Model):
             logger.info('Sending pg_notify() with channel "%s" and payload "%s"' %
                         (cls.pg_notify_channel, cls.pg_notify_payload))
             # noinspection SqlDialectInspection,SqlNoDataSourceInspection
-            cursor.execute("select pg_notify('%s', '%s')" % (cls.pg_notify_channel, cls.pg_notify_payload))
+            cursor.execute("select pg_notify('{}', '{}')".format(cls.pg_notify_channel, cls.pg_notify_payload))
 
     # noinspection PyUnusedLocal
     @classmethod

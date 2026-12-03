@@ -25,10 +25,12 @@ class Command(DanubeCloudCommand):
         indexes = c.fetchall()
 
         if indexes:
-            self.display('Going to DROP %d useless DB indexes' % (len(indexes)), color='blue')
+            self.display('Going to DROP %d useless DB indexes' %
+                         (len(indexes)), color='blue')
 
             for table, idx in indexes:
-                self.display('Dropping useless index "%s" from table "%s"' % (idx, table))
+                self.display(
+                    'Dropping useless index "{}" from table "{}"'.format(idx, table))
                 c.execute('DROP INDEX %s' % idx)
 
     def handle(self, force=False, init=False, test=False, **options):
@@ -62,21 +64,26 @@ class Command(DanubeCloudCommand):
                 if fixture.startswith('init'):
                     fixtures.append((db, os.path.join(fixture_path, fixture)))
 
-        migrate_cmd = ['migrate', '--no-initial-data']
+        migrate_cmd = ['migrate']
 
         if force:
             migrate_cmd.append('--noinput')
 
         with lcd(self.PROJECT_DIR):
-            self.display('Running DB migrations in "default" database', color='yellow')
+            self.display(
+                'Running DB migrations in "default" database', color='yellow')
             self.managepy(*migrate_cmd, database='default', **kwargs)
-            self.display('Running DB migrations in "pdns" database', color='yellow')
+            self.display(
+                'Running DB migrations in "pdns" database', color='yellow')
             self.managepy(*migrate_cmd, database='pdns', **kwargs)
             self.drop_useless_indexes()  # Django creates lots of indexes by default
-            self.display('DB has been synced - all app migrations have been installed.', color='green')
+            self.display(
+                'DB has been synced - all app migrations have been installed.', color='green')
 
             if init:
                 for db, fixture in fixtures:
-                    self.display('Loading initial DB data into "%s" database from %s' % (db, fixture), color='yellow')
+                    self.display('Loading initial DB data into "{}" database from {}'.format(
+                        db, fixture), color='yellow')
                     self.managepy('loaddata', fixture, database=db)
-                self.display('Initial data has been loaded - the DB is ready to use.', color='green')
+                self.display(
+                    'Initial data has been loaded - the DB is ready to use.', color='green')

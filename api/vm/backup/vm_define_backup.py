@@ -100,7 +100,7 @@ class BackupDefineView(APIView):
                     res = cls(request, data=data).post(vm, define, vm_template=True)
 
                     if res.status_code != scode.HTTP_201_CREATED:
-                        raise APIError('vm_define_backup error [%s]: %s' % (res.status_code, res.data))
+                        raise APIError('vm_define_backup error [{}]: {}'.format(res.status_code, res.data))
                 except Exception as ex:
                     log.warn('Failed to create backup definition [%d] for vm=%s defined by template %s with '
                              'data="%s". Error: %s', i, vm, vm.template, data, ex)

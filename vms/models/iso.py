@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 # noinspection PyProtectedMember
 from vms.mixins import _DcMixin
@@ -40,7 +40,7 @@ class Iso(_VirtModel, _OSType, _DcMixin, _UserTasksModel):
         unique_together = (('alias', 'owner'),)
 
     def __init__(self, *args, **kwargs):
-        super(Iso, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.pk:
             self.new = True
 

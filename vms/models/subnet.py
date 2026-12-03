@@ -1,9 +1,6 @@
-from __future__ import absolute_import
-
 from django.db import models
 from django.db.models import Q
-from django.utils.six import text_type
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from uuid import uuid4
 # noinspection PyCompatibility
 import ipaddress
@@ -52,17 +49,17 @@ class Subnet(_VirtModel, _DcMixin, _UserTasksModel):
         verbose_name = _('Network')
         verbose_name_plural = _('Networks')
         unique_together = (('alias', 'owner'),)
-        index_together = (('network', 'netmask'),)
+        indexes = [models.Index(fields=("network", "netmask"))]
 
     def __init__(self, *args, **kwargs):
-        super(Subnet, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.uuid:
             self.new = True
             self.uuid = str(uuid4())
 
     @staticmethod
     def get_ip_network(netaddr, netmask):
-        return ipaddress.ip_network(text_type('%s/%s' % (netaddr, netmask)))
+        return ipaddress.ip_network(str('{}/{}'.format(netaddr, netmask)))
 
     @staticmethod
     def get_ip_network_hostinfo(net):

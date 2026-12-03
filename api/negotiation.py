@@ -28,16 +28,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Content negotiation deals with selecting an appropriate renderer given the
 incoming request.  Typically this will be based on the request's Accept header.
 """
-from __future__ import unicode_literals
+
 
 from django.http import Http404
 
 from api import exceptions
-from api.settings import HTTP_HEADER_ENCODING
+from api.compat import unicode_http_header
 from api.utils.mediatypes import MediaType, media_type_matches, order_by_precedence
 
 
-class DefaultContentNegotiation(object):
+class DefaultContentNegotiation:
     # noinspection PyMethodMayBeStatic
     def select_parser(self, request, parsers):
         """
@@ -76,9 +76,9 @@ class DefaultContentNegotiation(object):
                             # Accepted media type is 'application/json'
                             full_media_type = ';'.join(
                                 (renderer.media_type,) +
-                                tuple('{0}={1}'.format(
-                                    key, value.decode(HTTP_HEADER_ENCODING))
-                                    for key, value in media_type_wrapper.params.items()))
+                                tuple('{}={}'.format(
+                                    key, unicode_http_header(value))
+                                    for key, value in list(media_type_wrapper.params.items())))
                             return renderer, full_media_type
                         else:
                             # Eg client requests 'application/json; indent=8'
@@ -105,6 +105,6 @@ class DefaultContentNegotiation(object):
         """
         Given the incoming request, return a tokenised list of media type strings.
         """
-        header = request.META.get('HTTP_ACCEPT', '*/*')
+        header = request.headers.get('accept', '*/*')
 
         return [token.strip() for token in header.split(',')]

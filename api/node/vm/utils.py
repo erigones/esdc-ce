@@ -33,7 +33,7 @@ def _vm_save_ip_from_json(vm, net, ipaddress, allowed_ips=False):
         logger.warning('Adding new IP %s into subnet %s for server %s', ip.ip, net.name, vm)
     else:
         if ip.vm:
-            err = 'IP %s in subnet %s for server %s is already taken!' % (ip.ip, net.name, vm)
+            err = 'IP {} in subnet {} for server {} is already taken!'.format(ip.ip, net.name, vm)
             return ip, err
 
     if allowed_ips:
@@ -145,7 +145,7 @@ def vm_from_json(request, task_id, json, dc, owner=settings.ADMIN_USER, template
                 logger.info('Network "%s" already exists, adding number at the end', net_name)
                 net_name_number = 1
                 while net_name_number < 100:
-                    net_name = "%s-%s" % (net_name, net_name_number)
+                    net_name = "{}-{}".format(net_name, net_name_number)
                     if not Subnet.objects.filter(name=net_name).exists():
                         # this name doesn't exist, let's use it
                         break
@@ -163,7 +163,7 @@ def vm_from_json(request, task_id, json, dc, owner=settings.ADMIN_USER, template
 
             # create the network
             new_network = Subnet(name=net_name, uuid=net_uuid, nic_tag=nic['nic_tag'], mtu=mtu, network=network,
-                       netmask=nic['netmask'], gateway=gateway, owner_id=settings.ADMIN_USER, alias=net_name)
+                                 netmask=nic['netmask'], gateway=gateway, owner_id=settings.ADMIN_USER, alias=net_name)
             new_network.save()
 
             # attach network to specified dc

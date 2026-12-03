@@ -3,8 +3,9 @@
 
 {% block javascript %}
 <script type="text/javascript">
+  {% trans "Loading API documentation" as loading_msg %}
   $(document).ready(function() {
-    IframeView('#docs_api', '#docs_api-header', '{% trans "Loading API documentation" %}');
+    IframeView('#docs_api', '#docs_api-header', '{{ loading_msg|escapejs }}');
   });
 </script>
 {% endblock %}

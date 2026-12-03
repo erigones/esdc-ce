@@ -3,8 +3,7 @@
 # GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 # Apache License v2.0 (see LICENSE-APACHE2.txt or http://www.apache.org/licenses/LICENSE-2.0)
 
-from __future__ import absolute_import, division, print_function
-__metaclass__ = type
+
 
 ANSIBLE_METADATA = {
     'metadata_version': '1.1',
@@ -44,7 +43,7 @@ def run_module():
         result = {}
 
         try:
-            corosync_conf = open('/etc/corosync/corosync.conf', 'r')
+            corosync_conf = open('/etc/corosync/corosync.conf')
             nodes = re.compile(r"node\s*\{([^}]+)\}", re.M + re.S)
             nodes_list = nodes.findall(corosync_conf.read())
             node_list_set = set()
@@ -60,7 +59,7 @@ def run_module():
             result['ansible_facts'] = {}
             result['ansible_facts']['pacemaker_detected_cluster_nodes'] = node_list_set
             result['ansible_facts']['pacemaker_cluster_present'] = True
-        except IOError as e:
+        except OSError as e:
             result['ansible_facts'] = {}
             result['ansible_facts']['pacemaker_cluster_present'] = False
         module.exit_json(**result)

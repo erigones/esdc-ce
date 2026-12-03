@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from vms.models import NodeStorage, DcNode
 from api.dc.storage.views import dc_storage
@@ -18,7 +18,7 @@ class StorageForm(SerializerForm):
                               widget=forms.Select(attrs={'class': 'input-select2 narrow disable_created2'}))
 
     def __init__(self, request, storages, *args, **kwargs):
-        super(StorageForm, self).__init__(request, storages, *args, **kwargs)
+        super().__init__(request, storages, *args, **kwargs)
         dc = request.dc
         nodes_avail = DcNode.objects.filter(dc=dc).values_list('node', flat=True)
         nss_avail = NodeStorage.objects.filter(node__in=nodes_avail).exclude(dc=dc).values('node__hostname', 'zpool',

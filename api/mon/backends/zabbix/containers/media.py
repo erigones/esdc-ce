@@ -42,7 +42,7 @@ class ZabbixMediaContainer(ZabbixBaseContainer):
         self.severities = severities
         self.period = period
         self.enabled = enabled
-        super(ZabbixMediaContainer, self).__init__('{}:{}'.format(media_type, sendto), **kwargs)
+        super().__init__(f'{media_type}:{sendto}', **kwargs)
 
     @classmethod
     def generate_media_severity(cls, active_severities):

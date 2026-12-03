@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 from que import Q_MGMT
 from que.erigonesd import cq
 from que.utils import generate_internal_task_id

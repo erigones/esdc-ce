@@ -1,5 +1,5 @@
 from django.utils.text import Truncator
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 # noinspection PyProtectedMember
 from vms.models.base import _DummyModel, _UserTasksModel
@@ -24,10 +24,10 @@ class AbstractMonitoringServer(_DummyModel, _UserTasksModel):
     # noinspection PyUnusedLocal
     def __init__(self, dc):
         self.dc = dc
-        super(AbstractMonitoringServer, self).__init__()
+        super().__init__()
 
     def __repr__(self):
-        return '<%s: %s>' % (self.__class__.__name__, self.name)
+        return '<{}: {}>'.format(self.__class__.__name__, self.name)
 
     @property
     def id(self):

@@ -30,12 +30,12 @@ Handled exceptions raised by REST framework.
 In addition Django's built in 403 and 404 exceptions are handled.
 (`django.http.Http404` and `django.core.exceptions.PermissionDenied`)
 """
-from __future__ import unicode_literals
+
 
 import math
 
-from django.utils.encoding import force_text
-from django.utils.translation import ungettext, ugettext_lazy as _
+from django.utils.encoding import force_str
+from django.utils.translation import ngettext, gettext_lazy as _
 from django.db import (
     DatabaseError,
     OperationalError as DatabaseOperationalError,
@@ -75,9 +75,9 @@ class APIException(Exception):
 
     def __init__(self, detail=None):
         if detail is None:
-            self.detail = force_text(self.default_detail)
+            self.detail = force_str(self.default_detail)
         else:
-            self.detail = force_text(detail)
+            self.detail = force_str(detail)
 
     def __str__(self):
         return self.detail
@@ -94,7 +94,7 @@ class ObjectAPIException(APIException):
     default_model = None
 
     def __init__(self, detail=None, object_name=None, model=None, task_id=None):
-        super(ObjectAPIException, self).__init__(detail=detail)
+        super().__init__(detail=detail)
         self.task_id = task_id
 
         if not object_name:
@@ -143,9 +143,9 @@ class MethodNotAllowed(APIException):
 
     def __init__(self, method, detail=None):
         if detail is None:
-            self.detail = force_text(self.default_detail).format(method=method)
+            self.detail = force_str(self.default_detail).format(method=method)
         else:
-            self.detail = force_text(detail)
+            self.detail = force_str(detail)
 
 
 class NotAcceptable(APIException):
@@ -154,9 +154,9 @@ class NotAcceptable(APIException):
 
     def __init__(self, detail=None, available_renderers=None):
         if detail is None:
-            self.detail = force_text(self.default_detail)
+            self.detail = force_str(self.default_detail)
         else:
-            self.detail = force_text(detail)
+            self.detail = force_str(detail)
         self.available_renderers = available_renderers
 
 
@@ -198,9 +198,9 @@ class UnsupportedMediaType(APIException):
 
     def __init__(self, media_type, detail=None):
         if detail is None:
-            self.detail = force_text(self.default_detail).format(media_type=media_type)
+            self.detail = force_str(self.default_detail).format(media_type=media_type)
         else:
-            self.detail = force_text(detail)
+            self.detail = force_str(detail)
 
 
 class NodeIsNotOperational(APIException):
@@ -256,15 +256,15 @@ class Throttled(APIException):
 
     def __init__(self, wait=None, detail=None):
         if detail is None:
-            self.detail = force_text(self.default_detail)
+            self.detail = force_str(self.default_detail)
         else:
-            self.detail = force_text(detail)
+            self.detail = force_str(detail)
 
         if wait is None:
             self.wait = None
         else:
             self.wait = math.ceil(wait)
-            self.detail += ' ' + force_text(ungettext(
+            self.detail += ' ' + force_str(ngettext(
                 self.extra_detail_singular.format(wait=self.wait),
                 self.extra_detail_plural.format(wait=self.wait),
                 self.wait

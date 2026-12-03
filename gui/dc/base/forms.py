@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from frozendict import frozendict
 
@@ -41,7 +41,7 @@ class DcForm(SerializerForm):
     not_advanced = frozenset(('name', 'alias', 'site', 'owner', 'access', 'groups', 'desc'))
 
     def __init__(self, request, dc, *args, **kwargs):
-        super(DcForm, self).__init__(request, dc, *args, **kwargs)
+        super().__init__(request, dc, *args, **kwargs)
         self.fields['owner'].choices = get_owners(request, all=True).values_list('username', 'username')
         self.fields['groups'].choices = Role.objects.all().values_list('name', 'alias')
 
@@ -136,7 +136,7 @@ class DcSettingsForm(SerializerForm):
         if self.table:
             self._field_text_class = ''
 
-        super(DcSettingsForm, self).__init__(request, obj, *args, **kwargs)
+        super().__init__(request, obj, *args, **kwargs)
 
         from pdns.models import Domain
         self.fields['VMS_VM_DOMAIN_DEFAULT'].choices = Domain.objects.exclude(Domain.QServerExclude)\
@@ -185,10 +185,10 @@ class DcSettingsForm(SerializerForm):
         if self._disable_globals and source in self.globals:
             form_field_options['widget'].attrs['disabled'] = 'disabled'
             form_field_options['required'] = False
-        return super(DcSettingsForm, self)._build_field(name, serializer_field, form_field_class, **form_field_options)
+        return super()._build_field(name, serializer_field, form_field_class, **form_field_options)
 
     def _initial_data(self, request, obj):
-        data = super(DcSettingsForm, self)._initial_data(request, obj)
+        data = super()._initial_data(request, obj)
 
         if self.table:
             try:
@@ -200,7 +200,7 @@ class DcSettingsForm(SerializerForm):
 
     def _has_changed(self):
         # Save changed data
-        ret = super(DcSettingsForm, self)._has_changed()
+        ret = super()._has_changed()
         self._changed_data = ret
 
         return ret
@@ -209,7 +209,10 @@ class DcSettingsForm(SerializerForm):
         if self._changed_data and 'MON_ZABBIX_SERVER' in self._changed_data:
             return  # Do not set error if setting has changed
 
-        zx = get_monitoring(self._request.dc)
+        # Read only the cached login error; the settings page must not open a
+        # synchronous Zabbix connection while rendering (it can block for
+        # MON_ZABBIX_TIMEOUT seconds and freeze the GUI loader).
+        zx = get_monitoring(self._request.dc, api_login=False)
         zx_error = zx.ezx.login_error
 
         if zx_error:
@@ -227,6 +230,6 @@ class DefaultDcSettingsForm(DcSettingsForm):
     default_dc_third_party_settings = DefaultDcSettingsSerializer.default_dc_third_party_settings
 
     def __init__(self, request, *args, **kwargs):
-        super(DefaultDcSettingsForm, self).__init__(request, *args, **kwargs)
+        super().__init__(request, *args, **kwargs)
         all_vms = get_vms(request, dc_bound=False).values_list('uuid', 'hostname')
         self.fields['VMS_IMAGE_VM'].choices = [('', _('(none)'))] + list(all_vms)

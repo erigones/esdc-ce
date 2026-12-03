@@ -2,7 +2,7 @@ from logging import getLogger
 
 from django import forms
 from django.db.models import Q
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from frozendict import frozendict
 
 from api.accounts.user.base.views import user_manage
@@ -38,7 +38,7 @@ class AdminUserForm(SerializerForm):
                                     widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
 
     def __init__(self, request, user, *args, **kwargs):
-        super(AdminUserForm, self).__init__(request, user, *args, **kwargs)
+        super().__init__(request, user, *args, **kwargs)
 
         if request.user.is_staff:
             self.fields['groups'].choices = Role.objects.all().values_list('name', 'alias')
@@ -54,7 +54,7 @@ class AdminUserForm(SerializerForm):
         return obj.web_data
 
     def _final_data(self, data=None):
-        data = super(AdminUserForm, self)._final_data(data=data)
+        data = super()._final_data(data=data)
 
         if data:
             # Add dc parameter when doing any request (required by validate_dc_bound() in UserSerializer)
@@ -80,7 +80,7 @@ class AdminUserModalForm(AdminUserForm):
                                 widget=forms.PasswordInput(render_value=False))
 
     def __init__(self, request, user, *args, **kwargs):
-        super(AdminUserModalForm, self).__init__(request, user, *args, **kwargs)
+        super().__init__(request, user, *args, **kwargs)
         # Fix CSS classes because the base Form is _not_ used in a modal window
         self.fields['username'].widget.attrs['class'] = 'input-transparent narrow disable_created'
         self.fields['first_name'].widget.attrs['class'] = 'input-transparent narrow'
@@ -90,7 +90,7 @@ class AdminUserModalForm(AdminUserForm):
         self.fields['password2'].widget.attrs['class'] = 'input-transparent narrow'
 
     def clean(self):
-        cleaned_data = super(AdminUserModalForm, self).clean()
+        cleaned_data = super().clean()
         password = cleaned_data.get('password')
         password2 = cleaned_data.get('password2')
 
@@ -108,7 +108,7 @@ class AdminUserModalForm(AdminUserForm):
         return cleaned_data
 
     def _final_data(self, data=None):
-        data = super(AdminUserModalForm, self)._final_data(data=data)
+        data = super()._final_data(data=data)
 
         if 'password' in data and data['password'] == '':
             del data['password']
@@ -153,13 +153,13 @@ class AdminUserProfileForm(SerializerForm):
     _field_text_class = ''
 
     def __init__(self, *args, **kwargs):
-        super(AdminUserProfileForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['phone'].required = UserProfile.is_phone_required()
 
     def _input_data(self):
         """Overloaded because if user doesn't check different_billing we don't want to send
         address2 data for validation"""
-        data = super(AdminUserProfileForm, self)._input_data()
+        data = super()._input_data()
         if not data['different_billing']:
             for index in ('phone2', 'email2', 'street_2', 'street2_2', 'postcode2', 'city2', 'state2', 'country2'):
                 if index in data:

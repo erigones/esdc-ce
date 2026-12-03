@@ -1,4 +1,3 @@
-from django.utils.six import text_type, iteritems
 from frozendict import frozendict
 
 from api.mon.messages import MON_OBJ_USERGROUP, MON_OBJ_ACTION
@@ -89,7 +88,7 @@ class ZabbixActionContainer(ZabbixBaseContainer):
     hostgroups = None  # type: [ZabbixHostGroupContainer]
 
     def init(self, zabbix_object, validate=True, resolve_hostgroups=True, resolve_usergroups=True):
-        super(ZabbixActionContainer, self).init(zabbix_object)
+        super().init(zabbix_object)
 
         if validate and not self._is_supported(zabbix_object):
             raise RemoteObjectManipulationError(detail='{mon_object} has unsupported configuration',
@@ -146,8 +145,8 @@ class ZabbixActionContainer(ZabbixBaseContainer):
 
         # Check filter base setup
         check_filter = (
-            text_type(action_filter.get(key)) == text_type(val)
-            for key, val in iteritems(cls._FILTER_PARAMS_DEFAULTS)
+            str(action_filter.get(key)) == str(val)
+            for key, val in cls._FILTER_PARAMS_DEFAULTS.items()
         )
 
         # Check filter conditions
@@ -157,11 +156,11 @@ class ZabbixActionContainer(ZabbixBaseContainer):
             or
             (int(condition.get('conditiontype')) == cls._CONDITION_TRIGGER_PROBLEM['conditiontype'] and
              int(condition.get('operator')) == cls._CONDITION_TRIGGER_PROBLEM['operator'] and
-             text_type(condition.get('value')) == text_type(cls._CONDITION_TRIGGER_PROBLEM['value']))
+             str(condition.get('value')) == str(cls._CONDITION_TRIGGER_PROBLEM['value']))
             or
             (int(condition.get('conditiontype')) == cls._CONDITION_STATUS_NOT_IN_MAINTENANCE['conditiontype'] and
              int(condition.get('operator')) == cls._CONDITION_STATUS_NOT_IN_MAINTENANCE['operator'] and
-             text_type(condition.get('value')) == text_type(cls._CONDITION_STATUS_NOT_IN_MAINTENANCE['value']))
+             str(condition.get('value')) == str(cls._CONDITION_STATUS_NOT_IN_MAINTENANCE['value']))
             for condition in conditions
         )
 
@@ -215,7 +214,7 @@ class ZabbixActionContainer(ZabbixBaseContainer):
     def _generate_operations(self):
         if self.usergroups:
             operation = dict(self._MESSAGE_OPERATION_PARAMS_DEFAULTS)
-            operation['opmessage_grp'] = [{u'usrgrpid': usergroup.zabbix_id} for usergroup in self.usergroups]
+            operation['opmessage_grp'] = [{'usrgrpid': usergroup.zabbix_id} for usergroup in self.usergroups]
 
             return [operation]
         else:
@@ -264,8 +263,8 @@ class ZabbixActionContainer(ZabbixBaseContainer):
 
     def refresh_hostgroups(self):
         conditions = self.zabbix_object.get('filter', {}).get('conditions', [])
-        hostgroup_ids = set(int(cond['value']) for cond in conditions
-                            if int(cond['conditiontype']) == self._CONDITION_HOST_GROUP_DEFAULTS['conditiontype'])
+        hostgroup_ids = {int(cond['value']) for cond in conditions
+                         if int(cond['conditiontype']) == self._CONDITION_HOST_GROUP_DEFAULTS['conditiontype']}
 
         self.hostgroups = ZabbixHostGroupContainer.from_zabbix_ids(self._zapi, list(hostgroup_ids))
 
@@ -274,7 +273,7 @@ class ZabbixActionContainer(ZabbixBaseContainer):
         opmessage_groups = (op['opmessage_grp'] for op in operations
                             if ('opmessage_grp' in op and
                                 int(op['operationtype']) == self._MESSAGE_OPERATION_PARAMS_DEFAULTS['operationtype']))
-        usergroup_ids = set(int(grp['usrgrpid']) for opmessage_grp in opmessage_groups for grp in opmessage_grp)
+        usergroup_ids = {int(grp['usrgrpid']) for opmessage_grp in opmessage_groups for grp in opmessage_grp}
 
         self.usergroups = ZabbixUserGroupContainer.from_zabbix_ids(self._zapi, list(usergroup_ids), resolve_users=False)
 

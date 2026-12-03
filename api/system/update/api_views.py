@@ -19,7 +19,7 @@ class UpdateView(APIView):
     dc_bound = False
 
     def __init__(self, request, data):
-        super(UpdateView, self).__init__(request)
+        super().__init__(request)
         self.data = data
 
     @classmethod

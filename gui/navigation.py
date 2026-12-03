@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext as _
+from django.utils.translation import gettext_lazy as _
 from gui.signals import navigation_initialized
 
 STYLE_KEY = 'li_class'
@@ -231,7 +231,7 @@ MORE = {
 }
 
 
-class Navi(object):
+class Navi:
     MAIN_ITEMS_MAX = 7
 
     def __init__(self, request, dc_dns_only=False):

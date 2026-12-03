@@ -1,41 +1,68 @@
-var SOCKET = io.connect(SOCKETIO_URL, {
+var SOCKETIO_ORIGIN = (SOCKETIO_URL && SOCKETIO_URL !== '/') ? SOCKETIO_URL : window.location.origin;
+var SOCKET = io(SOCKETIO_ORIGIN, {
+    'transports': ['polling'],
+    'upgrade': false,
+    'withCredentials': true,
     'sync disconnect on unload': false,
 });
 
-SOCKET.on("message", function(caller, method, scode, result, args, kwargs, apiview, apidata) {
-  console.log("Message", scode, result, caller, method, args, kwargs, apiview, apidata);
-  message_callback(scode, result, caller, method, args, kwargs, apiview, apidata);
+/*
+ * Small compatibility facade used by the existing GUI code, which was written
+ * for Socket.IO 0.9 (SOCKET.socket.connected/sessionid/connect()).
+ */
+SOCKET.socket = {
+    get connected() {
+        return SOCKET.connected;
+    },
+    get connecting() {
+        return !SOCKET.connected && !SOCKET.disconnected;
+    },
+    get sessionid() {
+        return SOCKET.id || '';
+    },
+    connect: function() {
+        SOCKET.connect();
+    },
+};
+
+function _socketio_args(payload) {
+    return Array.isArray(payload) ? payload : [payload];
+}
+
+SOCKET.on("message", function(payload) {
+  message_callback.apply(null, _socketio_args(payload));
 });
 
-SOCKET.on("task_status", function(result, apiview) {
-  console.log("Task status", result, apiview);
-  task_status_callback(result, apiview);
+SOCKET.on("task_status", function(payload) {
+  task_status_callback.apply(null, _socketio_args(payload));
 });
 
-SOCKET.on("task_event", function(result) {
-  console.log("Task event", result);
-  task_event_callback(result);
+SOCKET.on("task_event", function(payload) {
+  task_event_callback.apply(null, _socketio_args(payload));
 });
 
-SOCKET.on("info", function(sender, args, kwargs) {
-  console.log("Info", sender, args, kwargs);
-  info_callback(sender, args, kwargs);
+SOCKET.on("info", function(payload) {
+  info_callback.apply(null, _socketio_args(payload));
 });
 
-SOCKET.on("error", function(error_name, error_message) {
-  console.log("Error", error_name, error_message);
-  error_callback(error_name, error_message);
+SOCKET.on("error", function(payload) {
+  error_callback.apply(null, _socketio_args(payload));
 });
 
 SOCKET.on("connect", function(e) {
-  console.log("Connected");
   connect_callback(e);
   SOCKET.emit('subscribe');
 });
 
 SOCKET.on("disconnect", function(e) {
-  console.log("Disconnected");
   disconnect_callback(e);
+});
+
+SOCKET.on("connect_error", function(e) {
+  console.log("Socket.io connection error", e);
+  if (typeof error_callback === 'function') {
+    error_callback('', '');
+  }
 });
 
 SOCKET.on("unsubscribe", function(e) {

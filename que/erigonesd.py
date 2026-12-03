@@ -1,5 +1,5 @@
-#!/usr/bin/env python
-from __future__ import absolute_import
+#!/usr/bin/env python3.12
+
 
 import os
 import sys

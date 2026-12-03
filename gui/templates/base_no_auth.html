@@ -30,7 +30,7 @@
         </a>
         <ul class="lang-nav dropdown-menu dark" role="menu">{% url 'setlang' as setlang %}
           {% for lang_code, lang_name in LANGUAGES %}
-          <li{% ifequal lang_code LANGUAGE_CODE %} class="active"{% endifequal %}>
+          <li{% if lang_code == LANGUAGE_CODE %} class="active"{% endif %}>
             <a href="{{ setlang }}?language={{ lang_code }}&amp;next={{ request.path|safe }}" title="{{ lang_name }}">
               <i class="flag {{ lang_code }}"></i> {{ lang_name }}
             </a>

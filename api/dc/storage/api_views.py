@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 
 from api import status
 from api.api_views import APIView
@@ -16,7 +16,7 @@ class DcStorageView(APIView):
     order_by_field_map = {'hostname': 'node__hostname', 'zpool': 'zpool'}
 
     def __init__(self, request, name, data):
-        super(DcStorageView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
         dc = request.dc

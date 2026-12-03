@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from gui.forms import SerializerForm
 from gui.widgets import NumberInput
@@ -34,7 +34,7 @@ class ServerReplicaForm(HostnameForm, SerializerForm):
     def __init__(self, request, vm, slave_vm, *args, **kwargs):
         self.slave_vm = slave_vm
         vm_nodes = kwargs.pop('vm_nodes', None)
-        super(ServerReplicaForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         if not vm_nodes:
             vm_nodes = get_nodes(request, is_compute=True)
         self.fields['node'].choices = [(i.hostname, i.hostname) for i in vm_nodes]

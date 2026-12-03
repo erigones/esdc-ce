@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 
 import os
 import sys
@@ -8,29 +7,14 @@ import json
 import signal
 import logging
 import subprocess
+import urllib.parse
 
 try:
     # noinspection PyCompatibility,PyUnresolvedReferences
-    import urlparse
-except ImportError:
-    # noinspection PyCompatibility,PyUnresolvedReferences
-    from urllib import parse as urlparse
-
-try:
-    # noinspection PyCompatibility,PyUnresolvedReferences
-    from BaseHTTPServer import BaseHTTPRequestHandler, HTTPServer
+    from http.server import BaseHTTPRequestHandler, HTTPServer
 except ImportError:
     # noinspection PyCompatibility,PyUnresolvedReferences
     from http.server import BaseHTTPRequestHandler, HTTPServer
-
-PY3 = sys.version_info[0] >= 3
-
-if PY3:
-    string_types = (str,)
-else:
-    # noinspection PyUnresolvedReferences,PyCompatibility
-    string_types = (basestring,)  # noqa: F821
-
 
 logging.basicConfig(stream=sys.stdout, level=logging.INFO,
                     format='%(asctime)s %(levelname)-8s %(name)s: %(message)s')
@@ -146,7 +130,7 @@ class ZKRESTRequestHandler(RESTRequestHandler):
 
     @classmethod
     def validate_string_input(cls, attr, value, max_length=default_string_max_length):
-        if not isinstance(value, string_types):
+        if not isinstance(value, str):
             raise ValidationError(attr, 'Invalid value.')
 
         if max_length and len(value) > max_length:
@@ -180,8 +164,8 @@ class ZKRESTRequestHandler(RESTRequestHandler):
         return res
 
     def handle_request(self):
-        url = urlparse.urlparse(self.path)
-        qs = urlparse.parse_qs(url.query)
+        url = urllib.parse.urlparse(self.path)
+        qs = urllib.parse.parse_qs(url.query)
         zk_cmd = qs.get('cmd', None)
 
         if zk_cmd:

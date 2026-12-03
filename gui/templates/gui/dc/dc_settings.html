@@ -5,7 +5,8 @@
 {% block javascript %}
 <script type="text/javascript">
   $(document).ready(function() {
-    DC_SETTINGS = new DcSettings('{% trans "This is a global setting and it can only be changed from the main data center" %}');
+    {% trans "This is a global setting and it can only be changed from the main data center" as disabled_msg %}
+    DC_SETTINGS = new DcSettings('{{ disabled_msg|escapejs }}');
   });
 </script>
 {% endblock %}

@@ -1,8 +1,5 @@
-from __future__ import absolute_import
-
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import text_type
+from django.utils.translation import gettext_lazy as _
 # noinspection PyCompatibility
 import ipaddress
 
@@ -31,7 +28,7 @@ class IPAddress(models.Model):
     )
 
     ip = models.GenericIPAddressField(_('IP Address'))
-    subnet = models.ForeignKey(Subnet, verbose_name=_('Subnet'))
+    subnet = models.ForeignKey(Subnet, on_delete=models.CASCADE, verbose_name=_('Subnet'))
     vm = models.ForeignKey(Vm, null=True, blank=True, default=None, on_delete=models.SET_NULL, verbose_name=_('Server'))
     vms = models.ManyToManyField(Vm, blank=True, verbose_name=_('Servers'), related_name='allowed_ips')
     usage = models.SmallIntegerField(_('Usage'), choices=USAGE_REAL, default=VM, db_index=True)
@@ -44,16 +41,16 @@ class IPAddress(models.Model):
         unique_together = (('ip', 'subnet'),)
 
     def __unicode__(self):
-        return '%s@%s' % (self.ip, self.subnet.name)
+        return '{}@{}'.format(self.ip, self.subnet.name)
 
     @staticmethod
     def get_ip_address(ipaddr):
-        return ipaddress.ip_address(text_type(ipaddr))
+        return ipaddress.ip_address(str(ipaddr))
 
     @staticmethod
     def get_net_address(ipaddr, netmask):
         """Computes network address from any IP address and netmask"""
-        return text_type(ipaddress.IPv4Network(u'%s/%s' % (ipaddr, netmask), strict=False).network_address)
+        return str(ipaddress.IPv4Network('{}/{}'.format(ipaddr, netmask), strict=False).network_address)
 
     def is_node_address(self):
         return self.usage == self.NODE
@@ -63,7 +60,7 @@ class IPAddress(models.Model):
         return self.ip_address(self.ip)
 
     def get_ip_interface(self, ipaddr):
-        return ipaddress.ip_interface(text_type(ipaddr + '/' + self.subnet.netmask))
+        return ipaddress.ip_interface(str(ipaddr + '/' + self.subnet.netmask))
 
     @property
     def ip_interface(self):

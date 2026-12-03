@@ -1,6 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext as _
+from django.utils.translation import gettext as _
 
 from api.event import Event
 from que.utils import task_id_from_request
@@ -21,7 +21,7 @@ class VmDefineHostnameChanged(Event):
                 'Please refresh your browser.' % {'alias': vm.alias, 'old_hostname': old_hostname,
                                                   'new_hostname': vm.hostname})
 
-        super(VmDefineHostnameChanged, self).__init__(
+        super().__init__(
             task_id,
             siosid=siosid,
             vm_hostname=old_hostname,
@@ -32,7 +32,7 @@ class VmDefineHostnameChanged(Event):
 
     def send(self):
         try:
-            super(VmDefineHostnameChanged, self).send()
+            super().send()
         except Exception as exc:
             logger.error('Error sending vm_define_hostname_changed event')
             logger.exception(exc)

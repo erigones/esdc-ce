@@ -1,7 +1,6 @@
 from logging import getLogger
 
 from django.conf import settings
-from django.utils.six import text_type
 
 from api.api_views import APIView
 # noinspection PyProtectedMember
@@ -26,7 +25,7 @@ class NodeVersionView(APIView):
     dc_bound = False
 
     def __init__(self, request, hostname, data):
-        super(NodeVersionView, self).__init__(request)
+        super().__init__(request)
         self.hostname = hostname
         self.data = data
 
@@ -49,7 +48,7 @@ class NodeServiceStatusView(APIView):
 
     # noinspection PyUnusedLocal
     def __init__(self, request, hostname, service, data=None):
-        super(NodeServiceStatusView, self).__init__(request)
+        super().__init__(request)
         self.service = service
         self.hostname = hostname
         self.data = data
@@ -75,7 +74,7 @@ class NodeUpdateView(APIView):
     dc_bound = False
 
     def __init__(self, request, hostname, data):
-        super(NodeUpdateView, self).__init__(request)
+        super().__init__(request)
         self.hostname = hostname
         self.data = data
         self.node = get_node(request, hostname)
@@ -127,7 +126,7 @@ class NodeUpdateView(APIView):
         del node.system_version  # Request latest version in next command
         node_version = node.system_version
 
-        if not (isinstance(node_version, text_type) and node_version):
+        if not (isinstance(node_version, str) and node_version):
             raise NodeIsNotOperational('Node version information could not be retrieved')
 
         node_version = node_version.split(':')[-1]  # remove edition prefix
@@ -193,7 +192,7 @@ class NodeLogsView(APIView):
     )
 
     def __init__(self, request, hostname, data):
-        super(NodeLogsView, self).__init__(request)
+        super().__init__(request)
         self.node = get_node(request, hostname)
         self.data = data
 

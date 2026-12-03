@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import ObjectDoesNotExist
 from frozendict import frozendict
 
@@ -35,7 +35,7 @@ class VmMigrateSerializer(s.Serializer):
         self.request = request
         self.vm = vm
 
-        super(VmMigrateSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['node'].queryset = get_nodes(request, is_compute=True)
         self._disks = vm.json_active_get_disks()
         self._live = False
@@ -189,7 +189,7 @@ class VmMigrateSerializer(s.Serializer):
             params.append('-H %s' % node.address)
             ssh = 'ssh -o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=no ' \
                   '-o GSSAPIAuthentication=no -o LogLevel=QUIET -l root'
-            get_json = '%s %s "%s"' % (ssh, node.address, get_json)
+            get_json = '{} {} "{}"'.format(ssh, node.address, get_json)
 
             if vm.is_hvm():
                 params.append('-C %s' % self.ghost_vm_define.vm.vnc_port)
@@ -201,11 +201,11 @@ class VmMigrateSerializer(s.Serializer):
             params.append('-p %s' % self._root_zpool)
 
         if self._disk_zpools:
-            for n, zpool in self._disk_zpools.items():
+            for n, zpool in list(self._disk_zpools.items()):
                 n -= 1
-                params.append('-%s %s' % (n, zpool))
+                params.append('-{} {}'.format(n, zpool))
 
-        return 'esmigrate migrate %s %s >&2; ' % (vm.uuid, ' '.join(params)) + get_json
+        return 'esmigrate migrate {} {} >&2; '.format(vm.uuid, ' '.join(params)) + get_json
 
     def detail_dict(self, **kwargs):
         dd = {'live': self._live}
@@ -233,7 +233,7 @@ class VmDcSerializer(s.Serializer):
         self.vm = vm
         self.dc = None
         self.nss = None
-        super(VmDcSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['target_dc'].queryset = get_dcs(request)
 
     def validate_target_dc(self, attrs, source):  # noqa: R701
@@ -277,22 +277,22 @@ class VmDcSerializer(s.Serializer):
 
         # Check images
         vm_disks = vm.json_get_disks() + vm.json_active_get_disks()
-        vm_images = set([dsk['image_uuid'] for dsk in vm_disks if 'image_uuid' in dsk])
+        vm_images = {dsk['image_uuid'] for dsk in vm_disks if 'image_uuid' in dsk}
 
         if vm_images and new_dc.image_set.filter(uuid__in=vm_images).distinct().count() != len(vm_images):
             raise s.ValidationError(_('VM disk image is not available in target datacenter.'))
 
         # Check networks
         vm_nics = vm.json_get_nics() + vm.json_active_get_nics()
-        vm_networks = set([nic['network_uuid'] for nic in vm_nics if 'network_uuid' in nic])
+        vm_networks = {nic['network_uuid'] for nic in vm_nics if 'network_uuid' in nic}
 
         if vm_networks and new_dc.subnet_set.filter(uuid__in=vm_networks).distinct().count() != len(vm_networks):
             raise s.ValidationError(_('VM NIC networks are not available in target datacenter.'))
 
         # Check backup definition nodes and storages (pools)
         vm_bkpdefs = vm.backupdefine_set.all()
-        vm_bkp_nodes = set([bd.node.uuid for bd in vm_bkpdefs])
-        vm_bkp_zpools = set([bd.zpool.id for bd in vm_bkpdefs])
+        vm_bkp_nodes = {bd.node.uuid for bd in vm_bkpdefs}
+        vm_bkp_zpools = {bd.zpool.id for bd in vm_bkpdefs}
 
         if vm_bkp_nodes:
             new_dc_bkp_nodes_count = new_dc.node_set.filter(uuid__in=vm_bkp_nodes).values_list('uuid', flat=True)\

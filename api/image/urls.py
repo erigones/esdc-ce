@@ -1,15 +1,16 @@
-from django.conf.urls import patterns, url
+from core.urlcompat import path, re_path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'api.image.views',
 
     # base
     # /image - get
-    url(r'^$', 'image_list', name='api_image_list'),
+    path('', 'image_list', name='api_image_list'),
     # /image/<name> - get, create, set, delete
-    url(r'^(?P<name>[A-Za-z0-9\._-]+)/$', 'image_manage', name='api_image_manage'),
+    re_path(r'^(?P<name>[A-Za-z0-9\._-]+)/$', 'image_manage', name='api_image_manage'),
 
     # vm
     # /image/<name>/vm - get
-    url(r'^(?P<name>[A-Za-z0-9\._-]+)/vm/$', 'image_vm_list', name='api_image_vm_list'),
+    re_path(r'^(?P<name>[A-Za-z0-9\._-]+)/vm/$', 'image_vm_list', name='api_image_vm_list'),
 )

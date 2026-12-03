@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 import os
 import json
 from subprocess import PIPE, STDOUT
@@ -7,12 +5,7 @@ from threading import Thread
 from logging import getLogger
 from time import sleep
 
-try:
-    # noinspection PyCompatibility
-    from Queue import Queue
-except ImportError:
-    # noinspection PyUnresolvedReferences,PyCompatibility
-    from queue import Queue
+from queue import Queue
 
 from psutil import Popen, NoSuchProcess
 from celery.bootsteps import StartStopStep
@@ -48,7 +41,7 @@ class _PeriodicTaskDaemon(StartStopStep):
     _priority = 10
 
     def __init__(self, parent, **kwargs):
-        super(_PeriodicTaskDaemon, self).__init__(parent, **kwargs)
+        super().__init__(parent, **kwargs)
         self._timer = parent.timer
         self._tref = None
         self._redis = parent.app.backend.client
@@ -93,7 +86,7 @@ class FastDaemon(_PeriodicTaskDaemon):
         hostname = parent.hostname
         self._conf = parent.app.conf
         self.enabled = self._conf.ERIGONES_FAST_DAEMON_ENABLED and hostname.startswith(Q_FAST + '@')
-        super(FastDaemon, self).__init__(parent, **kwargs)
+        super().__init__(parent, **kwargs)
 
         if self.enabled:
             self._periodic_tasks.append(self._vm_status_thread_check)
@@ -169,7 +162,7 @@ class FastDaemon(_PeriodicTaskDaemon):
 
     def start(self, parent):
         self._set_node_uuid()
-        super(FastDaemon, self).start(parent)
+        super().start(parent)
         self.vm_status_queue = Queue()
         self.vm_status_watcher = Popen(self.SYSEVENT, bufsize=0, close_fds=True, stdout=PIPE, stderr=STDOUT,
                                        preexec_fn=os.setsid)
@@ -182,7 +175,7 @@ class FastDaemon(_PeriodicTaskDaemon):
         self.vm_status_dispatcher_thread.start()
 
     def stop(self, parent):
-        super(FastDaemon, self).stop(parent)
+        super().stop(parent)
 
         if self.vm_status_watcher:
             try:
@@ -203,7 +196,7 @@ class MgmtDaemon(_PeriodicTaskDaemon):
     def __init__(self, parent, **kwargs):
         conf = parent.app.conf
         self.enabled = conf.ERIGONES_MGMT_DAEMON_ENABLED and parent.hostname.startswith(Q_MGMT + '@')
-        super(MgmtDaemon, self).__init__(parent, **kwargs)
+        super().__init__(parent, **kwargs)
 
         if self.enabled:
             self.app = parent.app
@@ -265,7 +258,7 @@ class MgmtDaemon(_PeriodicTaskDaemon):
 
     def start(self, parent):
         self._enable_worker_lost_event(parent.gossip)
-        super(MgmtDaemon, self).start(parent)
+        super().start(parent)
         worker_status_monitor_thread = Thread(target=self._worker_status_monitor, name='WorkerStatusMonitor')
         worker_status_monitor_thread.daemon = True
         worker_status_monitor_thread.start()

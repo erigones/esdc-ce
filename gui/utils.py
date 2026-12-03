@@ -5,7 +5,6 @@ from django.contrib.messages import constants
 from django.http import QueryDict
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.shortcuts import resolve_url, redirect as _redirect
-from django.utils.six import iteritems
 
 # noinspection PyUnresolvedReferences,PyProtectedMember
 from api.fields import get_boolean_value  # noqa: F401 (Leave it here - used by gui.views)
@@ -59,7 +58,7 @@ def get_base_template(request):
     """
     Generic function that load base template depends on request type
     """
-    if request.is_ajax():
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         return 'base_ajax.html'
     else:
         return 'base.html'
@@ -137,7 +136,7 @@ def tags_to_string(tag_list, sep=','):
     if not tag_list:
         return ''
 
-    return sep.join(map(unicode, sorted(tag_list)))
+    return sep.join(map(str, sorted(tag_list)))
 
 
 def get_order_by(request, api_view=APIView, user_default=None, db_default=None):
@@ -213,7 +212,7 @@ def get_query_string(request, **kwargs):
     """
     qs = QueryDict('', mutable=True)
 
-    for name, condition in iteritems(kwargs):
+    for name, condition in kwargs.items():
         try:
             value = request.GET[name]
         except KeyError:

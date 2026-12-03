@@ -1,5 +1,5 @@
 from django.db.transaction import atomic
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.validators import validate_alias
@@ -23,7 +23,7 @@ class GroupSerializer(s.ConditionalDCBoundSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, group, *args, **kwargs):
-        super(GroupSerializer, self).__init__(request, group, *args, **kwargs)
+        super().__init__(request, group, *args, **kwargs)
         if not kwargs.get('many', False):
             self._dc_bound = group.dc_bound
 
@@ -31,7 +31,7 @@ class GroupSerializer(s.ConditionalDCBoundSerializer):
         if attr == 'dc_bound':
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(GroupSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     # noinspection PyProtectedMember
     @atomic

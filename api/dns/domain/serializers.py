@@ -35,7 +35,7 @@ class DomainSerializer(s.ConditionalDCBoundSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, domain, *args, **kwargs):
-        super(DomainSerializer, self).__init__(request, domain, *args, **kwargs)
+        super().__init__(request, domain, *args, **kwargs)
         if not kwargs.get('many', False):
             self._dc_bound = domain.dc_bound
 
@@ -45,7 +45,7 @@ class DomainSerializer(s.ConditionalDCBoundSerializer):
                 self._dc_bound = self._dc_bound.id
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(DomainSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     def validate_name(self, attrs, source):
         try:

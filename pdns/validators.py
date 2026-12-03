@@ -2,7 +2,7 @@ import re
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_ipv4_address, validate_ipv6_address, MaxLengthValidator
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from pdns.models import Record
 
@@ -20,7 +20,7 @@ class RecordValidationError(ValidationError):
     attr = None
 
     def __init__(self, message):
-        super(RecordValidationError, self).__init__({self.attr: [message]})
+        super().__init__({self.attr: [message]})
 
 
 class RecordNameValidationError(RecordValidationError):
@@ -56,7 +56,7 @@ def validate_fqdn(value):
         raise RecordContentValidationError(_('Invalid fully qualified domain name.'))
 
 
-class BaseRecordValidator(object):
+class BaseRecordValidator:
     """
     DNS record validation base class.
     """
@@ -173,7 +173,7 @@ class SOARecordValidator(BaseRecordValidator):
             raise RecordContentValidationError(_('Invalid email address field.'))
 
         try:
-            if not(0 <= int(content[2]) <= 4294967295):
+            if not (0 <= int(content[2]) <= 4294967295):
                 raise ValueError
         except ValueError:
             raise RecordContentValidationError(_('Invalid serial number field.'))
@@ -182,7 +182,7 @@ class SOARecordValidator(BaseRecordValidator):
 
         for i, field_name in enumerate(('refresh', 'retry', 'expiry', 'min-ttl')):
             try:
-                if not(-2147483647 <= int(interval_fields[i]) <= 2147483647):
+                if not (-2147483647 <= int(interval_fields[i]) <= 2147483647):
                     raise ValueError
             except ValueError:
                 raise RecordContentValidationError(_('Invalid %(field_name)s field.') % {'field_name': field_name})

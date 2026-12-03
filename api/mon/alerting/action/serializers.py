@@ -1,5 +1,5 @@
 from django.core.validators import RegexValidator
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.mon import MonitoringBackend
@@ -39,7 +39,7 @@ class ActionSerializer(s.Serializer):
     recovery_message_text = s.CharField(default=DEFAULT_ACTION_MESSAGE)
 
     def __init__(self, request, *args, **kwargs):
-        super(ActionSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.request = request
         self.dc_settings = request.dc.settings
 

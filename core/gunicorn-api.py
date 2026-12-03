@@ -28,6 +28,10 @@ graceful_timeout = 10
 
 # noinspection PyUnusedLocal
 def post_fork(server, worker):
-    from psycogreen.gevent import patch_psycopg
+    try:
+        from psycogreen.gevent import patch_psycopg
+    except ImportError:
+        worker.log.warning('psycogreen/psycopg2 not installed; psycopg3 green patch skipped')
+        return
     patch_psycopg()
     worker.log.info('Made psycopg2 green :)')

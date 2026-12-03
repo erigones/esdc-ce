@@ -1,6 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 
 from api import status
 from api.api_views import APIView
@@ -21,7 +21,7 @@ class DcNodeView(APIView):
     order_by_field_map = {'hostname': 'node__hostname'}
 
     def __init__(self, request, hostname, data):
-        super(DcNodeView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.hostname = hostname
 
@@ -95,7 +95,7 @@ class DcNodeView(APIView):
 
             for zpool in ns.values_list('zpool', flat=True):
                 try:
-                    zpool_node = '%s@%s' % (zpool, node.hostname)
+                    zpool_node = '{}@{}'.format(zpool, node.hostname)
                     res = call_api_view(request, 'POST', dc_storage, zpool_node, data={}, log_response=True)
 
                     if res.status_code == 201:

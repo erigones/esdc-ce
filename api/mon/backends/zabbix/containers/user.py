@@ -23,7 +23,7 @@ class ZabbixUserContainer(ZabbixBaseContainer):
 
     # noinspection PyUnresolvedReferences
     def __init__(self, *args, **kwargs):
-        super(ZabbixUserContainer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.user = None  # type: [gui.models.User]  # noqa: F821
         self.groups = set()  # type: [ZabbixUserGroupContainer]  # noqa: F821
 
@@ -66,7 +66,8 @@ class ZabbixUserContainer(ZabbixBaseContainer):
 
     @classmethod
     def from_zabbix_data(cls, zapi, zabbix_object):
-        container = cls(zabbix_object['alias'], zapi=zapi, zabbix_object=zabbix_object)
+        container = cls(zabbix_object['alias'],
+                        zapi=zapi, zabbix_object=zabbix_object)
         container._refresh_groups()
 
         return container
@@ -107,7 +108,8 @@ class ZabbixUserContainer(ZabbixBaseContainer):
 
     @classmethod
     def fetch_zabbix_id(cls, zapi, username):
-        response = cls.call_zapi(zapi, 'user.get', params={'filter': {'alias': username}})
+        response = cls.call_zapi(zapi, 'user.get', params={
+                                 'filter': {'alias': username}})
 
         # FIXME: Raising MultipleRemoteObjectsReturned can cause endless task loop
 
@@ -132,13 +134,17 @@ class ZabbixUserContainer(ZabbixBaseContainer):
 
         task_logger.debug('Updating user %s with group info and identity: %s', self.zabbix_id,
                           user_update_request_content)
-        self._api_response = self._call_zapi('user.update', params=user_update_request_content)
+        self._api_response = self._call_zapi(
+            'user.update', params=user_update_request_content)
 
-        user_media_update_request_content = {'users': {'userid': self.zabbix_id}}
+        user_media_update_request_content = {
+            'users': {'userid': self.zabbix_id}}
         self._attach_media_for_update_call(user_media_update_request_content)
 
-        task_logger.debug('Updating user %s with media: %s', self.zabbix_id, user_media_update_request_content)
-        self._api_response = self._call_zapi('user.updatemedia', params=user_media_update_request_content)
+        task_logger.debug('Updating user %s with media: %s',
+                          self.zabbix_id, user_media_update_request_content)
+        self._api_response = self._call_zapi(
+            'user.updatemedia', params=user_media_update_request_content)
 
     def create(self):
         assert not self.zabbix_id, \
@@ -151,11 +157,13 @@ class ZabbixUserContainer(ZabbixBaseContainer):
         self._attach_basic_info(user_object)
 
         user_object['alias'] = self.user.username
-        user_object['passwd'] = self.user.__class__.objects.make_random_password(20)  # TODO let the user set it
+        user_object['passwd'] = self.user.__class__.objects.make_random_password(
+            20)  # TODO let the user set it
 
         task_logger.debug('Creating user: %s', user_object)
         self._api_response = self._call_zapi('user.create', params=user_object)
-        self.zabbix_id = int(self.parse_zabbix_create_result(self._api_response, 'userids'))
+        self.zabbix_id = int(self.parse_zabbix_create_result(
+            self._api_response, 'userids'))
         self.zabbix_object = user_object
 
         return self.CREATED
@@ -173,7 +181,8 @@ class ZabbixUserContainer(ZabbixBaseContainer):
         from api.mon.backends.zabbix.containers.user_group import ZabbixUserGroupContainer
 
         yielded_owned_dcs = set()
-        user_related_dcs = Dc.objects.filter(Q(owner=self.user) | Q(roles__user=self.user)).distinct()
+        user_related_dcs = Dc.objects.filter(
+            Q(owner=self.user) | Q(roles__user=self.user)).distinct()
 
         for dc_name, group_name, user_id in user_related_dcs.values_list('name', 'roles__name', 'roles__user'):
             if user_id == self.user.id:
@@ -184,12 +193,14 @@ class ZabbixUserContainer(ZabbixBaseContainer):
             else:
                 continue
 
-            qualified_group_name = ZabbixUserGroupContainer.user_group_name_factory(dc_name, local_group_name)
+            qualified_group_name = ZabbixUserGroupContainer.user_group_name_factory(
+                dc_name, local_group_name)
 
             try:
                 yield ZabbixUserGroupContainer.from_zabbix_name(self._zapi, qualified_group_name, resolve_users=False)
             except RemoteObjectDoesNotExist:
-                pass  # We don't create/delete user groups when users are created.
+                # We don't create/delete user groups when users are created.
+                pass
 
     def prepare_groups(self):
         self.groups = set(self._prepare_groups())
@@ -197,8 +208,8 @@ class ZabbixUserContainer(ZabbixBaseContainer):
     def _refresh_groups(self):
         from api.mon.backends.zabbix.containers.user_group import ZabbixUserGroupContainer
 
-        self.groups = set(ZabbixUserGroupContainer.from_zabbix_data(self._zapi, group)
-                          for group in self.zabbix_object.get('usrgrps', []))
+        self.groups = {ZabbixUserGroupContainer.from_zabbix_data(self._zapi, group)
+                       for group in self.zabbix_object.get('usrgrps', [])}
 
     def refresh(self):
         params = dict(userids=self.zabbix_id, **self.USER_QUERY_BASE)
@@ -209,9 +220,11 @@ class ZabbixUserContainer(ZabbixBaseContainer):
         # TODO refresh media etc
 
     def _attach_group_membership(self, api_request_object):
-        zabbix_ids_of_all_user_groups = [group.zabbix_id for group in self.groups]
+        zabbix_ids_of_all_user_groups = [
+            group.zabbix_id for group in self.groups]
         assert self.groups and all(zabbix_ids_of_all_user_groups), \
-            'To be able to attach groups (%s) to a user(%s), they all have to be in zabbix first.' % (self.groups, self)
+            'To be able to attach groups ({}) to a user({}), they all have to be in zabbix first.'.format(
+                self.groups, self)
         # This cannot be a set because it's serialized to json, which is not supported for sets:
         api_request_object['usrgrps'] = zabbix_ids_of_all_user_groups
 
@@ -227,10 +240,12 @@ class ZabbixUserContainer(ZabbixBaseContainer):
         media = []
 
         for media_type in ZabbixMediaContainer.MEDIA_TYPES:
-            user_media_sendto = ZabbixMediaContainer.extract_sendto_from_user(media_type, self.user)
+            user_media_sendto = ZabbixMediaContainer.extract_sendto_from_user(
+                media_type, self.user)
 
             if user_media_sendto:
-                user_media = ZabbixMediaContainer(media_type, user_media_sendto, zapi=self._zapi)
+                user_media = ZabbixMediaContainer(
+                    media_type, user_media_sendto, zapi=self._zapi)
 
                 try:
                     user_media_data = user_media.to_zabbix_data()

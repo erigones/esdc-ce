@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 
 from vms.models import Snapshot, BackupDefine, Backup
 from que import TT_EXEC, TT_AUTO
@@ -21,7 +21,7 @@ class VmBackup(TaskAPIView):
     LOCK = 'vm_backup vm:%s disk:%s'
 
     def __init__(self, request, hostname_or_uuid, bkpname, data):
-        super(VmBackup, self).__init__(request)
+        super().__init__(request)
 
         if request.method == 'POST':  # Got bkpdef instead of bkpname
             vm = get_vm(request, hostname_or_uuid, exists_ok=True, noexists_fail=True)
@@ -115,7 +115,7 @@ class VmBackup(TaskAPIView):
                 'disk_id': self.disk_id, 'bkpname': self.bkp.name, 'vm': bool(self.bkp.vm)}
 
     def _detail(self):
-        detail = "hostname='%s', bkpname='%s', disk_id=%s" % (self.bkp.vm_hostname, self.bkp.name, self.disk_id)
+        detail = "hostname='{}', bkpname='{}', disk_id={}".format(self.bkp.vm_hostname, self.bkp.name, self.disk_id)
 
         if self.request.method == 'POST':
             detail += ', fsfreeze=%s' % str(self.bkp.fsfreeze).lower()
@@ -133,8 +133,8 @@ class VmBackup(TaskAPIView):
             return FailureTaskResponse(request, ser.errors)
 
     def execute(self, cmd, **kwargs):
-        super(VmBackup, self).execute(cmd, meta=self._meta(), callback=self._callback(), tt=self.tt,
-                                      queue=self.bkp.node.backup_queue, expires=BACKUP_TASK_EXPIRES, **kwargs)
+        super().execute(cmd, meta=self._meta(), callback=self._callback(), tt=self.tt,
+                        queue=self.bkp.node.backup_queue, expires=BACKUP_TASK_EXPIRES, **kwargs)
         return not bool(self.error)
 
     def get(self):
@@ -235,7 +235,7 @@ class VmBackup(TaskAPIView):
         apiview = self.apiview  # noqa: F841
         # noinspection PyUnusedLocal
         detail = self.detail  # noqa: F841
-        self._detail_ += ", target_hostname='%s', target_disk_id=%s" % (vm.hostname, disk_id)
+        self._detail_ += ", target_hostname='{}', target_disk_id={}".format(vm.hostname, disk_id)
         self._apiview_['target_hostname'] = vm.hostname
         self._apiview_['target_disk_id'] = disk_id
         self._apiview_['force'] = ser.data['force']

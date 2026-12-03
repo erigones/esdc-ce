@@ -3,8 +3,9 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as _UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.models import Group
-from django.utils.translation import ugettext_lazy as _
-from django.conf.urls import patterns, url
+from django.utils.translation import gettext_lazy as _
+from django.urls import path
+from core.urlcompat import patterns
 from django.shortcuts import get_object_or_404
 from django.conf import settings
 
@@ -89,6 +90,7 @@ class GroupUsersInline(admin.TabularInline):
     extra = 1
 
 
+@admin.register(Role)
 class GroupAdmin(admin.ModelAdmin):
     model = Role
     verbose_name_plural = _('group',)
@@ -105,24 +107,20 @@ class GroupAdmin(admin.ModelAdmin):
     inlines = (GroupUsersInline,)
 
 
-admin.site.register(Role, GroupAdmin)
-
-
 class PermissionGroupsInline(admin.TabularInline):
     model = Role.permissions.through
     extra = 1
 
 
+@admin.register(Permission)
 class PermissionAdmin(admin.ModelAdmin):
     model = Permission
     verbose_name_plural = _('permission')
     inlines = (PermissionGroupsInline,)
 
 
-admin.site.register(Permission, PermissionAdmin)
-
-
 # Define a new User admin
+@admin.register(User)
 class UserAdmin(_UserAdmin):
     form = UserAdminChangeForm
     add_form = UserAdminCreationForm  # http://stackoverflow.com/a/16953303
@@ -157,17 +155,17 @@ class UserAdmin(_UserAdmin):
             self.inlines = (UserProfileInline, UserSSHKeyInline)
         else:
             self.inlines = ()
-        return super(UserAdmin, self).get_inline_instances(request, obj=obj)
+        return super().get_inline_instances(request, obj=obj)
 
     def get_urls(self):
         urls = patterns(
             '',
-            url(r'cancel_impersonation/$', self.admin_site.admin_view(self.stop_impersonation),
-                name='stop_impersonation'),
-            url(r'(?P<user_id>\d+)/impersonate/$', self.admin_site.admin_view(self.start_impersonation),
-                name='start_impersonation'),
+            path('cancel_impersonation/', self.admin_site.admin_view(self.stop_impersonation),
+                 name='stop_impersonation'),
+            path('<int:user_id>/impersonate/', self.admin_site.admin_view(self.start_impersonation),
+                 name='start_impersonation'),
         )
-        return urls + super(UserAdmin, self).get_urls()
+        return urls + super().get_urls()
 
     def start_impersonation(self, request, user_id):
         user = get_object_or_404(self.model, id=user_id)
@@ -177,6 +175,3 @@ class UserAdmin(_UserAdmin):
     # noinspection PyMethodMayBeStatic
     def stop_impersonation(self, request):
         return impersonate_cancel(request)
-
-
-admin.site.register(User, UserAdmin)

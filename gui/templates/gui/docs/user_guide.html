@@ -3,8 +3,9 @@
 
 {% block javascript %}
 <script type="text/javascript">
+  {% trans "Loading User Guide" as loading_msg %}
   $(document).ready(function() {
-    IframeView('#user_guide', '#user_guide-header', '{% trans "Loading User Guide" %}');
+    IframeView('#user_guide', '#user_guide-header', '{{ loading_msg|escapejs }}');
   });
 </script>
 {% endblock %}

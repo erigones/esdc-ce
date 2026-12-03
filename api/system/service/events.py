@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext as _
+from django.utils.translation import gettext as _
 
 from api.event import Event
 
@@ -14,4 +14,4 @@ class SystemReloaded(Event):
             kwargs['siosid'] = getattr(request, 'siosid', None)
 
         kwargs['message'] = _('The system was reloaded. Please refresh your browser.')
-        super(SystemReloaded, self).__init__(task_id, **kwargs)
+        super().__init__(task_id, **kwargs)

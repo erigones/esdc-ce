@@ -1,14 +1,13 @@
 from django.db import models
 from django.conf import settings
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist
-# noinspection PyProtectedMember
-from django.core.cache import caches
+from django_redis import get_redis_connection
 
 try:
     # noinspection PyPep8Naming
-    import cPickle as pickle
+    import pickle as pickle
 except ImportError:
     import pickle
 
@@ -18,7 +17,7 @@ from vms.models.dc import Dc
 OBJECT_CACHE = {}  # Cache used for one run (is cleared before rendering each tasklog view)
 CACHE_KEY_PREFIX = settings.CACHE_KEY_PREFIX
 
-redis = caches['redis'].master_client
+redis = get_redis_connection('default')
 
 
 class TaskLogEntry(models.Model):
@@ -36,7 +35,7 @@ class TaskLogEntry(models.Model):
     UPDATE = 3
     REMOTE = 4
 
-    dc = models.ForeignKey(Dc)
+    dc = models.ForeignKey(Dc, on_delete=models.CASCADE)
     time = models.DateTimeField(_('time'), db_index=True)
     task = models.CharField(_('task ID'), max_length=64, db_index=True)
     task_type = models.SmallIntegerField(_('task type'), db_index=True, default=0)
@@ -44,7 +43,7 @@ class TaskLogEntry(models.Model):
     user_id = models.IntegerField(_('user ID'))
     username = models.CharField(_('username'), max_length=254)
     owner_id = models.IntegerField(_('owner ID'), db_index=True)
-    content_type = models.ForeignKey(ContentType, null=True, blank=True)
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE, null=True, blank=True)
     content_type_model = models.CharField(_('object type'), max_length=32, blank=True)
     object_pk = models.CharField(_('object ID'), max_length=128, blank=True, db_index=True)
     object_name = models.CharField(_('object name'), max_length=254, blank=True)
@@ -60,7 +59,7 @@ class TaskLogEntry(models.Model):
         ordering = ('-time',)
 
     def __unicode__(self):
-        return '%s (%s)' % (self.id, self.time)
+        return '{} ({})'.format(self.id, self.time)
 
     @staticmethod
     def _cache_set(key, value):
@@ -101,7 +100,7 @@ class TaskLogEntry(models.Model):
 
     @staticmethod
     def get_object_cache_key(content_type_id, object_pk):
-        return '%s:tasklog-entry:%s:%s' % (CACHE_KEY_PREFIX, content_type_id, object_pk)
+        return '{}:tasklog-entry:{}:{}'.format(CACHE_KEY_PREFIX, content_type_id, object_pk)
 
     @property
     def object_cache_key(self):

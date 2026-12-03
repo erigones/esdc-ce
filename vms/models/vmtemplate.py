@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from vms.utils import DefAttrDict, FrozenAttrDict
 # noinspection PyProtectedMember
@@ -16,7 +16,7 @@ class _DefineList(list):
     template = None
 
     def __init__(self, data, definition, template):
-        super(_DefineList, self).__init__(data)
+        super().__init__(data)
         self.definition = definition
         self.template = template
 
@@ -28,7 +28,7 @@ class _DiskObject(DefAttrDict):
     OBJ_DEFAULT = FrozenAttrDict(active=True, disk_id=1, disk_size=0, schedule='(auto)')
 
     def __init__(self, data, defaults=OBJ_DEFAULT):
-        super(_DiskObject, self).__init__(data, defaults=defaults)
+        super().__init__(data, defaults=defaults)
 
     @property
     def array_disk_id(self):
@@ -44,7 +44,7 @@ class _SnapshotDefineObject(_DiskObject):
             data['snapdef'] = data['name']
         if 'snapdef' in data:
             data['name'] = data['snapdef']
-        super(_SnapshotDefineObject, self).__init__(data)
+        super().__init__(data)
 
 
 class _BackupDefineObject(_DiskObject):
@@ -61,7 +61,7 @@ class _BackupDefineObject(_DiskObject):
             data['bkpdef'] = data['name']
         if 'bkpdef' in data:
             data['name'] = data['bkpdef']
-        super(_BackupDefineObject, self).__init__(data, defaults=defaults)
+        super().__init__(data, defaults=defaults)
 
     @property
     def get_type_display(self):
@@ -95,7 +95,7 @@ class VmTemplate(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _Use
         unique_together = (('alias', 'owner'),)
 
     def __init__(self, *args, **kwargs):
-        super(VmTemplate, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.pk:
             self.new = True
 
@@ -111,7 +111,7 @@ class VmTemplate(_VirtModel, _JsonPickleModel, _OSType, _HVMType, _DcMixin, _Use
         _json['internal_metadata']['template'] = self.name
         self.json = _json
 
-        return super(VmTemplate, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)
 
     @property
     def web_data(self):

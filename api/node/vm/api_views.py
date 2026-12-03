@@ -13,7 +13,7 @@ class NodeVmView(APIView):
     order_by_default = order_by_fields = ('hostname',)
 
     def __init__(self, request, node, data):
-        super(NodeVmView, self).__init__(request)
+        super().__init__(request)
         self.node = node
         self.data = data
 

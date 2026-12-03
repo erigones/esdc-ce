@@ -1,6 +1,5 @@
 from logging import getLogger
 
-from django.utils.six import iteritems
 from django.db.models import Q
 
 from api.exceptions import PermissionDenied
@@ -47,7 +46,7 @@ def get_object(request, model, attrs, where=None, exists_ok=False, noexists_fail
             if create_attrs:
                 new_obj_attrs = create_attrs
             else:
-                new_obj_attrs = {key: val for key, val in iteritems(attrs) if '__' not in key}
+                new_obj_attrs = {key: val for key, val in attrs.items() if '__' not in key}
             obj = model(**new_obj_attrs)
 
     else:

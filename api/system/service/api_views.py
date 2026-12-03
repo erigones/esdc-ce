@@ -9,7 +9,7 @@ class ServiceStatusView(APIView):
 
     # noinspection PyUnusedLocal
     def __init__(self, request, service, data=None):
-        super(ServiceStatusView, self).__init__(request)
+        super().__init__(request)
         self.service = service
         self.ctrl = ServiceControl()
 

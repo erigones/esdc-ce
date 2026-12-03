@@ -36,12 +36,11 @@ python primitives.
 2. The process of marshalling between python primitives and request and
 response content is handled by parsers and renderers.
 """
-from __future__ import unicode_literals
+
 
 import copy
 import datetime
 import inspect
-import types
 from collections import OrderedDict
 
 from decimal import Decimal
@@ -49,10 +48,9 @@ from django.apps import apps
 from django.core.paginator import Page
 from django.db import models
 from django.forms import widgets
-from django.utils import six
 from django.utils.functional import cached_property
-from django.utils.encoding import force_text, python_2_unicode_compatible
-from django.utils.translation import ugettext_lazy as _
+from django.utils.encoding import force_str
+from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import ValidationError, ObjectDoesNotExist as DjangoObjectDoesNotExist
 from django.contrib.contenttypes.fields import GenericForeignKey
 
@@ -80,13 +78,13 @@ def _resolve_model(obj):
     String representations should have the format:
         'appname.ModelName'
     """
-    if isinstance(obj, six.string_types) and len(obj.split('.')) == 2:
+    if isinstance(obj, str) and len(obj.split('.')) == 2:
         app_name, model_name = obj.split('.')
         return apps.get_model(app_name, model_name)
     elif inspect.isclass(obj) and issubclass(obj, models.Model):
         return obj
     else:
-        raise ValueError("{0} is not a Django model".format(obj))
+        raise ValueError(f"{obj} is not a Django model")
 
 
 def pretty_name(name):
@@ -104,19 +102,18 @@ def field_value(source, value):
     return value
 
 
-@python_2_unicode_compatible
 class ErrorList(list):
     """
     See ErrorList in django.forms.util.
     """
     def __str__(self):
-        return str([force_text(i) for i in self])
+        return str([force_str(i) for i in self])
 
     def __repr__(self):
-        return repr([force_text(i) for i in self])
+        return repr([force_str(i) for i in self])
 
     def __iter__(self):
-        return (force_text(i) for i in list.__iter__(self))
+        return (force_str(i) for i in list.__iter__(self))
 
 
 class RelationsList(list):
@@ -140,7 +137,7 @@ class ObjectDoesNotExist(ValidationError):
     """
     def __init__(self, value, field_name='name', **kwargs):
         message = _('Object with %(field)s=%(value)s does not exist.') % {'field': field_name, 'value': value}
-        super(ObjectDoesNotExist, self).__init__(message, **kwargs)
+        super().__init__(message, **kwargs)
 
 
 class NoPermissionToModify(ValidationError):
@@ -149,7 +146,7 @@ class NoPermissionToModify(ValidationError):
     """
     def __init__(self, **kwargs):
         message = _('You don\'t have permission to modify this attribute.')
-        super(NoPermissionToModify, self).__init__(message, **kwargs)
+        super().__init__(message, **kwargs)
 
 
 class NestedValidationError(ValidationError):
@@ -213,8 +210,8 @@ def _is_protected_type(obj):
     """
     True if the object is a native data type that does not need to be serialized further.
     """
-    return isinstance(obj, six.string_types + six.integer_types + (
-        types.NoneType,
+    return isinstance(obj, (str,) + (int,) + (
+        type(None),
         datetime.datetime, datetime.date, datetime.time,
         float, Decimal,
     ))
@@ -228,7 +225,7 @@ def _get_declared_fields(bases, attrs):
     Note that all fields from the base classes are used.
     """
     fields = [(field_name, attrs.pop(field_name))
-              for field_name, obj in list(six.iteritems(attrs))
+              for field_name, obj in list(attrs.items())
               if isinstance(obj, Field)]  # noqa: F405
     fields.sort(key=lambda x: x[1].creation_counter)
 
@@ -245,10 +242,10 @@ def _get_declared_fields(bases, attrs):
 class SerializerMetaclass(type):
     def __new__(mcs, name, bases, attrs):
         attrs['base_fields'] = _get_declared_fields(bases, attrs)
-        return super(SerializerMetaclass, mcs).__new__(mcs, name, bases, attrs)
+        return super().__new__(mcs, name, bases, attrs)
 
 
-class SerializerOptions(object):
+class SerializerOptions:
     """
     Meta class options for Serializer
     """
@@ -263,7 +260,7 @@ class BaseSerializer(WritableField):  # noqa: F405
     This is the Serializer implementation.
     We need to implement it as `BaseSerializer` due to metaclass magic.
     """
-    class Meta(object):
+    class Meta:
         pass
 
     _options_class = SerializerOptions
@@ -271,7 +268,7 @@ class BaseSerializer(WritableField):  # noqa: F405
 
     def __init__(self, instance=None, data=None, files=None, context=None, partial=False, many=False,
                  allow_add_remove=False, **kwargs):
-        super(BaseSerializer, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.opts = self._options_class(self.Meta)
         self.parent = None
         self.root = None
@@ -321,12 +318,12 @@ class BaseSerializer(WritableField):  # noqa: F405
         # Get the explicitly declared fields
         # noinspection PyUnresolvedReferences
         base_fields = copy.deepcopy(self.base_fields)
-        for key, field in base_fields.items():
+        for key, field in list(base_fields.items()):
             ret[key] = field
 
         # Add in the default fields
         default_fields = self.get_default_fields()
-        for key, val in default_fields.items():
+        for key, val in list(default_fields.items()):
             if key not in ret:
                 ret[key] = val
 
@@ -344,7 +341,7 @@ class BaseSerializer(WritableField):  # noqa: F405
             for key in self.opts.exclude:
                 ret.pop(key, None)
 
-        for key, field in ret.items():
+        for key, field in list(ret.items()):
             field.initialize(parent=self, field_name=key)
 
         return ret
@@ -370,7 +367,7 @@ class BaseSerializer(WritableField):  # noqa: F405
             self._errors['non_field_errors'] = ['Invalid data']
             return None
 
-        for field_name, field in self.fields.items():
+        for field_name, field in list(self.fields.items()):
             field.initialize(parent=self, field_name=field_name)
             try:
                 field.field_from_native(data, files, field_name, reverted_data)
@@ -383,7 +380,7 @@ class BaseSerializer(WritableField):  # noqa: F405
         """
         Run `validate_<field_name>()` and `validate()` methods on the serializer
         """
-        for field_name, field in self.fields.items():
+        for field_name, field in list(self.fields.items()):
             if field_name in self._errors:
                 continue
 
@@ -405,7 +402,7 @@ class BaseSerializer(WritableField):  # noqa: F405
                 attrs = self.validate(attrs)
             except ValidationError as err:
                 if hasattr(err, 'message_dict'):
-                    for field_name, error_messages in err.message_dict.items():
+                    for field_name, error_messages in list(err.message_dict.items()):
                         self._errors[field_name] = self._errors.get(field_name, []) + list(error_messages)
                 elif hasattr(err, 'messages'):
                     self._errors['non_field_errors'] = err.messages
@@ -437,7 +434,7 @@ class BaseSerializer(WritableField):  # noqa: F405
         ret = self._dict_class()
         ret.fields = self._dict_class()
 
-        for field_name, field in self.fields.items():
+        for field_name, field in list(self.fields.items()):
             if field.read_only and obj is None:
                 continue
             field.initialize(parent=self, field_name=field_name)
@@ -594,7 +591,7 @@ class BaseSerializer(WritableField):  # noqa: F405
             if self.many is not None:
                 many = self.many
             else:
-                many = hasattr(data, '__iter__') and not isinstance(data, (Page, dict, six.text_type))
+                many = hasattr(data, '__iter__') and not isinstance(data, (Page, dict, str))
                 if many:
                     raise AssertionError('Implicit list/queryset serialization is deprecated. '
                                          'Use the `many=True` flag when instantiating the serializer.')
@@ -611,9 +608,9 @@ class BaseSerializer(WritableField):  # noqa: F405
                     # incoming data
                     objects = self.object
                     identities = [self.get_identity(self.to_native(obj)) for obj in objects]
-                    identity_to_objects = dict(zip(identities, objects))
+                    identity_to_objects = dict(list(zip(identities, objects)))
 
-                if hasattr(data, '__iter__') and not isinstance(data, (dict, six.text_type)):
+                if hasattr(data, '__iter__') and not isinstance(data, (dict, str)):
                     for item in data:
                         if update:
                             # Determine which object we're updating
@@ -631,7 +628,7 @@ class BaseSerializer(WritableField):  # noqa: F405
                         errors.append(self._errors)
 
                     if update and self.allow_add_remove:
-                        ret._deleted = identity_to_objects.values()
+                        ret._deleted = list(identity_to_objects.values())
 
                     self._errors = any(errors) and errors or []
                 else:
@@ -708,7 +705,7 @@ class BaseSerializer(WritableField):  # noqa: F405
         return OrderedDict(
             [
                 (field_name, field.metadata())
-                for field_name, field in six.iteritems(self.fields)
+                for field_name, field in self.fields.items()
             ]
         )
 
@@ -728,7 +725,7 @@ class BaseSerializer(WritableField):  # noqa: F405
         return dict(show_data)
 
 
-class Serializer(six.with_metaclass(SerializerMetaclass, BaseSerializer)):
+class Serializer(BaseSerializer, metaclass=SerializerMetaclass):
     pass
 
 
@@ -737,7 +734,7 @@ class ModelSerializerOptions(SerializerOptions):
     Meta class options for ModelSerializer
     """
     def __init__(self, meta):
-        super(ModelSerializerOptions, self).__init__(meta)
+        super().__init__(meta)
         self.model = getattr(meta, 'model', None)
         self.read_only_fields = getattr(meta, 'read_only_fields', ())
         self.write_only_fields = getattr(meta, 'write_only_fields', ())
@@ -779,9 +776,7 @@ class ModelSerializer(Serializer):
         models.URLField: URLField,  # noqa: F405
         models.SlugField: SlugField,  # noqa: F405
         models.TextField: CharField,  # noqa: F405
-        models.CommaSeparatedIntegerField: CharField,  # noqa: F405
         models.BooleanField: BooleanField,  # noqa: F405
-        models.NullBooleanField: BooleanField,  # noqa: F405
         models.FileField: FileField,  # noqa: F405
         models.ImageField: ImageField,  # noqa: F405
     }
@@ -877,7 +872,7 @@ class ModelSerializer(Serializer):
         # Add the `read_only` flag to any fields that have been specified
         # in the `read_only_fields` option
         for field_name in self.opts.read_only_fields:
-            assert field_name not in self.base_fields.keys(), (
+            assert field_name not in list(self.base_fields.keys()), (
                 "field '%s' on serializer '%s' specified in "
                 "`read_only_fields`, but also added "
                 "as an explicit field.  Remove it from `read_only_fields`." %
@@ -892,7 +887,7 @@ class ModelSerializer(Serializer):
         assert isinstance(self.opts.write_only_fields, (list, tuple)), '`write_only_fields` must be a list or tuple'
 
         for field_name in self.opts.write_only_fields:
-            assert field_name not in self.base_fields.keys(), (
+            assert field_name not in list(self.base_fields.keys()), (
                 "field '%s' on serializer '%s' specified in "
                 "`write_only_fields`, but also added "
                 "as an explicit field.  Remove it from `write_only_fields`." %
@@ -941,7 +936,7 @@ class ModelSerializer(Serializer):
         }
 
         if model_field:
-            kwargs['required'] = not(model_field.null or model_field.blank) and model_field.editable
+            kwargs['required'] = not (model_field.null or model_field.blank) and model_field.editable
             if model_field.help_text is not None:
                 kwargs['help_text'] = model_field.help_text
             if model_field.verbose_name is not None:
@@ -1000,7 +995,6 @@ class ModelSerializer(Serializer):
 
         attribute_dict = {
             models.CharField: ['max_length'],
-            models.CommaSeparatedIntegerField: ['max_length'],
             models.DecimalField: ['max_digits', 'decimal_places'],
             models.EmailField: ['max_length'],
             models.FileField: ['max_length'],
@@ -1031,7 +1025,7 @@ class ModelSerializer(Serializer):
         opts = cls._meta.concrete_model._meta
         exclusions = [field.name for field in opts.fields + opts.many_to_many]
 
-        for field_name, field in self.fields.items():
+        for field_name, field in list(self.fields.items()):
             field_name = field.source or field_name
             if (
                 field_name in exclusions and not
@@ -1094,7 +1088,7 @@ class ModelSerializer(Serializer):
 
         # Nested forward relations - These need to be marked so we can save
         # them before saving the parent model instance.
-        for field_name in attrs.keys():
+        for field_name in list(attrs.keys()):
             if isinstance(self.fields.get(field_name, None), Serializer):
                 nested_forward_relations[field_name] = attrs[field_name]
 
@@ -1102,7 +1096,7 @@ class ModelSerializer(Serializer):
         if instance is None:
             instance = self.opts.model()
 
-        for key, val in attrs.items():
+        for key, val in list(attrs.items()):
             try:
                 setattr(instance, key, val)
             except ValueError:
@@ -1122,7 +1116,7 @@ class ModelSerializer(Serializer):
         """
         Override the default method to also include model field validation.
         """
-        instance = super(ModelSerializer, self).from_native(data, files=files)
+        instance = super().from_native(data, files=files)
         if not self._errors:
             return self.full_clean(instance)
 
@@ -1134,7 +1128,7 @@ class ModelSerializer(Serializer):
         if getattr(obj, '_nested_forward_relations', None):
             # Nested relationships need to be saved before we can save the
             # parent instance.
-            for field_name, sub_object in obj._nested_forward_relations.items():
+            for field_name, sub_object in list(obj._nested_forward_relations.items()):
                 if sub_object:
                     self.save_object(sub_object)
                 setattr(obj, field_name, sub_object)
@@ -1142,17 +1136,17 @@ class ModelSerializer(Serializer):
         obj.save(**kwargs)
 
         if getattr(obj, '_m2m_data', None):
-            for accessor_name, object_list in obj._m2m_data.items():
+            for accessor_name, object_list in list(obj._m2m_data.items()):
                 setattr(obj, accessor_name, object_list)
             del obj._m2m_data
 
         if getattr(obj, '_related_data', None):
-            related_fields = dict([
-                (field.get_accessor_name(), field)
+            related_fields = {
+                field.get_accessor_name(): field
                 for field, model
                 in obj._meta.get_all_related_objects_with_model()
-            ])
-            for accessor_name, related in obj._related_data.items():
+            }
+            for accessor_name, related in list(obj._related_data.items()):
                 if isinstance(related, RelationsList):
                     # Nested reverse fk relationship
                     for related_item in related:
@@ -1182,7 +1176,7 @@ class HyperlinkedModelSerializerOptions(ModelSerializerOptions):
     url_field_name = 'url'
 
     def __init__(self, meta):
-        super(HyperlinkedModelSerializerOptions, self).__init__(meta)
+        super().__init__(meta)
         self.view_name = getattr(meta, 'view_name', None)
         self.lookup_field = getattr(meta, 'lookup_field', None)
         self.url_field_name = getattr(meta, 'url_field_name', self.url_field_name)
@@ -1199,7 +1193,7 @@ class HyperlinkedModelSerializer(ModelSerializer):
     _hyperlink_identify_field_class = HyperlinkedIdentityField  # noqa: F405
 
     def get_default_fields(self):
-        fields = super(HyperlinkedModelSerializer, self).get_default_fields()
+        fields = super().get_default_fields()
 
         if self.opts.view_name is None:
             # noinspection PyUnresolvedReferences
@@ -1238,7 +1232,7 @@ class HyperlinkedModelSerializer(ModelSerializer):
         }
 
         if model_field:
-            kwargs['required'] = not(model_field.null or model_field.blank) and model_field.editable
+            kwargs['required'] = not (model_field.null or model_field.blank) and model_field.editable
             if model_field.help_text is not None:
                 kwargs['help_text'] = model_field.help_text
             if model_field.verbose_name is not None:
@@ -1284,16 +1278,16 @@ class ForceSerializer(Serializer):
 
         data = {'force': True}  # Incoming request data
         force = ForceSerializer(data=data, default=False)
-        print force.is_true()
+        print(force.is_true())
         True
 
     Or like this::
 
         data = {'force': 0}  # Incoming request data
         if ForceSerializer(data=data, default=False):
-            print 'Using force'
+            print('Using force')
         else:
-            print 'No force'
+            print('No force')
         No force
 
     """
@@ -1301,7 +1295,7 @@ class ForceSerializer(Serializer):
 
     def __init__(self, *args, **kwargs):
         self.default_force = bool(kwargs.pop('default', False))
-        super(ForceSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['force'].default = self.default_force
 
     def is_true(self):
@@ -1309,9 +1303,8 @@ class ForceSerializer(Serializer):
             return self.default_force
         return self.data['force']
 
-    def __nonzero__(self):
+    def __bool__(self):
         return self.is_true()
-    __bool__ = __nonzero__
 
 
 class InstanceSerializer(Serializer):
@@ -1328,7 +1321,7 @@ class InstanceSerializer(Serializer):
 
     def __init__(self, request, instance, *args, **kwargs):
         self.request = request
-        super(InstanceSerializer, self).__init__(instance, *args, **kwargs)
+        super().__init__(instance, *args, **kwargs)
 
         if not kwargs.get('many', False):
             if isinstance(instance, self._model_) and (not instance.pk or getattr(instance, 'new', False)):
@@ -1339,7 +1332,7 @@ class InstanceSerializer(Serializer):
                 # Set default from custom function
                 if self._default_function_:
                     # noinspection PyCallingNonCallable
-                    for field_name, value in six.iteritems(self._default_function_()):
+                    for field_name, value in self._default_function_().items():
                         self.fields[field_name].default = value
 
     @staticmethod
@@ -1352,7 +1345,7 @@ class InstanceSerializer(Serializer):
     @staticmethod
     def _null(value):
         """Return None instead of empty string"""
-        if not value and value is not 0:  # noqa: F632
+        if not value and value != 0:  # noqa: F632
             return None
         return value
 
@@ -1374,7 +1367,15 @@ class InstanceSerializer(Serializer):
             for name in attr_names[:-1]:
                 instance = getattr(instance, name)
 
-        setattr(instance, source, value)
+        try:
+            field = instance._meta.get_field(source)
+        except Exception:
+            field = None
+
+        if field is not None and getattr(field, 'many_to_many', False):
+            getattr(instance, source).set(value)
+        else:
+            setattr(instance, source, value)
 
     # noinspection PyMethodOverriding
     def restore_object(self, attrs, instance):
@@ -1411,7 +1412,7 @@ class InstanceSerializer(Serializer):
 
         update_fields = set(self._update_fields_)
 
-        return {k: v for k, v in six.iteritems(show_data) if k in update_fields}
+        return {k: v for k, v in show_data.items() if k in update_fields}
 
     def reload(self):
         """Reload instance from DB and refresh serializer"""
@@ -1424,7 +1425,7 @@ class InstanceSerializer(Serializer):
         self.object.save(**kwargs)
 
         if self._delayed_data:
-            for attr, setattr_data in self._delayed_data.items():
+            for attr, setattr_data in list(self._delayed_data.items()):
                 self._setattr(*setattr_data)
 
         # noinspection PyAttributeOutsideInit
@@ -1491,4 +1492,4 @@ class ConditionalDCBoundSerializer(InstanceSerializer):
                   'Either use the "dc" parameter or set the "dc_bound" parameter to false.') % err
             ])
 
-        return super(ConditionalDCBoundSerializer, self).validate(attrs)
+        return super().validate(attrs)

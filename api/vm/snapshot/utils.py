@@ -54,7 +54,7 @@ def get_snapshots(request, vm, real_disk_id, data):
         raise InvalidInput('Invalid snapnames')
 
     # Stringify data, because if the name is a number, then form/data sent via socket.io is contains numbers
-    snapnames = map(str, snapnames)
+    snapnames = list(map(str, snapnames))
     # TODO: check indexes
     snaps = Snapshot.objects.select_related('vm').filter(vm=vm, disk_id=real_disk_id, name__in=snapnames)
 

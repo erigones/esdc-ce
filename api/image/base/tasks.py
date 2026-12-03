@@ -21,7 +21,7 @@ def _image_manage_cb_failed(result, task_id, img, action, snap=None):
             snap.save_status(Image.OK)
 
     elif action == 'PUT':
-        for attr, value in img.backup.items():
+        for attr, value in list(img.backup.items()):
             setattr(img, attr, value)
 
         img.backup = {}  # Remove backup
@@ -82,7 +82,7 @@ def image_manage_cb(result, task_id, image_uuid=None, vm_uuid=None, snap_id=None
         msg = result.get('message', '')
         logger.error('Found nonzero returncode in result from %s %s(%s, %s, %s). Error: %s',
                      action, apiview['view'], img, vm_uuid, snap_id, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg), obj=img)
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg), obj=img)
 
     task_log_cb_success(result, task_id, obj=img, **result['meta'])
 

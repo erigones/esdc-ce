@@ -30,12 +30,11 @@ They give us a generic way of being able to handle various media types
 on the response, such as JSON encoded data or HTML output.
 REST framework also provides an HTML renderer that renders the browsable API.
 """
-from __future__ import unicode_literals
+
 
 import json
 
-from django.http.multipartparser import parse_header
-from django.utils import six
+from django.utils.http import parse_header_parameters as parse_header
 
 from api.compat import INDENT_SEPARATORS, LONG_SEPARATORS, SHORT_SEPARATORS
 from api.utils import encoders
@@ -45,7 +44,7 @@ def zero_as_none(value):
     return None if value == 0 else value
 
 
-class BaseRenderer(object):
+class BaseRenderer:
     """
     All renderers should extend this class, setting the `media_type`
     and `format` attributes, and override the `.render()` method.
@@ -81,7 +80,7 @@ class JSONRenderer(BaseRenderer):
             # If the media type looks like 'application/json; indent=4',
             # then pretty print the result.
             # Note that we coerce `indent=0` into `indent=None`.
-            base_media_type, params = parse_header(accepted_media_type.encode('ascii'))
+            base_media_type, params = parse_header(accepted_media_type)
             try:
                 return zero_as_none(max(min(int(params['indent']), 8), 0))
             except (KeyError, ValueError, TypeError):
@@ -96,7 +95,7 @@ class JSONRenderer(BaseRenderer):
         Render `data` into JSON, returning a bytestring.
         """
         if data is None:
-            return bytes()
+            return b''
 
         renderer_context = renderer_context or {}
         indent = self.get_indent(accepted_media_type, renderer_context)
@@ -112,11 +111,9 @@ class JSONRenderer(BaseRenderer):
             separators=separators
         )
 
-        # On python 2.x json.dumps() returns bytestrings if ensure_ascii=True,
-        # but if ensure_ascii=False, the return type is underspecified,
-        # and may (or may not) be unicode.
-        # On python 3.x json.dumps() returns unicode strings.
-        if isinstance(ret, six.text_type):
+        # json.dumps() returns text; escape the two characters that are not
+        # valid in a JavaScript string and return UTF-8 encoded bytes.
+        if isinstance(ret, str):
             # We always fully escape \u2028 and \u2029 to ensure we output JSON
             # that is a strict javascript subset. If bytes were returned
             # by json.dumps() then we don't have these characters in any case.

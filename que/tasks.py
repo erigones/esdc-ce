@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 import os
 import signal
 from logging import getLogger
@@ -63,7 +61,7 @@ class MetaTask(Task):
     def __call__(self, cmd, *args, **kwargs):
         self.logger = get_task_logger('que.tasks')
         self.all_done = False
-        task = 'Task %s("%s")' % (self.name, cmd)
+        task = 'Task {}("{}")'.format(self.name, cmd)
         lock = kwargs.pop('lock', False)
         block = kwargs.pop('block', None)
         check_user_tasks = kwargs.pop('check_user_tasks', False)
@@ -85,7 +83,7 @@ class MetaTask(Task):
                 blocked = True
                 self.retry(exc=TaskRetry(None))  # Will raise special exception
 
-            return super(MetaTask, self).__call__(cmd, *args, **kwargs)  # run()
+            return super().__call__(cmd, *args, **kwargs)  # run()
         finally:
             if not blocked:  # Lock must _not_ be deleted when failing on retry
                 task_lock.delete()
@@ -260,7 +258,7 @@ def execute(request, owner_id, cmd, stdin=None, meta=None, callback=None, lock=N
     Returns task_id and error_message
     """
     task_id = task_id_from_request(request, owner_id=owner_id, tt=tt, tg=tg)
-    task = 'Task %s[%s]("%s")' % (_execute.name, task_id, cmd)
+    task = 'Task {}[{}]("{}")'.format(_execute.name, task_id, cmd)
     lock_key = lock
     lock_acquired = False
 

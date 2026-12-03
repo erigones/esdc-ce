@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from vms.models import IPAddress
@@ -21,7 +21,7 @@ class NetworkIPSerializer(s.Serializer):
 
     def __init__(self, net, *args, **kwargs):
         self.net = net
-        super(NetworkIPSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def restore_object(self, attrs, instance=None):
         if instance is None:  # POST

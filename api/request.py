@@ -32,32 +32,31 @@ The wrapped request then offers a richer API, in particular :
     - full support of PUT method, including support for file uploads
     - form overloading of HTTP method, content type and content
 """
-from __future__ import unicode_literals
 
+
+import io
 import sys
 
 from django.conf import settings
 from django.http import QueryDict
-from django.http.multipartparser import parse_header
-from django.utils import six
+from django.utils.http import parse_header_parameters as parse_header
 from django.utils.datastructures import MultiValueDict
 from django.contrib.auth.models import AnonymousUser
 
 from api import exceptions
 from api.negotiation import DefaultContentNegotiation
-from api.settings import HTTP_HEADER_ENCODING
 
 
 def is_form_media_type(media_type):
     """
     Return True if the media type is a valid form media type.
     """
-    base_media_type, params = parse_header(media_type.encode(HTTP_HEADER_ENCODING))
+    base_media_type, params = parse_header(media_type)
     return (base_media_type == 'application/x-www-form-urlencoded' or
             base_media_type == 'multipart/form-data')
 
 
-class override_method(object):
+class override_method:
     """
     A context manager that temporarily overrides the method on a request,
     additionally setting the `view.request` attribute.
@@ -84,7 +83,7 @@ class override_method(object):
         self.view.action = self.action
 
 
-class Empty(object):
+class Empty:
     """
     Placeholder for unset attributes.
     Cannot use `None`, as that may be a valid value.
@@ -130,7 +129,7 @@ def clone_request(request, method):
     return ret
 
 
-class ForcedAuthentication(object):
+class ForcedAuthentication:
     """
     This authentication class is used if the test client or request factory forcibly authenticated the request.
     """
@@ -143,7 +142,7 @@ class ForcedAuthentication(object):
         return self.force_user, self.force_token
 
 
-class Request(object):
+class Request:
     """
     Wrapper allowing to enhance a standard `HttpRequest` instance.
     Kwargs:
@@ -287,7 +286,7 @@ class Request(object):
         elif hasattr(self._request, 'read'):
             self._stream = self._request
         else:
-            self._stream = six.BytesIO(self.raw_post_data)
+            self._stream = io.BytesIO(self.raw_post_data)
 
     def _parse(self):
         """
@@ -360,19 +359,25 @@ class Request(object):
         self.user = AnonymousUser()
         self.auth = None
 
+    def __copy__(self):
+        """Return a shallow copy without triggering copy protocol recursion."""
+        clone = type(self).__new__(type(self))
+        clone.__dict__.update(self.__dict__)
+        return clone
+
     def __getattribute__(self, attr):
         """
         If an attribute does not exist on this instance, then we also attempt
         to proxy it to the underlying HttpRequest object.
         """
         try:
-            return super(Request, self).__getattribute__(attr)
+            return super().__getattribute__(attr)
         except AttributeError:
             info = sys.exc_info()
             try:
                 return getattr(self._request, attr)
             except AttributeError:
-                six.reraise(info[0], info[1], info[2].tb_next)
+                raise info[1].with_traceback(info[2].tb_next)
 
     # noinspection PyPep8Naming
     @property

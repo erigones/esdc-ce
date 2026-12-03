@@ -30,7 +30,7 @@ def _collect_template_data(serializer, dc_settings, settings_templates):
 
         template = settings_templates.get(setting, 'gui/table_form_field.html')
         template_collector.append((setting, template))
-        logger.debug('GUI Form for setting %s will use template: %s' % (setting, template))
+        logger.debug('GUI Form for setting {} will use template: {}'.format(setting, template))
 
     return template_collector
 

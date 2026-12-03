@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Django settings for ESDC.
 
 from os import path
@@ -7,7 +6,6 @@ from core.external.utils import collect_third_party_apps_and_settings
 PROJECT_DIR = path.abspath(path.join(path.dirname(__file__), '..'))
 
 DEBUG = False
-TEMPLATE_DEBUG = DEBUG
 JAVASCRIPT_DEBUG = DEBUG
 SQL_DEBUG = False
 ANALYTICS = False  # Analytics code instead of True
@@ -21,7 +19,7 @@ MANAGERS = ADMINS
 # Default test DB
 DATABASES = {
     'esdc': {
-        'ENGINE': 'transaction_hooks.backends.postgresql_psycopg2',
+        'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'esdc',
         'USER': 'esdc',
         'PASSWORD': 'S3cr3tP4ssw0rd',
@@ -29,7 +27,7 @@ DATABASES = {
         'PORT': '6432',
     },
     'pdns': {
-        'ENGINE': 'transaction_hooks.backends.postgresql_psycopg2',
+        'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'pdns',
         'USER': 'esdc',
         'PASSWORD': 'S3cr3tP4ssw0rd',
@@ -48,15 +46,13 @@ DATABASE_ROUTERS = ('core.db.AppRouter',)
 CACHE_KEY_PREFIX = 'core'
 CACHES = {
     'redis': {
-        'BACKEND': 'redis_cache.RedisCache',
-        'LOCATION': '127.0.0.1:6379',
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': 'redis://:S3cr3tP4ssw0rd@127.0.0.1:6379/0',
         'TIMEOUT': None,
-        'OPTIONS': {
-            'DB': 0,
-            'PASSWORD': 'S3cr3tP4ssw0rd',
-            'PARSER_CLASS': 'redis.connection.HiredisParser'
-        },
         'KEY_PREFIX': CACHE_KEY_PREFIX,
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        },
     }
 }
 CACHES['default'] = CACHES['redis']
@@ -93,10 +89,17 @@ USE_I18N = True
 
 # If you set this to False, Django will not format dates, numbers and
 # calendars according to the current locale.
-USE_L10N = True
 
 # If you set this to False, Django will not use timezone-aware datetimes.
 USE_TZ = True
+
+# Keep the historic implicit integer primary keys for existing models.
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 
 # Absolute filesystem path to the directory that will hold user-uploaded files.
 MEDIA_ROOT = path.join(PROJECT_DIR, 'var', 'lib')
@@ -132,13 +135,27 @@ STATICFILES_FINDERS = (
 # Make this unique, and don't share it with anybody.
 SECRET_KEY = '-&amp;yqav1*(fqt+#qzq%)!92(ao3qonhn!8n5y9=xy$g8%2w_#=z'
 
-# List of callables that know how to import templates from various sources.
-TEMPLATE_LOADERS = (
-    'django.template.loaders.filesystem.Loader',
-    'django.template.loaders.app_directories.Loader',
-)
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [path.join(PROJECT_DIR, 'core', 'templates')],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.contrib.auth.context_processors.auth',
+                'django.template.context_processors.i18n',
+                'django.template.context_processors.request',
+                'django.template.context_processors.media',
+                'django.template.context_processors.static',
+                'django.contrib.messages.context_processors.messages',
+                'gui.context_processors.common_stuff',
+            ],
+            'debug': DEBUG,
+        },
+    },
+]
 
-MIDDLEWARE_CLASSES = (
+MIDDLEWARE = (
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -155,27 +172,10 @@ MIDDLEWARE_CLASSES = (
     'api.middleware.APISyncMiddleware',
 )
 
-TEMPLATE_CONTEXT_PROCESSORS = [
-    'django.contrib.auth.context_processors.auth',
-    'django.core.context_processors.i18n',
-    'django.core.context_processors.request',
-    'django.core.context_processors.media',
-    'django.core.context_processors.static',
-    'django.contrib.messages.context_processors.messages',
-    'gui.context_processors.common_stuff',
-]
-
 ROOT_URLCONF = 'core.urls'
 
 # Python dotted path to the WSGI application used by Django's runserver.
 WSGI_APPLICATION = 'core.wsgi.application'
-
-TEMPLATE_DIRS = (
-    # Put strings here, like "/home/html/django_templates" or "C:/www/django/templates".
-    # Always use forward slashes, even on Windows.
-    # Don't forget to use absolute paths, not relative paths.
-    path.join(PROJECT_DIR, 'core', 'templates'),
-)
 
 INSTALLED_APPS = (
     'django.contrib.auth',
@@ -184,18 +184,18 @@ INSTALLED_APPS = (
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.admin',
-    'gunicorn',
     'taggit',
-    'djcelery',
+    'django_celery_beat',
     'gui',
     'vms',
     'api',
     'api.sms',
     'api.authtoken',
     'pdns',
-    'sio',
     'core',
     'compressor',
+    # Socket.IO application and static assets.
+    'sio',
 )
 
 MODULES = [
@@ -241,7 +241,7 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/servers/'
 MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
-PASSWORD_RESET_TIMEOUT_DAYS = 3
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3
 GEOIP_PATH = '/usr/share/GeoIP'
 GEOIP_LIBRARY_PATH = '/usr/lib64/libGeoIP.so.1'
 FILE_UPLOAD_PERMISSIONS = 0o644
@@ -556,6 +556,12 @@ VMS_VM_QEMU_GUEST_AGENT_SOCKET = '/tmp/vm.qga'
 VMS_VM_QEMU_EXTRA_OPTS = '-chardev socket,path=/tmp/vm.qga,server,nowait,id=qga0 -device virtio-serial ' \
                          '-device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0'
 VMS_VM_BHYVE_EXTRA_OPTS = '-l com3,socket,/tmp/vm.qga'
+
+# Experimental: use rshyve (https://github.com/TritonDataCenter/rshyve) as the bhyve VMM.
+# rshyve must be installed on the compute nodes and the platform must support the
+# try_bhyve_override feature (see doc/rshyve.rst). Disabled by default.
+VMS_RSHYVE_ENABLED = False
+VMS_RSHYVE_BIN = '/opt/rshyve/rshyve'
 
 API_ENABLED = True  # Module
 API_LOG_USER_CALLBACK = True  # Whether to log user callbacks into task log

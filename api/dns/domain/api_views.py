@@ -1,6 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.status import HTTP_201_CREATED
 from api.api_views import APIView
@@ -24,7 +24,7 @@ class DomainView(APIView):
     order_by_field_map = {'created': 'id'}
 
     def __init__(self, request, name, data):
-        super(DomainView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 
@@ -75,7 +75,7 @@ class DomainView(APIView):
 
         tsig_data = {}
         # in case there will be more tsig_* parameters (but for now, there's only tsig_keys)
-        for key, val in self.data.items():
+        for key, val in list(self.data.items()):
             # remove tsig_* parameters from request data because they belong to other validator
             if key.startswith('tsig_'):
                 self.data.pop(key)
@@ -127,7 +127,7 @@ class DomainView(APIView):
 
         tsig_data = {}
         # in case there will be more tsig_* parameters (but for now, there's only tsig_keys)
-        for key, val in self.data.items():
+        for key, val in list(self.data.items()):
             # remove tsig_* parameters from request data because they belong to other validator
             if key.startswith('tsig_'):
                 self.data.pop(key)

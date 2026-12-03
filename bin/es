@@ -1,19 +1,11 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
 #  es - Swiss Army Knife command-line interface (CLI) for the Danube Cloud API
 #
 ################################################################################
-# configuration
+# configuration (can be overridden with ES_* environment variables or options)
 ################################################################################
-API_URL = 'http://127.0.0.1:8000/api'
-API_KEY = None
-TOKEN_STORE = None
-SSL_VERIFY = False
-TIMEOUT = None
-DEBUG = False
-SUPPRESS_SECURITY_WARNING = False
-SUPPRESS_INSECURE_PLATFORM_WARNING = False
 CSV_DELIMITER = ';'
 CSV_QUOTING = 0  # csv.QUOTE_MINIMAL
 ################################################################################
@@ -22,95 +14,300 @@ CSV_QUOTING = 0  # csv.QUOTE_MINIMAL
 
 __author__ = 'Erigones, s. r. o.'
 __copyright__ = 'Copyright 2013-2017, Erigones, s. r. o.'
-__version__ = '1.3.3'
+__version__ = '1.4.0'
 __email__ = 'info@erigones.com'
 
 ################################################################################
 
+import csv  # noqa: E402
+import json  # noqa: E402
 import os  # noqa: E402
 import sys  # noqa: E402
+import time  # noqa: E402
 from functools import partial  # noqa: E402
 from tempfile import gettempdir  # noqa: E402
 
-PY3 = sys.version_info[0] > 2
-ENCODING = 'UTF-8'
-
-if not TOKEN_STORE:
-    TOKEN_STORE = os.path.join(gettempdir(), 'esdc.session')
-
 try:
-    import simplejson as json
-except ImportError:
-    import json
-
-try:
-    # noinspection PyUnresolvedReferences
     import requests
 except ImportError:
     sys.stderr.write('ERROR: No module named requests\n'
-                     'Please install the python requests package (http://python-requests.org)\n')
+                     'Please install the python requests package (https://requests.readthedocs.io)\n')
     sys.exit(99)
-
-try:
-    # noinspection PyUnresolvedReferences
-    from requests.packages.urllib3 import disable_warnings
-    # noinspection PyUnresolvedReferences
-    from requests.packages.urllib3.exceptions import InsecurePlatformWarning, SecurityWarning
-except ImportError:
-    pass
-else:
-    if SUPPRESS_SECURITY_WARNING:
-        disable_warnings(SecurityWarning)
-    elif SUPPRESS_INSECURE_PLATFORM_WARNING:
-        disable_warnings(InsecurePlatformWarning)
-
-try:
-    import csv
-except ImportError:
-    csv = False
-else:
-    if PY3:
-        csv_writer = csv.writer
-    else:
-        # noinspection PyPep8Naming
-        class csv_writer(object):
-            """csv.writer with unicode support (python 2)"""
-            def __init__(self, *args, **kwargs):
-                self.writer = csv.writer(*args, **kwargs)
-
-            @staticmethod
-            def _to_string(x):
-                if x is None or isinstance(x, (int, long, float, bool)):
-                    return x
-                elif isinstance(x, unicode):
-                    return x.encode(ENCODING)
-                elif not isinstance(x, str):
-                    return str(x)
-                return x
-
-            def writerow(self, row):
-                try:
-                    return self.writer.writerow([self._to_string(col) for col in row])
-                except TypeError as exc:
-                    raise csv.Error(str(exc))
-
-            def writerows(self, rows):
-                for row in rows:
-                    self.writerow(row)
 
 try:
     from tabulate import tabulate, tabulate_formats
 except ImportError:
     tabulate = tabulate_formats = False
 
+ENCODING = 'UTF-8'
+USER_AGENT = 'es/' + __version__
+ACTION_METHOD = {
+    'login': 'post',
+    'logout': 'get',
+    'get': 'get',
+    'create': 'post',
+    'post': 'post',
+    'set': 'put',
+    'put': 'put',
+    'delete': 'delete',
+    'help': 'options',
+}
+ACTIONS = tuple(ACTION_METHOD)
+RETRY_STATUS = frozenset((429, 500, 502, 503, 504))
+RESOURCE_CATALOG = (
+    ('/vm/', 'get', 'Elenco server'),
+    ('/vm/<hostname_or_uuid>/', 'get, set, delete', 'Dettaglio, modifica, eliminazione server'),
+    ('/vm/<hostname_or_uuid>/status/', 'get', 'Stato del server'),
+    ('/vm/<hostname_or_uuid>/status/(start|stop|reboot)/', 'create', 'Avvio, arresto, riavvio'),
+    ('/vm/<hostname_or_uuid>/snapshot/', 'get, create, delete', 'Snapshot del server'),
+    ('/vm/<hostname_or_uuid>/snapshot/<snapname>/', 'get, create, set, delete', 'Snapshot singolo'),
+    ('/vm/<hostname_or_uuid>/backup/', 'get, create, delete', 'Backup del server'),
+    ('/vm/<hostname_or_uuid>/backup/<bkpname>/', 'get, create, set, delete', 'Backup singolo / restore'),
+    ('/vm/<hostname_or_uuid>/qga/<command>/', 'create', 'QEMU guest agent'),
+    ('/vm/<hostname_or_uuid>/migrate/', 'create', 'Migrazione server'),
+    ('/vm/<hostname_or_uuid>/screenshot/', 'get, create', 'Screenshot console'),
+    ('/node/', 'get', 'Elenco nodi'),
+    ('/node/<hostname>/', 'get', 'Dettaglio nodo'),
+    ('/node/<hostname>/storage/', 'get', 'Storage del nodo'),
+    ('/node/<hostname>/backup/', 'get', 'Backup sul nodo'),
+    ('/node/<hostname>/sysinfo/', 'get', 'Informazioni di sistema del nodo'),
+    ('/image/', 'get, create', 'Immagini'),
+    ('/template/', 'get, create', 'Template'),
+    ('/dc/', 'get, create', 'Datacenter'),
+    ('/network/', 'get', 'Reti'),
+    ('/task/', 'get', 'Task'),
+    ('/task/<task_id>/', 'get, delete', 'Dettaglio e cancellazione task'),
+    ('/task/<task_id>/log/', 'get', 'Log del task'),
+    ('/task/<task_id>/cancel/', 'set', 'Annullamento task'),
+    ('/system/version/', 'get', 'Versione API'),
+    ('/system/stats/', 'get', 'Statistiche API'),
+    ('/system/update/', 'create', 'Aggiornamento API'),
+    ('/system/node/<hostname>/version/', 'get', 'Versione nodo'),
+    ('/system/node/<hostname>/update/', 'create', 'Aggiornamento nodo'),
+    ('/system/node/<hostname>/logs/', 'get', 'Log nodo'),
+)
 
-################################################################################
-# output formatters
-################################################################################
+
+class Config:
+    def __init__(self):
+        self.api_url = os.environ.get('ES_API_URL', 'http://127.0.0.1:8000/api')
+        self.api_key = os.environ.get('ES_API_KEY')
+        self.verify = env_bool('ES_SSL_VERIFY', True)
+        self.timeout = env_float('ES_TIMEOUT', None)
+        self.retry = env_int('ES_RETRY', 0)
+        self.no_wait = False
+        self.output = 'json'
+        self.debug = False
+        self.token_store = os.environ.get('ES_TOKEN_STORE') or default_token_store()
+        self.args = []
+
+
+def env_bool(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in ('0', 'false', 'no', 'off', '')
+
+
+def env_int(name, default):
+    try:
+        return int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+def env_float(name, default):
+    try:
+        value = os.environ.get(name)
+        return float(value) if value not in (None, '') else default
+    except (TypeError, ValueError):
+        return default
+
+
+def default_token_store():
+    explicit = os.environ.get('ES_TOKEN_STORE')
+    if explicit:
+        return explicit
+    base = os.environ.get('XDG_CONFIG_HOME') or os.path.join(os.path.expanduser('~'), '.config')
+    if not base or base == '~/.config':
+        base = gettempdir()
+    return os.path.join(base, 'esdc', 'session')
+
+
+def normalize_api_url(url):
+    url = (url or '').strip().rstrip('/')
+    if not url:
+        url = 'http://127.0.0.1:8000/api'
+    if not url.endswith('/api'):
+        url += '/api'
+    return url
+
+
+def usage():
+    return '''es - Swiss Army Knife for the Danube Cloud API
+
+Usage: es [global options] action [/resource] [parameters] [output format]
+
+ action:
+    help|get|create|set|delete|login|logout|resources
+ resource:
+    /some/resource/in/api
+ parameters:
+    -foo baz -bar qux ...        (json::..., file::..., true/false/null)
+ output format:
+    --output json|raw|csv       (default: json)
+    --json | --csv | --tabulate | --tabulate-<tablefmt>
+
+ global options:
+    --api-url URL               API base URL (env ES_API_URL)
+    --api-key KEY               API key (env ES_API_KEY)
+    --timeout SECONDS           request timeout (env ES_TIMEOUT)
+    --verify / --insecure       TLS certificate verification (default: verify)
+    --no-wait                   do not wait for asynchronous tasks
+    --retry [N]                 retry 429/5xx responses (default N=3)
+    --token-store PATH          session token file (env ES_TOKEN_STORE)
+    --completion                print bash completion
+    -d, --debug                 show request details in JSON output
+'''
+
+
+def completion():
+    return r'''_es_complete() {
+    local cur prev
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+
+    if [[ "$prev" == "--api-url" || "$prev" == "--token-store" || "$prev" == "--output" ]]; then
+        return 0
+    fi
+    if [[ "$cur" == --* ]]; then
+        COMPREPLY=( $(compgen -W "--api-url --api-key --timeout --verify --insecure --no-wait \
+--retry --token-store --output --json --csv --tabulate --debug --version --help --completion" -- "$cur") )
+        return 0
+    fi
+    if [[ $COMP_CWORD -eq 1 ]]; then
+        COMPREPLY=( $(compgen -W "help get create set delete login logout resources" -- "$cur") )
+        return 0
+    fi
+    COMPREPLY=( $(compgen -W "/vm/ /node/ /image/ /template/ /dc/ /network/ /task/ /system/" -- "$cur") )
+}
+complete -F _es_complete es
+'''
+
+
+def _is_int(value):
+    try:
+        int(value)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def parse_globals(argv, cfg):
+    rest = []
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+
+        if arg in ('-h', '--help', '-?'):
+            sys.stdout.write(usage())
+            raise SystemExit(0)
+
+        if arg in ('-V', '--version'):
+            sys.stdout.write('es %s\n' % __version__)
+            raise SystemExit(0)
+
+        if arg == '--completion':
+            sys.stdout.write(completion())
+            raise SystemExit(0)
+
+        if arg in ('-d', '--debug'):
+            cfg.debug = True
+        elif arg.startswith('--api-url='):
+            cfg.api_url = arg.split('=', 1)[1]
+        elif arg == '--api-url':
+            if i + 1 >= len(argv):
+                raise ValueError('--api-url requires a value')
+            i += 1
+            cfg.api_url = argv[i]
+        elif arg.startswith('--api-key='):
+            cfg.api_key = arg.split('=', 1)[1]
+        elif arg == '--api-key':
+            if i + 1 >= len(argv):
+                raise ValueError('--api-key requires a value')
+            i += 1
+            cfg.api_key = argv[i]
+        elif arg.startswith('--timeout='):
+            cfg.timeout = _float_or_error(arg.split('=', 1)[1], '--timeout')
+        elif arg == '--timeout':
+            if i + 1 >= len(argv):
+                raise ValueError('--timeout requires a value')
+            i += 1
+            cfg.timeout = _float_or_error(argv[i], '--timeout')
+        elif arg == '--verify':
+            cfg.verify = True
+        elif arg == '--insecure':
+            cfg.verify = False
+        elif arg == '--no-wait':
+            cfg.no_wait = True
+        elif arg.startswith('--retry='):
+            cfg.retry = _int_or_error(arg.split('=', 1)[1], '--retry')
+        elif arg == '--retry':
+            cfg.retry = 3
+            if i + 1 < len(argv) and _is_int(argv[i + 1]):
+                i += 1
+                cfg.retry = max(0, int(argv[i]))
+        elif arg.startswith('--output='):
+            cfg.output = arg.split('=', 1)[1]
+        elif arg == '--output':
+            if i + 1 >= len(argv):
+                raise ValueError('--output requires a value')
+            i += 1
+            cfg.output = argv[i]
+        elif arg.startswith('--token-store='):
+            cfg.token_store = arg.split('=', 1)[1]
+        elif arg == '--token-store':
+            if i + 1 >= len(argv):
+                raise ValueError('--token-store requires a value')
+            i += 1
+            cfg.token_store = argv[i]
+        elif arg == '--json':
+            cfg.output = 'json'
+        elif arg == '--csv':
+            cfg.output = 'csv'
+        elif arg.startswith('--tabulate'):
+            cfg.output = arg[2:]
+        else:
+            rest.append(arg)
+
+        i += 1
+
+    cfg.args = rest
+    cfg.api_url = normalize_api_url(cfg.api_url)
+    if cfg.retry < 0:
+        cfg.retry = 0
+    return rest
+
+
+def _float_or_error(value, option):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        raise ValueError('%s requires a number' % option)
+    return None if value <= 0 else value
+
+
+def _int_or_error(value, option):
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        raise ValueError('%s requires an integer' % option)
+    return max(0, value)
+
 
 def output_json(response, status, txt):
     if response.request.method == 'OPTIONS':
-        # noinspection PyBroadException
         try:
             txt = txt['description']
         except Exception:
@@ -131,7 +328,14 @@ def output_json(response, status, txt):
         out['headers'] = dict(response.headers)
         out['request.headers'] = dict(response.request.headers)
 
-    print(json.dumps(out, indent=4))
+    print(json.dumps(out, indent=4, ensure_ascii=False))
+
+
+def output_raw(response, status, txt):
+    if isinstance(txt, (dict, list)):
+        print(json.dumps(txt, indent=4, ensure_ascii=False))
+    else:
+        print(txt if txt is not None else '')
 
 
 def _to_string(x):
@@ -147,18 +351,14 @@ def _normalize(item):
 
 
 def _output_csv(table, headers=()):
-    csv_printer = csv_writer(sys.stdout, delimiter=CSV_DELIMITER, quoting=CSV_QUOTING)
-
+    csv_printer = csv.writer(sys.stdout, delimiter=CSV_DELIMITER, quoting=CSV_QUOTING)
     if headers:
         csv_printer.writerow(headers)
-
     csv_printer.writerows(table)
 
 
-# noinspection PyUnusedLocal
 def output_tabulate(response, status, txt, tablefmt='simple'):
     if 199 < status < 300:
-        # noinspection PyBroadException
         try:
             txt = txt['result']
         except KeyError:
@@ -171,331 +371,337 @@ def output_tabulate(response, status, txt, tablefmt='simple'):
 
     headers = ()
 
-    if isinstance(txt, dict):  # dict (convert to list of lists)
+    if isinstance(txt, dict):
         table = ((k, _normalize(v)) for k, v in txt.items())
     elif isinstance(txt, list):
         if txt:
             first_item = txt[0]
-            if isinstance(first_item, dict):  # list of dicts (convert to list of lists)
-                headers = list(first_item.keys())  # python 3 conversion view -> list
+            if isinstance(first_item, dict):
+                headers = list(first_item.keys())
                 table = ([_normalize(z) for z in x.values()] for x in txt)
-            elif isinstance(first_item, list):  # list of lists
+            elif isinstance(first_item, list):
                 table = txt
-            else:  # list of strings (convert to list of lists)
+            else:
                 table = ((x,) for x in txt)
         else:
-            table = txt  # empty list (nothing to do)
+            table = txt
     else:
-        print(txt)  # string
+        print(txt)
         return
 
-    if tablefmt == 'csv':  # tabulate does not support csv
+    if tablefmt == 'csv':
         _output_csv(table, headers=headers)
-    else:
-        # noinspection PyCallingNonCallable
+    elif tabulate:
         print(tabulate(table, headers=headers, tablefmt=tablefmt))
+    else:
+        print(json.dumps(txt, indent=4, ensure_ascii=False))
 
 
 def output_csv(response, status, txt):
     return output_tabulate(response, status, txt, tablefmt='csv')
 
 
-################################################################################
-# globals
-################################################################################
-
-USER_AGENT = 'es/' + __version__
-METHOD = {
-    'login': requests.post,
-    'logout': requests.get,
-    'get': requests.get,
-    'create': requests.post,
-    'post': requests.post,
-    'set': requests.put,
-    'put': requests.put,
-    'delete': requests.delete,
-    'help': requests.options,
-}
-ACTION = METHOD.keys()
-
-USAGE = '''es - Swiss Army Knife for the Danube Cloud API
-
-Usage: es action [/resource] [parameters] [output format]
-
- action:\t{help|get|create|set|delete|login|logout}
- resource:\t/some/resource/in/api
- parameters:\t-foo baz -bar qux ...
- output format:\t--json (default)
-'''
-
-HEADERS = {
-    'User-Agent': USER_AGENT,
-    'Accept': 'application/json; indent=4',
-    'Content-Type': 'application/json; indent=4',
-    'ES-STREAM': 'es',
-}
-
-OUTPUT_FORMAT = 'json'
 OUTPUT_FORMATTERS = {
     'json': output_json,
+    'raw': output_raw,
 }
 
 if csv:
     OUTPUT_FORMATTERS['csv'] = output_csv
     OUTPUT_FORMATTERS['tabulate-csv'] = output_csv
-    USAGE += '\t\t--csv\n'
 
 if tabulate:
     OUTPUT_FORMATTERS['tabulate'] = output_tabulate
-
     for fmt in tabulate_formats:
         OUTPUT_FORMATTERS['tabulate-%s' % fmt] = partial(output_tabulate, tablefmt=fmt)
 
-    USAGE += '\t\t--tabulate\n\t\t--tabulate-<tablefmt>\n'
 
-USAGE += '\n'
-ARGS = sys.argv[1:]
+def print_resource_catalog(fmt):
+    rows = [{'resource': resource, 'methods': methods, 'description': description}
+            for resource, methods, description in RESOURCE_CATALOG]
 
-try:
-    with open(TOKEN_STORE, 'r') as f:
-        token = f.readline()
-except IOError:
-    pass
-else:
-    if token:
-        HEADERS['Authorization'] = 'Token ' + token
-
-ec = -1
-em = None
-
-
-################################################################################
-# input
-################################################################################
-
-if len(ARGS) > 0 and ARGS[0] in ('-h', '--help', '-?'):
-    sys.stdout.write(USAGE)
-    sys.exit(0)
-
-if len(ARGS) > 1 and ARGS[0] in ('-d', '--debug'):
-    del ARGS[0]
-    DEBUG = True
-
-for i, arg in enumerate(ARGS):
-    if arg.startswith('--') and len(arg) > 2:
-        OUTPUT_FORMAT = arg[2:]
-        del ARGS[i]
-
-if len(ARGS) < 1 or ARGS[0].lower() not in ACTION:
-    sys.stderr.write(USAGE)
-    sys.exit(11)
-
-action = ARGS[0].lower()
-
-if len(ARGS) > 1 and ARGS[1][0] == '/':
-    res = ARGS[1]
-    options = ARGS[2:]
-else:
-    res = None
-    options = ARGS[1:]
-
-
-################################################################################
-# more input
-################################################################################
-
-if action == 'login' or action == 'logout':
-    if res:
-        url = API_URL + res
+    if fmt == 'json' or fmt == 'raw':
+        print(json.dumps({'result': rows}, indent=4, ensure_ascii=False))
+    elif fmt in ('csv', 'tabulate-csv'):
+        _output_csv(((r['resource'], r['methods'], r['description']) for r in rows),
+                    headers=('resource', 'methods', 'description'))
+    elif tabulate:
+        print(tabulate(rows, headers='keys', tablefmt='simple'))
     else:
-        url = API_URL + '/accounts/' + action + '/'
+        print(json.dumps({'result': rows}, indent=4, ensure_ascii=False))
 
-    if action == 'login':  # Ignore token
-        HEADERS.pop('Authorization', None)
 
-elif res:
-    url = API_URL + res
-else:
-    sys.stderr.write('ERROR: Missing resource\n')
-    sys.exit(12)
+def read_token(path):
+    try:
+        with open(path, 'r') as f:
+            return f.readline().strip()
+    except OSError:
+        return None
 
-try:
-    output_fun = OUTPUT_FORMATTERS[OUTPUT_FORMAT]
-except KeyError:
-    sys.stderr.write('ERROR: Invalid output format\n')
-    sys.exit(13)
 
-params = {}
-data = None
-parsed_options = {}
+def write_token(path, token):
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(token)
 
-if options:
+
+def parse_options(options):
+    parsed = {}
     key = None
     val_next = False
 
-    for i in options:
-        if i and i.startswith('-'):
-            _key = i[1:]
-
+    for item in options:
+        if item and item.startswith('-'):
+            _key = item[1:]
             if _key and _key[0].isalnum():
                 key = _key
-                parsed_options[key] = True
+                parsed[key] = True
                 val_next = True
                 continue
 
         if val_next and key:
-            _i = str(i).lower()
+            value = str(item)
+            lowered = value.lower()
 
-            if _i == 'false':
-                parsed_options[key] = False
-            elif _i == 'true':
-                parsed_options[key] = True
-            elif _i == 'null':
-                parsed_options[key] = None
-            elif i.startswith('json::'):
-                i = i[6:]
+            if lowered == 'false':
+                parsed[key] = False
+            elif lowered == 'true':
+                parsed[key] = True
+            elif lowered == 'null':
+                parsed[key] = None
+            elif value.startswith('json::'):
+                value = value[6:]
                 try:
-                    i = json.loads(i)
-                except ValueError as e:
-                    sys.stderr.write('Ignoring parameter %s (%s)\n' % (key, e))
-                else:
-                    parsed_options[key] = i
-            elif i.startswith('file::'):
-                i = i[6:]
+                    parsed[key] = json.loads(value)
+                except ValueError as exc:
+                    sys.stderr.write('Ignoring parameter %s (%s)\n' % (key, exc))
+            elif value.startswith('file::'):
+                filename = value[6:]
                 try:
-                    with open(i, 'r') as f:
-                        content = f.read()
-                except IOError as e:
-                    sys.stderr.write('Ignoring parameter %s (%s)\n' % (key, e))
-                    parsed_options[key] = None
-                else:
-                    # put file contents into parsed options
-                    parsed_options[key] = content
+                    with open(filename, 'r') as f:
+                        parsed[key] = f.read()
+                except OSError as exc:
+                    sys.stderr.write('Ignoring parameter %s (%s)\n' % (key, exc))
+                    parsed[key] = None
             else:
-                parsed_options[key] = i
+                parsed[key] = value
 
             key = None
             val_next = False
 
-api_key = parsed_options.pop('api-key', os.environ.get('ES_API_KEY', API_KEY))
-
-if api_key:
-    HEADERS['ES-API-KEY'] = api_key
-
-if action == 'get' or action == 'logout':
-    params = parsed_options
-else:
-    data = json.dumps(parsed_options)
-
-if url[-1] != '/':
-    url += '/'
+    return parsed
 
 
-################################################################################
-# main
-################################################################################
+def request_with_retry(method, url, cfg, **kwargs):
+    attempts = max(1, cfg.retry + 1)
+    last_exc = None
 
-r = None
-text = ''
-status_code = '???'
+    for attempt in range(attempts):
+        try:
+            response = method(url=url, timeout=cfg.timeout, verify=cfg.verify, **kwargs)
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt + 1 >= attempts:
+                raise
+            time.sleep(min(2 ** attempt, 10))
+            continue
 
-try:
-    http_request = METHOD[action]
-    r = http_request(url=url, headers=HEADERS, timeout=TIMEOUT, params=params,
-                     data=data, allow_redirects=False, stream=True, verify=SSL_VERIFY)
+        if response.status_code in RETRY_STATUS and attempt + 1 < attempts:
+            try:
+                delay = float(response.headers.get('Retry-After', ''))
+            except (TypeError, ValueError):
+                delay = min(2 ** attempt, 30)
+            response.close()
+            time.sleep(max(1.0, min(delay, 90.0)))
+            continue
 
-    status_code = r.status_code
+        return response
 
-    if r.headers.get('es_stream', None):  # Task status stream
-        sys.stderr.write('Waiting for pending task %s ' % r.headers['es_task_id'])
-        sys.stderr.flush()
+    raise last_exc
 
-        for i in r.iter_content(chunk_size=1):
-            if i.isspace():
-                sys.stderr.write('.')
-                sys.stderr.flush()
+
+def main(argv=None):
+    global DEBUG, ARGS
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cfg = Config()
+    try:
+        rest = parse_globals(argv, cfg)
+    except ValueError as exc:
+        sys.stderr.write('ERROR: %s\n' % exc)
+        return 13
+
+    DEBUG = cfg.debug
+    ARGS = argv
+
+    if not rest:
+        sys.stderr.write(usage())
+        return 11
+
+    action = rest[0].lower()
+
+    if action == 'resources':
+        valid_output = (cfg.output in OUTPUT_FORMATTERS or cfg.output in ('tabulate',)
+                        or cfg.output.startswith('tabulate-'))
+        if not valid_output:
+            sys.stderr.write('ERROR: Invalid output format\n')
+            return 13
+        print_resource_catalog(cfg.output)
+        return 0
+
+    if action not in ACTIONS:
+        sys.stderr.write(usage())
+        return 11
+
+    if len(rest) > 1 and rest[1].startswith('/'):
+        resource = rest[1]
+        options = rest[2:]
+    else:
+        resource = None
+        options = rest[1:]
+
+    if action in ('login', 'logout'):
+        url = cfg.api_url + (resource if resource else '/accounts/%s/' % action)
+    elif resource:
+        url = cfg.api_url + resource
+    else:
+        sys.stderr.write('ERROR: Missing resource\n')
+        return 12
+
+    if not url.endswith('/'):
+        url += '/'
+
+    if cfg.output not in OUTPUT_FORMATTERS:
+        sys.stderr.write('ERROR: Invalid output format\n')
+        return 13
+
+    parsed_options = parse_options(options)
+    api_key = parsed_options.pop('api-key', cfg.api_key)
+
+    headers = {
+        'User-Agent': USER_AGENT,
+        'Accept': 'application/json; indent=4',
+        'Content-Type': 'application/json; indent=4',
+    }
+    if not cfg.no_wait and action not in ('login', 'logout'):
+        headers['ES-STREAM'] = 'es'
+
+    if api_key:
+        headers['ES-API-KEY'] = api_key
+
+    token = read_token(cfg.token_store)
+    if token:
+        headers['Authorization'] = 'Token ' + token
+
+    if action == 'login':
+        headers.pop('Authorization', None)
+
+    if action in ('get', 'logout', 'help'):
+        params = parsed_options
+        data = None
+    else:
+        params = {}
+        data = json.dumps(parsed_options)
+
+    method = getattr(requests, ACTION_METHOD[action])
+    response = None
+    status_code = '???'
+    raw_text = ''
+    text = ''
+
+    try:
+        response = request_with_retry(
+            method, url, cfg, headers=headers, params=params, data=data,
+            allow_redirects=False, stream=not cfg.no_wait,
+        )
+        status_code = response.status_code
+        raw_text = response.content.decode(ENCODING, errors='replace')
+        text = raw_text
+
+        if response.headers.get('es_stream') and not cfg.no_wait:
+            sys.stderr.write('Waiting for pending task %s ' % response.headers.get('es_task_id', ''))
+            sys.stderr.flush()
+            first, separator, remainder = raw_text.partition('\n')
+            if separator and first.strip().isdigit():
+                status_code = int(first.strip())
+                text = remainder
+            sys.stderr.write('\n')
+            sys.stderr.flush()
+
+    except KeyboardInterrupt:
+        ec = 5
+        em = 'ERROR: Request interrupted by user. Please check your current task list.'
+        response = None
+        text = ''
+    except Exception as exc:
+        ec = 3
+        em = 'ERROR: %s' % exc
+        response = None
+        text = ''
+    else:
+        try:
+            text = json.loads(text)
+        except Exception:
+            pass
+
+        if 200 <= status_code < 300:
+            ec = 0
+        elif 400 <= status_code < 500:
+            ec = 1
+        elif status_code >= 500:
+            ec = 2
+        else:
+            ec = 3
+        em = None
+
+    if action == 'login':
+        token = text.get('token') if isinstance(text, dict) else None
+        if token:
+            try:
+                write_token(cfg.token_store, token)
+            except OSError as exc:
+                ec = 4
+                em = '\nERROR: Login problem (%s)' % exc
+        else:
+            ec = 4
+            em = '\nERROR: Login problem'
+
+    if action == 'logout' and response is not None and response.status_code == 200:
+        try:
+            os.remove(cfg.token_store)
+        except OSError:
+            pass
+
+    if response is not None:
+        try:
+            if cfg.output == 'raw':
+                output_raw(response, status_code, text)
             else:
-                sys.stderr.write('\b\n')
-                _text = i + r.content
-                _text = _text.strip().split(b'\n', 1)
-                text = _text.pop().decode(ENCODING)
+                OUTPUT_FORMATTERS[cfg.output](response, status_code, text)
+        except UnicodeEncodeError as exc:
+            ec = 8
+            em = 'Hint: Try changing the PYTHONIOENCODING environment variable to "%s"\n' \
+                 'ERROR (output): %s' % (ENCODING, exc)
+        except Exception as exc:
+            ec = 9
+            em = 'ERROR (output): %s' % exc
 
-                try:
-                    status_code = int(_text[0])
-                except (IndexError, ValueError, TypeError):
-                    status_code = '%s?' % status_code
+    if em:
+        sys.stderr.write(em + '\n')
 
-                break
-
-    else:
-        text = r.content.decode(ENCODING)
-
-except KeyboardInterrupt as e:
-    ec = 5
-    em = 'ERROR: Request interrupted by user. Please check your current task list.'
-except Exception as e:
-    ec = 3
-    em = 'ERROR: %s' % e
-
-else:
-    # noinspection PyBroadException
     try:
-        text = json.loads(text)
-    except Exception:
+        sys.stdout.flush()
+    except OSError:
+        pass
+    try:
+        sys.stderr.flush()
+    except OSError:
         pass
 
-    if status_code < 400:
-        ec = 0
-    elif status_code < 500:
-        ec = 1
-    elif status_code:
-        ec = 2
+    return ec
 
 
-if action == 'login':
-    if isinstance(text, dict) and 'token' in text:
-        # noinspection PyTypeChecker
-        with os.fdopen(os.open(TOKEN_STORE, os.O_WRONLY | os.O_CREAT, 0o600), 'w') as f:
-            f.write(text['token'])
-    else:
-        ec = 4
-        em = '\nERROR: Login problem'
-
-if action == 'logout' and r and r.status_code == 200:
-    # noinspection PyBroadException
-    try:
-        os.remove(TOKEN_STORE)
-    except Exception:
-        pass
-
-
-################################################################################
-# output
-################################################################################
-
-if r is not None:
-    try:
-        output_fun(r, status_code, text)
-    except UnicodeEncodeError as ex:
-        ec = 8
-        em = 'Hint: Try changing the PYTHONIOENCODING environment variable to "%s"\n' \
-             'ERROR (output): %s' % (ENCODING, ex)
-    except Exception as ex:
-        ec = 9
-        em = 'ERROR (output): %s' % ex
-
-if em:
-    sys.stderr.write(em + '\n')
-
-# Silence errors when used with | (e.g. | less)
-try:
-    sys.stdout.flush()
-except IOError:
-    pass
-
-try:
-    sys.stderr.flush()
-except IOError:
-    pass
-
-sys.exit(ec)
+if __name__ == '__main__':
+    sys.exit(main())

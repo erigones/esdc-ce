@@ -19,8 +19,6 @@ def get_zabbix(dc, **kwargs):
     """
     Quick access to Zabbix instance.
     """
-    global __ZABBIX__
-
     if dc.id in __ZABBIX__:
         return __ZABBIX__[dc.id]
 
@@ -36,8 +34,6 @@ def del_zabbix(dc):
     """
     Remove Zabbix instance from global cache.
     """
-    global __ZABBIX__
-
     if dc.id in __ZABBIX__:
         del __ZABBIX__[dc.id]
         return True
@@ -50,8 +46,8 @@ class Zabbix(AbstractMonitoringBackend):
     """
     zbx = ZabbixBase
 
-    def __init__(self, dc, **kwargs):
-        super(Zabbix, self).__init__(dc, **kwargs)
+    def __init__(self, dc, api_login=True, **kwargs):
+        super().__init__(dc, **kwargs)
 
         # InternalZabbix need default DC, which can be the same as the dc parameter
         if dc.is_default():
@@ -65,12 +61,12 @@ class Zabbix(AbstractMonitoringBackend):
                           dc_settings.MON_ZABBIX_USERNAME == dc1_settings.MON_ZABBIX_USERNAME and
                           dc_settings.MON_ZABBIX_PASSWORD == dc1_settings.MON_ZABBIX_PASSWORD)
 
-        self.izx = InternalZabbix(default_dc, **kwargs)
+        self.izx = InternalZabbix(default_dc, api_login=api_login, **kwargs)
         self._connections = {self.izx.zapi}
         if reuse_zapi:
             kwargs['zapi'] = self.izx.zapi
 
-        self.ezx = ExternalZabbix(dc, **kwargs)
+        self.ezx = ExternalZabbix(dc, api_login=api_login, **kwargs)
         if not reuse_zapi:
             self._connections.add(self.ezx.zapi)
 

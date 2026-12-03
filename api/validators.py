@@ -4,10 +4,8 @@ import base64
 # noinspection PyCompatibility
 import ipaddress
 
-from django.core import validators
 from django.core.exceptions import ValidationError
-from django.utils import six
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from gui.models import UserSSHKey
 
@@ -19,6 +17,7 @@ SSH_KEY_TYPES = (
     'ecdsa-sha2-nistp521',
     'ssh-ed25519'
 )
+IPV4_RE = re.compile(r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$')
 RE_PEM_KEY_BEGIN = re.compile(r'^-----BEGIN( | \w+ )PRIVATE KEY-----', re.MULTILINE)
 RE_PEM_KEY_END = re.compile(r'^-----END( | \w+ )PRIVATE KEY-----', re.MULTILINE)
 RE_PEM_CRT_BEGIN = re.compile(r'^-----BEGIN CERTIFICATE-----', re.MULTILINE)
@@ -51,7 +50,7 @@ def validate_mdata(reserved_keys):
     # Bug #chili-721
     def mdata_validator(value):
         if value:
-            invalid_keys = reserved_keys.intersection(value.keys())
+            invalid_keys = reserved_keys.intersection(list(value.keys()))
 
             if invalid_keys:
                 raise ValidationError(_('Invalid key name(s) (%(invalid_keys)s).') % {'invalid_keys': invalid_keys})
@@ -69,7 +68,7 @@ def validate_ssh_key(value):
         raise ValidationError(_('Invalid SSH public key format (newlines detected).'))
 
     try:
-        data = base64.decodestring(key[1])
+        data = base64.decodebytes(key[1])
         int_len = 4
         str_len = struct.unpack('>I', data[:int_len])[0]
 
@@ -89,7 +88,7 @@ def mod2_validator(num):
 
 
 def mac_address_validator(value):
-    mac = six.text_type(value).lower()
+    mac = str(value).lower()
     for prefix in ('33:33', '00:00', '00:01', '00:02', '00:52:00', '00:52:01', '00:52:13'):
         if mac.startswith(prefix):
             raise ValidationError(_('Enter a valid MAC address.'))
@@ -119,7 +118,7 @@ def cron_validator(value):
 def ip_validator(value):
     """Validate IPv4 address"""
     try:
-        ip = ipaddress.ip_address(six.text_type(value))
+        ip = ipaddress.ip_address(str(value))
         if ip.is_reserved:
             raise ValueError
     except ValueError:
@@ -135,10 +134,10 @@ def cidr_validator(value, return_ip_interface=False):
         else:
             ipaddr, netmask = value, 32
 
-        if not validators.ipv4_re.match(ipaddr) or not 1 <= netmask <= 32:
+        if not IPV4_RE.match(ipaddr) or not 1 <= netmask <= 32:
             raise ValueError
 
-        ipi = ipaddress.ip_interface(six.text_type(value))
+        ipi = ipaddress.ip_interface(str(value))
 
         if ipi.is_reserved:
             raise ValueError
@@ -154,7 +153,7 @@ def ip_or_nic_validator(value):
     """Validate IPv4 or nic[x]"""
     nic_re = re.compile(r'^nics\[\d+\]$')
 
-    if not (validators.ipv4_re.match(value) or nic_re.match(value)):
+    if not (IPV4_RE.match(value) or nic_re.match(value)):
         raise ValidationError(_('Enter a valid IPv4 address or NIC.'))
 
 
@@ -177,7 +176,7 @@ def placeholder_validator(value, **valid_placeholders):
     placeholders = set(RE_PLACEHOLDER.findall(value))
 
     # check if placeholders is non-empty and if elements are subset of keys in valid_placeholders
-    if not placeholders.issubset(valid_placeholders.keys()):
+    if not placeholders.issubset(list(valid_placeholders.keys())):
         raise ValidationError(_('Invalid placeholders.'))
 
     try:

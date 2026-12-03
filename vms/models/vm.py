@@ -1,16 +1,15 @@
 import re
+import shlex
 from collections import defaultdict
 from django.conf import settings
+from django_redis import get_redis_connection
 # noinspection PyProtectedMember
 from django.core.cache import caches
 from django.core.exceptions import SuspiciousOperation
 from django.db import models
 from django.db.models import Q, NOT_PROVIDED
 from django.utils import timezone
-from django.utils.six import iteritems
-# noinspection PyUnresolvedReferences
-from django.utils.six.moves import xrange
-from django.utils.translation import ugettext_noop, ugettext_lazy as _
+from django.utils.translation import gettext_noop, gettext_lazy as _
 from frozendict import frozendict
 from taggit.managers import TaggableManager
 from taggit.models import TaggedItemBase
@@ -28,11 +27,11 @@ from vms.models.vmtemplate import VmTemplate
 from gui.models import User
 
 cache = caches['redis']
-redis = cache.master_client
+redis = get_redis_connection('default')
 
 
 class TagVm(TaggedItemBase):
-    content_object = models.ForeignKey('vms.Vm')
+    content_object = models.ForeignKey('vms.Vm', on_delete=models.CASCADE)
 
     class Meta:
         app_label = 'vms'
@@ -161,21 +160,21 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
     NOTREADY_NOTCREATED = 79
     ERROR = 99  # Something went terribly wrong -> manual intervention is needed
     STATUS = (
-        (STOPPED, ugettext_noop('stopped')),
-        (RUNNING, ugettext_noop('running')),
-        (STOPPING, ugettext_noop('stopping')),
-        (NOTREADY, ugettext_noop('notready')),
-        (CREATING, ugettext_noop('deploying')),
-        (DEPLOYING_START, ugettext_noop('deploying')),
-        (DEPLOYING_FINISH, ugettext_noop('deploying')),
-        (DEPLOYING_DUMMY, ugettext_noop('deploying')),
-        (FROZEN, ugettext_noop('frozen')),
-        (NOTCREATED, ugettext_noop('notcreated')),
-        (NOTREADY_STOPPED, ugettext_noop('stopped-')),
-        (NOTREADY_RUNNING, ugettext_noop('running-')),
-        (NOTREADY_FROZEN, ugettext_noop('frozen-')),
-        (NOTREADY_NOTCREATED, ugettext_noop('notcreated-')),
-        (ERROR, ugettext_noop('error')),
+        (STOPPED, gettext_noop('stopped')),
+        (RUNNING, gettext_noop('running')),
+        (STOPPING, gettext_noop('stopping')),
+        (NOTREADY, gettext_noop('notready')),
+        (CREATING, gettext_noop('deploying')),
+        (DEPLOYING_START, gettext_noop('deploying')),
+        (DEPLOYING_FINISH, gettext_noop('deploying')),
+        (DEPLOYING_DUMMY, gettext_noop('deploying')),
+        (FROZEN, gettext_noop('frozen')),
+        (NOTCREATED, gettext_noop('notcreated')),
+        (NOTREADY_STOPPED, gettext_noop('stopped-')),
+        (NOTREADY_RUNNING, gettext_noop('running-')),
+        (NOTREADY_FROZEN, gettext_noop('frozen-')),
+        (NOTREADY_NOTCREATED, gettext_noop('notcreated-')),
+        (ERROR, gettext_noop('error')),
     )
 
     STATUS_DICT = frozendict({  # states on Node
@@ -195,8 +194,8 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         'receiving',
         'failed',
     ])
-    STATUS_PENDING = ugettext_noop('pending')
-    STATUS_UNKNOWN = ugettext_noop('unknown')
+    STATUS_PENDING = gettext_noop('pending')
+    STATUS_UNKNOWN = gettext_noop('unknown')
     STATUS_KNOWN = frozenset([STOPPED, STOPPING, RUNNING, NOTCREATED, ERROR])
     STATUS_OPERATIONAL = frozenset([RUNNING, STOPPED, STOPPING, NOTREADY, NOTREADY_STOPPED, NOTREADY_RUNNING,
                                     NOTREADY_NOTCREATED])
@@ -247,8 +246,8 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
     hvm_type = models.SmallIntegerField(_('Hypervisor type'), choices=_HVMType.HVM_TYPE)
     status = models.SmallIntegerField(_('Status'), choices=STATUS, default=NOTCREATED, db_index=True)
     owner = models.ForeignKey(User, verbose_name=_('Owner'), on_delete=models.PROTECT)
-    node = models.ForeignKey(Node, null=True, blank=True, verbose_name=_('Node'))
-    dc = models.ForeignKey(Dc, verbose_name=_('Datacenter'))
+    node = models.ForeignKey(Node, on_delete=models.CASCADE, null=True, blank=True, verbose_name=_('Node'))
+    dc = models.ForeignKey(Dc, on_delete=models.CASCADE, verbose_name=_('Datacenter'))
     template = models.ForeignKey(VmTemplate, blank=True, null=True, on_delete=models.SET_NULL,
                                  verbose_name=_('Template'))
     uptime = models.IntegerField(_('Aggregated uptime'), default=0, editable=False)
@@ -302,7 +301,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         return '%s' % self.hostname
 
     def __init__(self, *args, **kwargs):
-        super(Vm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.uuid:
             self.uuid = str(uuid4())
             self.new = True
@@ -351,7 +350,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         hostname = alias
 
         while True:
-            hostname = '%s%s.%s' % (alias, suffix, dc.domain)
+            hostname = '{}{}.{}'.format(alias, suffix, dc.domain)
             if not cls.objects.filter(hostname__iexact=hostname).exists():
                 break
             i += 1
@@ -363,7 +362,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         """Set HVM type"""
         # set brand according to ostype
         brand = self.OSTYPE_BRAND.get(self.ostype, 'hvm')
-        if brand is 'hvm':
+        if brand == 'hvm':
             # 'kvm' here is default of the default:
             brand_default = self.HVM_TYPE_BRAND.get(settings.VMS_VM_HVM_TYPE_DEFAULT, 'kvm')
             # choose exact brand according to hvm_type (not needed for non-hvm as their brands are straightforward)
@@ -382,7 +381,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         """Set ostype and brand"""
         self.ostype = int(value)
         brand = self.OSTYPE_BRAND.get(self.ostype, 'hvm')
-        if brand is not 'hvm':
+        if brand != 'hvm':
             # update brand according to ostype
             self.save_item('brand', brand, save=False)
 
@@ -412,7 +411,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
 
     def revert_notready(self, save=True):
         """Revert notready to previous status"""
-        self.status = dict([(b, a) for a, b in self.STATUS_NOTREADY]).get(self.status, self.status)
+        self.status = {b: a for a, b in self.STATUS_NOTREADY}.get(self.status, self.status)
         if save:
             self.save_status()
 
@@ -425,7 +424,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
             if new_port >= 65535:
                 new_port = 15901
             # noinspection PyCompatibility
-            for port in xrange(new_port, 65536):
+            for port in range(new_port, 65536):
                 try:
                     Vm.objects.get(node=self.node, vnc_port=new_port)
                 except Vm.DoesNotExist:
@@ -577,7 +576,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
             _json['customer_metadata'] = {}
 
         # remove internal_metadata keys with problematic values
-        for k, v in _json['internal_metadata'].items():
+        for k, v in list(_json['internal_metadata'].items()):
             if isinstance(v, (list, tuple, dict, NoneType)):
                 del _json['internal_metadata'][k]
 
@@ -804,7 +803,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         """Remove cache items and cleanup node and storage resources"""
         if instance.node:
             instance.node.update_resources(save=True)
-            zpools = instance.get_disks().keys()
+            zpools = list(instance.get_disks().keys())
             dc = instance.dc
             if zpools:
                 for ns in instance.node.get_node_storages(dc, zpools=zpools):
@@ -830,7 +829,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
             self.sync_json()
 
         # Classic django model.save()
-        ret = super(Vm, self).save(**kwargs)
+        ret = super().save(**kwargs)
         self._update_changed = False
 
         # Save tags if set
@@ -1049,7 +1048,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
                 res[i] = False
 
         # Remove unchanged items
-        for i in res.keys():
+        for i in list(res.keys()):
             if i in json_active and res[i] == json_active[i]:
                 del res[i]
 
@@ -1335,7 +1334,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
     def get_node_storages(self):
         """Return queryset/list of NodeStorages for this VM"""
         if self.node:
-            zpools = self.get_disks().keys()
+            zpools = list(self.get_disks().keys())
             if zpools:
                 return self.node.get_node_storages(self.dc, zpools=zpools)
         return []
@@ -1376,7 +1375,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         if vm_status_tasks is None:
             vm_status_tasks = self.get_status_changing_tasks()
 
-        actions = set(task.get('action') for _, task in iteritems(vm_status_tasks))
+        actions = {task.get('action') for _, task in vm_status_tasks.items()}
 
         if actions:
             if len(actions) == 1:
@@ -1434,7 +1433,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         # Although a vm_status task is still running the VM may have already changed its status
         if vm_status_tasks and self.get_target_status(vm_status_tasks) != self.status:
             if self.status == self.STOPPING:
-                if any(task.get('force', False) for _, task in iteritems(vm_status_tasks)):
+                if any(task.get('force', False) for _, task in vm_status_tasks.items()):
                     self._status_display = self.STATUS_PENDING
                 else:
                     self._status_display = self.get_status_display()
@@ -1467,7 +1466,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
             if self.uptime_changed == 0 or self.uptime == 0:
                 self.uptime += 1
                 self.uptime_changed = now
-                msg = 'VM %s started for the first time - initializing uptime' % (self.uuid,)
+                msg = 'VM {} started for the first time - initializing uptime'.format(self.uuid)
 
         # calculate and update VM uptime if stopped or frozen
         elif state == self.STOPPED or state == self.FROZEN:
@@ -1475,7 +1474,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
             if self.uptime_changed != 0 and self.uptime != 0:
                 self.uptime += now - self.uptime_changed
                 self.uptime_changed = now
-                msg = 'VM %s stopped - updating uptime' % (self.uuid,)
+                msg = 'VM {} stopped - updating uptime'.format(self.uuid)
 
         return msg
 
@@ -1989,7 +1988,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         Returns true if there is any snapshot-related parameter in self.json_update()
         :return: bool
         """
-        mdata = self.json_update().get('set_internal_metadata', {}).keys()
+        mdata = list(self.json_update().get('set_internal_metadata', {}).keys())
         mdata += self.json_update().get('remove_internal_metadata', [])
 
         for param in ['snapshot_size_percent_limit', 'snapshot_size_limit']:
@@ -2070,7 +2069,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
     def _remove_reserved_mdata_keys(cls, data):
         hide = cls.RESERVED_MDATA_KEYS
 
-        for k in data.keys():
+        for k in list(data.keys()):
             if k in hide:
                 del data[k]
 
@@ -2138,7 +2137,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
 
             if settings.VMS_VM_QEMU_GUEST_AGENT_SOCKET in json.get('qemu_extra_opts', '') or \
                     settings.VMS_VM_QEMU_GUEST_AGENT_SOCKET in json.get('bhyve_extra_opts', ''):
-                return '/%s/root%s' % (json['zfs_filesystem'], settings.VMS_VM_QEMU_GUEST_AGENT_SOCKET)
+                return '/{}/root{}'.format(json['zfs_filesystem'], settings.VMS_VM_QEMU_GUEST_AGENT_SOCKET)
 
         return None
 
@@ -2225,7 +2224,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
 
     @staticmethod
     def brand_to_hvm_type(brand):
-        if brand not in Vm.COMPATIBLE_BRANDS.keys():
+        if brand not in list(Vm.COMPATIBLE_BRANDS.keys()):
             raise KeyError('Unknown brand specified: %s' % brand)
 
         if brand == 'kvm':
@@ -2265,3 +2264,62 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
             self.json['qemu_extra_opts'] = extra_opts
         elif self.is_bhyve():
             self.json['bhyve_extra_opts'] = extra_opts
+
+    @property
+    def rshyve_compatible(self):
+        """Check whether the VM only uses bhyve devices and options supported by rshyve."""
+        if not self.is_bhyve():
+            return False
+
+        # vmadm converts the esdc 'ahci' disk model into ahci-hd, which rshyve refuses.
+        # Inspect the raw json because parse_json_disks() drops disks without a path.
+        disks = self.json.get('disks', [])
+
+        if isinstance(disks, dict):
+            disks = disks.values()
+
+        if any(disk.get('model') == 'ahci' for disk in disks):
+            return False
+
+        extra_opts = self.extra_opts or ''
+
+        if 'ahci-hd' in extra_opts:
+            return False
+
+        return not any(opt in extra_opts.split() for opt in ('-D', '-k', '--json-config'))
+
+    @property
+    def rshyve_enabled(self):
+        """Experimental rshyve VMM support, see VMS_RSHYVE_ENABLED."""
+        return bool(settings.VMS_RSHYVE_ENABLED and self.rshyve_compatible)
+
+    def rshyve_cmd(self):
+        """Return a shell fragment managing the rshyve /bhyve.zone override.
+
+        The override lives inside the VM zone, so it has to be installed after vmadm create
+        and before vmadm start. When rshyve is disabled only a copy marked by esdc is
+        removed, leaving operator-managed files untouched.
+        """
+        if not self.is_bhyve():
+            return ''
+
+        binary = shlex.quote(settings.VMS_RSHYVE_BIN)
+        zone_root = '/%s/%s/root' % (self.zpool, self.uuid)
+        override = shlex.quote(zone_root + '/bhyve.zone')
+        temp = shlex.quote(zone_root + '/bhyve.zone.tmp')
+        marker = shlex.quote(zone_root + '/.esdc-rshyve')
+
+        if self.rshyve_enabled:
+            return ('if [ -x {binary} ]; then cp {binary} {temp} && chmod 0755 {temp} && '
+                    'mv -f {temp} {override} && touch {marker}; '
+                    'else if [ -f {marker} ]; then rm -f {override} {marker}; fi; '
+                    'echo "rshyve: configured binary is not available; falling back to bhyve" >&2; '
+                    'fi'.format(binary=binary, temp=temp, override=override, marker=marker))
+
+        cleanup = 'if [ -f {marker} ]; then rm -f {override} {marker}; fi'.format(override=override, marker=marker)
+
+        if settings.VMS_RSHYVE_ENABLED:
+            cleanup += ('; echo "rshyve: VM uses an unsupported bhyve disk or option; '
+                        'falling back to bhyve" >&2')
+
+        return cleanup

@@ -1,7 +1,8 @@
+import datetime as dt
 from datetime import datetime
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 # noinspection PyProtectedMember
 from vms.models.base import _StatusModel, _VmDiskModel, _ScheduleModel
@@ -15,7 +16,7 @@ class SnapshotDefine(_VmDiskModel, _ScheduleModel):
     Virtual Machine automatic snapshot definition.
     """
     # id (implicit), Inherited: disk_id, schedule (property), active (property)
-    vm = models.ForeignKey(Vm, verbose_name=_('Server'))
+    vm = models.ForeignKey(Vm, on_delete=models.CASCADE, verbose_name=_('Server'))
     name = models.CharField(_('Name'), max_length=16)  # User ID
     desc = models.CharField(_('Description'), max_length=128, blank=True)
     retention = models.IntegerField(_('Retention'))  # max count
@@ -28,7 +29,7 @@ class SnapshotDefine(_VmDiskModel, _ScheduleModel):
         unique_together = (('vm', 'disk_id', 'name'),)
 
     def __unicode__(self):
-        return '%s-disk%s %s/%s' % (self.vm_id, self.disk_id, self.name, self.retention)
+        return '{}-disk{} {}/{}'.format(self.vm_id, self.disk_id, self.name, self.retention)
 
     @property
     def web_data(self):
@@ -45,13 +46,13 @@ class SnapshotDefine(_VmDiskModel, _ScheduleModel):
 
     def _new_periodic_task(self):
         """Return new instance of PeriodicTask"""
-        return self.PT(name='snapshot-%s-%s-disk%s' % (self.name, self.vm_id, self.disk_id),
+        return self.PT(name='snapshot-{}-{}-disk{}'.format(self.name, self.vm_id, self.disk_id),
                        task='api.vm.snapshot.tasks.vm_snapshot_beat', args='[%d]' % self.id,
                        queue='mgmt', expires=None)  # expires bug: https://github.com/celery/django-celery/pull/271
 
     def generate_snapshot_name(self):
         """Create name for new snapshot"""
-        return '%s-%s' % (self.name, timezone.now().strftime('%Y%m%d_%H%M%S'))
+        return '{}-{}'.format(self.name, timezone.now().strftime('%Y%m%d_%H%M%S'))
 
 
 class Snapshot(_StatusModel, _VmDiskModel):
@@ -87,13 +88,13 @@ class Snapshot(_StatusModel, _VmDiskModel):
     _cache_status = False  # _StatusModel
 
     # id (implicit), Inherited: status_change, created, changed, disk_id
-    vm = models.ForeignKey(Vm, verbose_name=_('Server'))
+    vm = models.ForeignKey(Vm, on_delete=models.CASCADE, verbose_name=_('Server'))
     define = models.ForeignKey(SnapshotDefine, verbose_name=_('Snapshot definition'), null=True, blank=True,
                                on_delete=models.SET_NULL)
     name = models.CharField(_('Name'), max_length=32)
     type = models.SmallIntegerField(_('Type'), choices=TYPE, default=MANUAL)
     status = models.SmallIntegerField(_('Status'), choices=STATUS)
-    zpool = models.ForeignKey(NodeStorage, verbose_name=_('Zpool'))
+    zpool = models.ForeignKey(NodeStorage, on_delete=models.CASCADE, verbose_name=_('Zpool'))
     size = models.BigIntegerField(_('Size'), null=True, blank=True)  # bytes
     note = models.CharField(_('Note'), max_length=255, blank=True)
     fsfreeze = models.BooleanField(_('Application-Consistent?'), default=False)
@@ -105,11 +106,11 @@ class Snapshot(_StatusModel, _VmDiskModel):
         unique_together = (('vm', 'disk_id', 'name'),)
 
     def __unicode__(self):
-        return '%s-disk%s@%s' % (self.vm_id, self.disk_id, self.name)
+        return '{}-disk{}@{}'.format(self.vm_id, self.disk_id, self.name)
 
     @property  # Gui helper
     def snapid(self):
-        return '%s_%s' % (self.array_disk_id, self.name)
+        return '{}_{}'.format(self.array_disk_id, self.name)
 
     @property  # Api helper
     def zfs_name(self):
@@ -117,7 +118,7 @@ class Snapshot(_StatusModel, _VmDiskModel):
             t = TT_AUTO
         else:
             t = TT_EXEC
-        return '%ss-%s' % (t, self.id)
+        return '{}s-{}'.format(t, self.id)
 
     @property
     def locked(self):
@@ -143,7 +144,7 @@ class Snapshot(_StatusModel, _VmDiskModel):
         snap = cls(id=int(id), name=name, type=type, status=status, **kwargs)
 
         if timestamp:
-            snap.created = datetime.fromtimestamp(timestamp, timezone.utc)
+            snap.created = datetime.fromtimestamp(timestamp, dt.timezone.utc)
 
         snap.save(force_insert=True)
 

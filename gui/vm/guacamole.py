@@ -1,7 +1,5 @@
+from django_redis import get_redis_connection
 from django.conf import settings
-# noinspection PyProtectedMember
-from django.core.cache import caches
-from django.utils.six import iteritems
 from logging import getLogger
 
 import requests
@@ -35,7 +33,7 @@ def _test_vnc(host, port, timeout=3):
 
         if sock.recv(1024).startswith('RFB'):
             return True
-    except (socket.error, socket.timeout, socket.herror, socket.gaierror) as err:
+    except (OSError, TimeoutError, socket.herror, socket.gaierror) as err:
         logger.warning('Error "%s" when testing VNC on "%s:%s"', err, host, port)
 
     finally:
@@ -44,7 +42,7 @@ def _test_vnc(host, port, timeout=3):
     return False
 
 
-class Guacamole(object):
+class Guacamole:
     """
     Manipulate guacamole authorization from django.
     """
@@ -211,7 +209,7 @@ class GuacamoleAuth(Guacamole):
     """
     Manipulate guacamole-auth-redis keys.
     """
-    redis = caches['redis'].master_client
+    redis = get_redis_connection('default')
 
     def set_auth(self):
         """
@@ -222,8 +220,8 @@ class GuacamoleAuth(Guacamole):
 
         pipe.hset(username, 'password', configs.pop('password', None))
 
-        for key, cfg in iteritems(configs):
-            val = '\n'.join([str(i) + '=' + str(j) for i, j in iteritems(cfg)])
+        for key, cfg in configs.items():
+            val = '\n'.join([str(i) + '=' + str(j) for i, j in cfg.items()])
             pipe.hset(username, key, val)
 
         return pipe.execute()

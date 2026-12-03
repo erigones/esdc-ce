@@ -14,7 +14,7 @@ class ImageVmView(APIView):
     order_by_default = order_by_fields = ('hostname',)
 
     def __init__(self, request, name, data):
-        super(ImageVmView, self).__init__(request)
+        super().__init__(request)
         self.name = name
         self.data = data
         self.img = get_virt_object(request, Image, data=data, name=name)

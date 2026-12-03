@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.contrib.contenttypes.models import ContentType
 # noinspection PyProtectedMember
 from vms.mixins import _DcBoundMixin
@@ -29,7 +29,7 @@ class Role(_DcBoundMixin):
         verbose_name_plural = _('User Groups')
 
     def __init__(self, *args, **kwargs):
-        super(Role, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.pk:
             self.new = True
 

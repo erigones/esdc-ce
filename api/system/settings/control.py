@@ -1,10 +1,8 @@
+import importlib
 import inspect
 from logging import getLogger
 
 from django.conf import settings, empty
-from django.utils.six import iteritems
-# noinspection PyUnresolvedReferences
-from django.utils.six.moves import reload_module
 
 from vms.models import Dc
 
@@ -16,7 +14,7 @@ except ImportError:
 logger = getLogger(__name__)
 
 
-class SettingsControl(object):
+class SettingsControl:
     """
     Danube Cloud settings control panel.
     """
@@ -65,11 +63,11 @@ class SettingsControl(object):
             else:
                 opt_value = getattr(local_settings, opt)
 
-            res.append('%s = %s' % (opt, repr(opt_value)))
+            res.append('{} = {}'.format(opt, repr(opt_value)))
 
         # Add new settings
-        for opt, opt_value in iteritems(changes):
-            res.append('%s = %s' % (opt, repr(opt_value)))
+        for opt, opt_value in changes.items():
+            res.append('{} = {}'.format(opt, repr(opt_value)))
 
         return '\n'.join(res)
 
@@ -88,7 +86,7 @@ class SettingsControl(object):
         self._save_file(target, data)
 
         try:
-            reload_module(local_settings)
+            importlib.reload(local_settings)
         except ImportError as e:
             logger.exception(e)
             logger.warn('Restoring %s from backup', target)

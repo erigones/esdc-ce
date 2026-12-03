@@ -3,7 +3,7 @@ from functools import reduce
 
 from django.db.models import Q
 from django.db.transaction import atomic
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import ValidationError
 
 from api.status import HTTP_201_CREATED
@@ -24,7 +24,7 @@ class NetworkIPView(APIView):
     order_by_field_map = {'hostname': 'vm__hostname'}
 
     def __init__(self, request, name, ip, data, dc=None, many=False):
-        super(NetworkIPView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.many = many
         self.dc = dc
@@ -126,7 +126,7 @@ class NetworkIPView(APIView):
 
             msg = LOG_IPS_CREATE
             data = [{'ip': ip, 'usage': usage, 'note': note} for ip in ips]
-            dd['ips'] = '%s-%s' % (ips[0], ips[-1])
+            dd['ips'] = '{}-{}'.format(ips[0], ips[-1])
 
         else:
             msg = LOG_IP_CREATE
@@ -204,7 +204,7 @@ class NetworkIPPlanView(APIView):
     order_by_field_map = {'net': 'subnet__name', 'hostname': 'vm__hostname'}
 
     def __init__(self, request, subnet, data, dc=None):
-        super(NetworkIPPlanView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.dc = dc
         ip_filter = []

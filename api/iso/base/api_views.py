@@ -20,7 +20,7 @@ class IsoView(APIView):
     order_by_field_map = {'created': 'id'}
 
     def __init__(self, request, name, data):
-        super(IsoView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 

@@ -1,14 +1,13 @@
 import re
 
-from django.utils.six import text_type
-from zabbix_api import ZabbixAPIError
+from zabbix_api import ZabbixAPIException as ZabbixAPIError
 
 from api.mon.constants import MON_OBJ_NOTHING, MON_OBJ_CREATED, MON_OBJ_UPDATED, MON_OBJ_DELETED
 from api.mon.backends.zabbix.utils import parse_zabbix_result
 from api.mon.backends.zabbix.exceptions import InternalMonitoringError, RemoteObjectAlreadyExists
 
 
-class ZabbixBaseContainer(object):
+class ZabbixBaseContainer:
     """
     Base class for ZabbixUserContainer etc.
     As ZabbixUserGroupContainer.users contains instances of ZabbixUserContainer instances, making it a set allows us
@@ -35,7 +34,7 @@ class ZabbixBaseContainer(object):
             self.init(zabbix_object, **kwargs)
 
     def __repr__(self):
-        return '{}(name={}) with zabbix_id {}'.format(self.__class__.__name__, self.name, self.zabbix_id)
+        return f'{self.__class__.__name__}(name={self.name}) with zabbix_id {self.zabbix_id}'
 
     def __eq__(self, other):
         if hasattr(other, 'name') and issubclass(self.__class__, other.__class__):
@@ -73,7 +72,7 @@ class ZabbixBaseContainer(object):
             data = exc.error.get('data')
             if data and ('already exists' in data or 'SQL statement execution has failed "INSERT INTO' in data):
                 raise RemoteObjectAlreadyExists(mon_object=mon_object, name=mon_object_name)
-            raise InternalMonitoringError(text_type(exc))
+            raise InternalMonitoringError(str(exc))
 
     def _call_zapi(self, zapi_method, params=None, **kwargs):
         return self.call_zapi(self._zapi, zapi_method, params=params, **kwargs)

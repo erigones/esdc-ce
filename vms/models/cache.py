@@ -1,9 +1,16 @@
 from django.db import models
 from django.core.cache import cache
-from django.utils.functional import curry
 
 
 CACHE_MODEL_TIMEOUT = None  # None means never
+
+
+def _cache_getter(field):
+    """Build a bound-safe replacement for the removed django.utils.functional.curry()."""
+    def getter(self, value, timeout=CACHE_MODEL_TIMEOUT):
+        return self._get_by(field, value, timeout)
+
+    return getter
 
 
 class CacheManager(models.Manager):
@@ -12,9 +19,9 @@ class CacheManager(models.Manager):
     to retrieve the object primary from cache and secondary from DB.
     """
     def __init__(self, cache_fields=()):
-        super(CacheManager, self).__init__()
+        super().__init__()
         for i in cache_fields:
-            setattr(CacheManager, 'get_by_' + i, curry(CacheManager.__get_by, field=i))
+            setattr(CacheManager, 'get_by_' + i, _cache_getter(i))
 
     def __get_by(self, value, field=None, timeout=CACHE_MODEL_TIMEOUT):
         return self._get_by(field, value, timeout)
@@ -55,8 +62,8 @@ class _CacheModel(models.Model):
 
     def save(self, *args, **kwargs):
         self.flush_cache()
-        return super(_CacheModel, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         self.flush_cache()
-        return super(_CacheModel, self).delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)

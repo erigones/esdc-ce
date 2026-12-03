@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.status import HTTP_201_CREATED
 from api.api_views import APIView
@@ -18,7 +18,7 @@ class NetworkView(APIView):
     order_by_fields = ('name', 'created')
 
     def __init__(self, request, name, data):
-        super(NetworkView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 

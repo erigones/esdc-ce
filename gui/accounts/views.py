@@ -3,13 +3,14 @@ from os import path
 from django.conf import settings
 from django.shortcuts import render, redirect
 from django.views.decorators.cache import never_cache
-from django.utils.translation import LANGUAGE_SESSION_KEY, check_for_language, ugettext_lazy as _
-from django.utils.http import is_safe_url, urlsafe_base64_decode
-from django.core.urlresolvers import reverse
+from django.utils.translation import check_for_language, gettext_lazy as _
+from django.contrib.auth import logout as auth_logout
+from django.contrib.auth.views import LoginView, PasswordResetView, PasswordResetConfirmView
+from core.compat import LANGUAGE_SESSION_KEY
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import password_reset, password_reset_confirm, logout_then_login, login as contrib_login
 from logging import getLogger
-from functools import partial
 
 from gui.vm.guacamole import GuacamoleAuth
 from gui.models import User
@@ -26,27 +27,54 @@ logger = getLogger(__name__)
 auth_logger = getLogger('gui.auth')
 
 
+class _RequestLoginForm(LoginForm):
+    """Bind the request that LoginView passes in the form kwargs."""
+    def __init__(self, *args, **kwargs):
+        request = kwargs.pop('request')
+        super().__init__(request, *args, **kwargs)
+
+
+class _RequestForgotForm(ForgotForm):
+    """Bind the request injected by _RequestPasswordResetView."""
+    def __init__(self, *args, **kwargs):
+        request = kwargs.pop('request')
+        super().__init__(request, *args, **kwargs)
+
+
+class _RequestPasswordResetView(PasswordResetView):
+    """PasswordResetView does not pass the request to its form by default."""
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['request'] = self.request
+        return kwargs
+
+
 # noinspection PyShadowingBuiltins
 def setlang(request):
     """
     Sets a user's language preference and redirects to a given URL or, by default, back to the previous page.
     """
-    next = request.GET.get('next', None)
-    if not is_safe_url(url=next, host=request.get_host()):
-        next = request.META.get('HTTP_REFERER')
-        if not is_safe_url(url=next, host=request.get_host()):
-            next = '/'
-    response = redirect(next)
+    next_url = request.GET.get('next', None)
+    allowed_hosts = {request.get_host()}
+    if not url_has_allowed_host_and_scheme(url=next_url, allowed_hosts=allowed_hosts):
+        next_url = request.headers.get('referer')
+        if not url_has_allowed_host_and_scheme(url=next_url, allowed_hosts=allowed_hosts):
+            next_url = '/'
+    response = redirect(next_url)
 
     lang_code = request.GET.get('language', None)
     if lang_code and check_for_language(lang_code):
         if hasattr(request, 'session'):
             request.session[LANGUAGE_SESSION_KEY] = lang_code
-        else:
-            response.set_cookie(settings.LANGUAGE_COOKIE_NAME, lang_code,
-                                max_age=settings.LANGUAGE_COOKIE_AGE,
-                                path=settings.LANGUAGE_COOKIE_PATH,
-                                domain=settings.LANGUAGE_COOKIE_DOMAIN)
+        # Django 5 no longer reads the language from the session; persist it in the cookie
+        # that LocaleMiddleware actually consults.
+        response.set_cookie(settings.LANGUAGE_COOKIE_NAME, lang_code,
+                            max_age=settings.LANGUAGE_COOKIE_AGE,
+                            path=settings.LANGUAGE_COOKIE_PATH,
+                            domain=settings.LANGUAGE_COOKIE_DOMAIN,
+                            secure=getattr(settings, 'LANGUAGE_COOKIE_SECURE', False),
+                            httponly=getattr(settings, 'LANGUAGE_COOKIE_HTTPONLY', False),
+                            samesite=getattr(settings, 'LANGUAGE_COOKIE_SAMESITE', None))
 
     return response
 
@@ -182,19 +210,18 @@ def forgot_passwd(request):
     """
     dc_settings = request.dc.settings
 
-    return password_reset(
-        request,
+    return _RequestPasswordResetView.as_view(
         template_name='gui/accounts/forgot.html',
         email_template_name='gui/accounts/forgot_email.txt',
         subject_template_name='gui/accounts/forgot_subject.txt',
-        password_reset_form=partial(ForgotForm, request),
-        post_reset_redirect=reverse('forgot_done'),
+        form_class=_RequestForgotForm,
+        success_url=reverse('forgot_done'),
         from_email=dc_settings.DEFAULT_FROM_EMAIL,
-        current_app='gui',
         extra_context={
             'e_site_name': dc_settings.SITE_NAME,
             'e_site_link': dc_settings.SITE_LINK,
-        })
+        },
+    )(request)
 
 
 @logout_required
@@ -246,18 +273,14 @@ def forgot_passwd_check(request, uidb64=None, token=None):
                 profile.phone_verified = True
             profile.save()
 
-    return password_reset_confirm(
-        request,
-        uidb64=uidb64,
-        token=token,
+    return PasswordResetConfirmView.as_view(
         template_name='gui/accounts/forgot_check.html',
-        set_password_form=set_password_form,
-        post_reset_redirect=reverse('forgot_check_done'),
-        current_app='gui',
+        form_class=set_password_form,
+        success_url=reverse('forgot_check_done'),
         extra_context={
             'sms_registration': sms_registration,
-        }
-    )
+        },
+    )(request, uidb64=uidb64, token=token)
 
 
 @logout_required
@@ -285,19 +308,29 @@ def login(request):
     """
     Log users in the system and re-direct them to dashboard or show proper error message when failed.
     """
-    response = contrib_login(request, 'gui/accounts/login.html', authentication_form=partial(LoginForm, request))
+    response = LoginView.as_view(
+        template_name='gui/accounts/login.html',
+        authentication_form=_RequestLoginForm,
+    )(request)
 
     # Setup i18n settings into session
     if request.method == 'POST':
         user = request.user
-        if user.is_authenticated():
+        if user.is_authenticated:
             auth_logger.info('User %s successfully logged in from %s (%s)', user, get_client_ip(request),
-                             request.META.get('HTTP_USER_AGENT', ''))
+                             request.headers.get('user-agent', ''))
             user.userprofile.activate_locale(request)
+            response.set_cookie(settings.LANGUAGE_COOKIE_NAME, str(user.userprofile.language),
+                                max_age=settings.LANGUAGE_COOKIE_AGE,
+                                path=settings.LANGUAGE_COOKIE_PATH,
+                                domain=settings.LANGUAGE_COOKIE_DOMAIN,
+                                secure=getattr(settings, 'LANGUAGE_COOKIE_SECURE', False),
+                                httponly=getattr(settings, 'LANGUAGE_COOKIE_HTTPONLY', False),
+                                samesite=getattr(settings, 'LANGUAGE_COOKIE_SAMESITE', None))
             clear_attempts_cache(request, user.username)
         else:
             auth_logger.warning('User %s login failed from %s (%s)', request.POST.get('username', None),
-                                get_client_ip(request), request.META.get('HTTP_USER_AGENT', ''))
+                                get_client_ip(request), request.headers.get('user-agent', ''))
 
     return response
 
@@ -317,14 +350,15 @@ def logout(request):
     # We can then remove the cached configuration
     g.del_auth()
     # Get the response object
-    response = logout_then_login(request)
+    auth_logout(request)
+    response = redirect(settings.LOGIN_URL)
     # Remove the guacamole cookie from response object
     response.delete_cookie(**gcookie['cookie'])
     # Setup i18n settings of the logged in user into session of an anonymous user
     profile.activate_locale(request)
     # Get auth logger and log the logout :)
     auth_logger.info('User %s successfully logged out from %s (%s)',
-                     user, get_client_ip(request), request.META.get('HTTP_USER_AGENT', ''))
+                     user, get_client_ip(request), request.headers.get('user-agent', ''))
 
     # Bye bye
     return response

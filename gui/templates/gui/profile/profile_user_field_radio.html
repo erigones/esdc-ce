@@ -4,8 +4,8 @@
           <div class="input{% if field.errors %} error wobble animated{% endif %}" id="{{ field.name }}">
             {% for radio in field %}
             <div class="span6">
-              <input name="{{ radio.name }}" type="radio" id="id_{{ radio.name }}_{{ radio.index }}" value="{{ radio.choice_value }}" class="{{ radio.attrs.class }}" required="{{ radio.attrs.required }}"{% if radio.is_checked %} checked="checked"{% endif %} />
-              <label for="id_{{ radio.name }}_{{ radio.index }}">{{ radio.choice_label }}</label>
+              {{ radio.tag }}
+              <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
             </div>
             {% endfor %}
             {% for error in field.errors %}

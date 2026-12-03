@@ -1,7 +1,8 @@
-from django.conf.urls import patterns, url
+from core.urlcompat import path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'api.sms.smsapi.views',
 
-    url(r'callback/$', 'callback', name='sms_smsapi_callback'),
+    path('callback/', 'callback', name='sms_smsapi_callback'),
 )

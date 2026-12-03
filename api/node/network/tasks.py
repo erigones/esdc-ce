@@ -47,7 +47,7 @@ def _get_overlay_node_vnics(overlay_rule_name, overlay_nodes):
     for node in overlay_nodes:
         node_overlays = node.overlays
 
-        for node_nic in node.virtual_network_interfaces.values():
+        for node_nic in list(node.virtual_network_interfaces.values()):
             node_nic_over = node_nic.get('Host Interface', '')
 
             if node_nic_over in node_overlays and node_nic_over.rstrip('_0123456789') == overlay_rule_name:
@@ -133,7 +133,7 @@ def node_overlays_sync(sender, node=None, overlay_rules=None, skip_other_nodes=F
     """
     assert node
 
-    node_overlay_rules = {name for name, rule in node.overlay_rules.items() if rule.get('arp_file')}
+    node_overlay_rules = {name for name, rule in list(node.overlay_rules.items()) if rule.get('arp_file')}
 
     if overlay_rules is not None:
         node_overlay_rules = node_overlay_rules.intersection(overlay_rules)
@@ -169,7 +169,7 @@ def vm_node_overlays_sync(sender, vm=None, old_json_active=None, **kwargs):
         vm_nics += vm.get_nics(old_json_active)
 
     # List of VM related overlay rules
-    vm_overlay_rules = filter(None, {_is_vm_nic_over_overlay(vm_nic) for vm_nic in vm_nics})
+    vm_overlay_rules = [_f for _f in {_is_vm_nic_over_overlay(vm_nic) for vm_nic in vm_nics} if _f]
 
     if not vm_overlay_rules:
         logger.debug('Skipping node overlay sync signaled by "%s" because VM %s does not have nics on overlays',

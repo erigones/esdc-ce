@@ -1,10 +1,10 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.serializers import APIValidationError
 from vms.models import NodeStorage, Image
 
 
-class SlaveVmDefine(object):
+class SlaveVmDefine:
     """
     A Slave VM is a copy of a VM used to take up place in DB.
     It is used during migration and as a representation of a real replicated VM.
@@ -136,7 +136,7 @@ class SlaveVmDefine(object):
 
     def validate_storage_resources(self):
         """Validate node storage resources"""
-        for zpool, size in self.vm.get_disks().items():
+        for zpool, size in list(self.vm.get_disks().items()):
             ns = self._nss[zpool]
 
             if not ns.check_free_space(size):
@@ -155,4 +155,4 @@ class SlaveVmDefine(object):
 
     def save(self, **kwargs):
         """Save slave VM and force update of DC resource counters"""
-        self.slave_vm.save(update_node_resources=True, update_storage_resources=self._nss.values(), **kwargs)
+        self.slave_vm.save(update_node_resources=True, update_storage_resources=list(self._nss.values()), **kwargs)

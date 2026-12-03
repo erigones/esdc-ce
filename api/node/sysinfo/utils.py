@@ -1,15 +1,11 @@
 import re
 import json
+from collections import OrderedDict
 
-from django.utils.datastructures import OrderedDict
-from django.utils.six import PY3, iteritems
 from celery.utils.log import get_task_logger
 
 
-if PY3:
-    t_long = int
-else:
-    t_long = long  # noqa: F821
+t_long = int
 
 RE_OVERLAY_PORT = re.compile(r'vxlan/listen_port=([0-9]{1,5})')
 RE_OVERLAY_IP = re.compile(r'vxlan/listen_ip=(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})')
@@ -101,7 +97,7 @@ def _parse_overlay_rule(definition):
 def _parse_overlay_rules(overlay_rules):
     result = {}
 
-    for name, definition in iteritems(overlay_rules):
+    for name, definition in overlay_rules.items():
         result[name] = _parse_overlay_rule(definition)
 
     return result
@@ -137,11 +133,11 @@ def parse_esysinfo(stdout):
                              'size': int(t_long(disk[-3]) / 1048576), 'RMV': disk[-2], 'SSD': disk[-1]}
 
     for i in x[3].strip().splitlines():
-        pool, size = map(str.strip, str(i).split())
+        pool, size = list(map(str.strip, str(i).split()))
         zpools[pool] = {'size': int(t_long(size) / 1048576)}
 
     for i in x[4].strip().splitlines():
-        pool, used, avail = map(str.strip, str(i).split())
+        pool, used, avail = list(map(str.strip, str(i).split()))
         zpools[pool]['size'] = int((t_long(used) + t_long(avail)) / 1048576)
 
     for i in re.split(r'\s*pool: ', x[5].strip()):
@@ -152,7 +148,7 @@ def parse_esysinfo(stdout):
 
     if num_items >= 10:
         for i in x[9].strip().splitlines():
-            name, mac, link, typ = map(lambda c: None if c == '-' else c, map(str.strip, str(i).split('|')))
+            name, mac, link, typ = (None if c == '-' else c for c in list(map(str.strip, str(i).split('|'))))
             nictags.append({'name': name, 'mac': mac, 'link': link, 'type': typ})
 
     if num_items >= 11:

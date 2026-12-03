@@ -15,7 +15,7 @@ class ImageStoreImageView(APIView):
     dc_bound = False
 
     def __init__(self, request, name, uuid, data):
-        super(ImageStoreImageView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
         self.uuid = uuid

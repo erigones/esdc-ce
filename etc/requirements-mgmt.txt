@@ -1,47 +1,41 @@
---find-links https://download.danube.cloud/pypi/
-### project
+### management appliance — Python 3.12 / Django 5.2 LTS
 pip
-setuptools==40.8.0
-Django==1.8.19
-# appconf 1.0.4 dropped py2
-django-appconf==1.0.3
-Sphinx==1.6.5
-Jinja2==2.10
-sphinxcontrib-httpdomain==1.7.0
-Pygments==2.3.1
-docutils==0.14
-django-transaction-hooks==0.2
+setuptools>=70
+Django>=5.2,<5.3
+django-appconf>=1.0.6,<2
+Sphinx>=8,<9
+Jinja2>=3.1,<4
+sphinxcontrib-httpdomain>=1.8,<2
+Pygments>=2.19,<3
+docutils>=0.21,<0.22
 
 ### dns
-dnspython==1.16.0
+dnspython>=2.7,<3
+zabbix-api-erigones>=1.2,<2
 
 ### api, gui
-celery==3.1.25
-kombu==3.0.37
-pytz==2018.9
-ipaddress==1.0.22
-gevent==1.2.2
-gevent-socketio-es==0.3.7
-gevent-websocket==0.10.1
-greenlet==0.4.15
-gunicorn==19.9.0
-Pillow==4.2.0
-xmltodict==0.12.0
-python-dateutil==2.8.0
-django-taggit==0.22.2
-django-celery==3.1.17
-netifaces==0.10.9
-dictdiffer==0.7.1
-zabbix-api-erigones==1.2.4
-psycopg2==2.7.3.2
-psycogreen==1.0.0
-django-redis-cache==1.7.1
-hiredis==0.2.0
-wsgiref==0.1.2
-django-compressor==2.1.1
-phonenumbers==8.10.6
-django-timezone-field==2.0
-blinker==1.4
-lxml==3.6.4
-openpyxl==2.3.5
-Markdown==2.6.11
+celery[redis]>=5.5,<5.6
+kombu>=5.5,<5.6
+pytz>=2024.1
+gevent>=24.11,<25
+greenlet>=3.1,<4
+gunicorn>=23,<24
+python-socketio>=5.13,<6
+Pillow>=11,<12
+xmltodict>=0.14,<0.15
+python-dateutil>=2.9,<3
+django-taggit>=6,<7
+django-celery-beat>=2.7,<3
+netifaces>=0.11,<0.12
+dictdiffer>=0.9,<0.10
+psycopg[binary]>=3.2,<4
+psycogreen>=1.0.2,<2
+django-redis>=5.4,<6
+hiredis>=3,<4
+django-compressor>=4.5,<5
+phonenumbers>=9,<10
+django-timezone-field>=7,<8
+blinker>=1.9,<2
+lxml>=5,<6
+openpyxl>=3.1,<4
+Markdown>=3.7,<4

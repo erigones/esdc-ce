@@ -24,20 +24,19 @@ def redis_set(key, value, timeout=None, nx=False):
     return pipe.execute()[0]
 
 
-class NoLock(object):
+class NoLock:
     """
     Dummy class that silently eats up everything and does nothing.
     """
-    def __nonzero__(self):
+    def __bool__(self):
         return False
-    __bool__ = __nonzero__
 
     # noinspection PyUnusedLocal
     def __getattr__(self, item):
         return lambda *args, **kwargs: None
 
 
-class TaskLock(object):
+class TaskLock:
     """
     Task lock used by execute task and MgmtTask. Use task ID as the lock value.
     """
@@ -62,7 +61,7 @@ class TaskLock(object):
     @staticmethod
     def _get_reverse_key(lock_value):
         """Get reverse relation lock key"""
-        return '%s%s:lock' % (KEY_PREFIX, lock_value)
+        return '{}{}:lock'.format(KEY_PREFIX, lock_value)
 
     @classmethod
     def get_lock_key_from_value(cls, lock_value):

@@ -71,10 +71,14 @@ def dc_vm_backup(request, dc, hostname):
 
 @login_required
 @staff_required
-def dc_dc_settings(request, dc=settings.VMS_DC_MAIN):
+def dc_dc_settings(request, dc=None):
     """
     Switch current datacenter and redirect to dc_settings page.
     """
+    if dc is None:
+        from vms.models import DefaultDc
+        dc = DefaultDc().name
+
     dc_switch(request, dc)
 
     return redirect('dc_settings', query_string=request.GET)

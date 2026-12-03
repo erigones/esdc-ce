@@ -1,13 +1,8 @@
 import os
 import time
 import base64
+import pickle
 import simplejson as json
-
-try:
-    # noinspection PyPep8Naming
-    import cPickle as pickle
-except ImportError:
-    import pickle
 
 from . import ERIGONES_HOME, ESLIB
 from .cmd import CmdError, cmd_output, get_timestamp
@@ -84,8 +79,12 @@ timeout_seconds='60'>
 """
 
     LOCK_DIR = os.path.abspath(os.path.join('/var', 'run'))
-    DEST_VM_LOCK_FILE = lambda self, *args, **kwargs: os.path.join(self.LOCK_DIR, 'esrep-%s.lock' % self.dst_uuid)
-    SRC_VM_LOCK_FILE = lambda self, *args, **kwargs: os.path.join(self.LOCK_DIR, 'esrep-%s.lock' % self.src_uuid)
+
+    def DEST_VM_LOCK_FILE(self, *args, **kwargs):
+        return os.path.join(self.LOCK_DIR, 'esrep-%s.lock' % self.dst_uuid)
+
+    def SRC_VM_LOCK_FILE(self, *args, **kwargs):
+        return os.path.join(self.LOCK_DIR, 'esrep-%s.lock' % self.src_uuid)
     SERVICE_LOCK_FILE = os.path.join(LOCK_DIR, 'esrep.lock')
 
     ERR_VM_DISK_CHECK = 5
@@ -368,7 +367,7 @@ timeout_seconds='60'>
         slave_json = self._vm_get_json(dst_uuid)
 
         if self.pickle:
-            slave_json = base64.encodestring(pickle.dumps(slave_json))
+            slave_json = base64.encodebytes(pickle.dumps(slave_json))
 
         return {
             'master': src_uuid,

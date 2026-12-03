@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.dc.iso.views import dc_iso
 from api.iso.base.views import iso_manage
@@ -18,7 +18,7 @@ class DcIsoForm(SerializerForm):
                              widget=forms.Select(attrs={'class': 'input-select2 disable_created2 narrow'}))
 
     def __init__(self, request, isos, *args, **kwargs):
-        super(DcIsoForm, self).__init__(request, None, *args, **kwargs)
+        super().__init__(request, None, *args, **kwargs)
         self.fields['name'].choices = isos.values_list('name', 'alias')
 
     def _final_data(self, data=None):
@@ -50,7 +50,7 @@ class AdminIsoForm(SerializerForm):
                            widget=forms.TextInput(attrs={'class': 'input-transparent wide', 'required': ''}))
 
     def __init__(self, request, iso, *args, **kwargs):
-        super(AdminIsoForm, self).__init__(request, iso, *args, **kwargs)
+        super().__init__(request, iso, *args, **kwargs)
         self.fields['owner'].choices = get_owners(request).values_list('username', 'username')
 
         if not request.user.is_staff:
@@ -60,7 +60,7 @@ class AdminIsoForm(SerializerForm):
         return obj.web_data
 
     def _final_data(self, data=None):
-        data = super(AdminIsoForm, self)._final_data(data=data)
+        data = super()._final_data(data=data)
 
         if self.action == 'create':  # Add dc parameter when doing POST (required by api.db.utils.get_virt_object)
             data['dc'] = self._request.dc.name

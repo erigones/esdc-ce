@@ -29,11 +29,12 @@ Serializer fields perform validation on incoming data.
 
 They are very similar to Django's form fields.
 """
-from __future__ import unicode_literals
+
 
 import copy
 import datetime
 import inspect
+import io
 import re
 import warnings
 import collections
@@ -46,9 +47,9 @@ from django.conf import settings
 from django.db.models.fields import BLANK_CHOICE_DASH
 from django.http import QueryDict
 from django.forms import widgets
-from django.utils import timezone, six
-from django.utils.encoding import is_protected_type, force_text, force_unicode, smart_text
-from django.utils.translation import ugettext_lazy as _
+from django.utils import timezone
+from django.utils.encoding import is_protected_type, force_str, smart_str
+from django.utils.translation import gettext_lazy as _
 from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from taggit.utils import parse_tags, split_strip
 from frozendict import frozendict
@@ -125,7 +126,7 @@ def is_simple_callable(obj):
     if not (function_ or method):
         return False
 
-    args, _, _, defaults = inspect.getargspec(obj)
+    args, _, _, defaults, _, _, _ = inspect.getfullargspec(obj)
     len_args = len(args) if function_ else len(args) - 1
     len_defaults = len(defaults) if defaults else 0
 
@@ -137,7 +138,7 @@ def get_component(obj, attr_name):
     Given an object, and an attribute name,
     return that attribute on the object.
     """
-    if isinstance(obj, collections.Mapping):
+    if isinstance(obj, collections.abc.Mapping):
         val = obj.get(attr_name)
     else:
         val = getattr(obj, attr_name)
@@ -186,13 +187,13 @@ def humanize_strptime(format_string):
         "%p": "[AM|PM]",
         "%z": "[+HHMM|-HHMM]"
     }
-    for key, val in mapping.items():
+    for key, val in list(mapping.items()):
         format_string = format_string.replace(key, val)
 
     return format_string
 
 
-class Field(object):
+class Field:
     read_only = True
     creation_counter = 0
     empty = ''
@@ -213,12 +214,12 @@ class Field(object):
         if label is None:
             self.label = None
         else:
-            self.label = smart_text(label)
+            self.label = smart_str(label)
 
         if help_text is None:
             self.help_text = None
         else:
-            self.help_text = smart_text(help_text)
+            self.help_text = smart_str(help_text)
 
         self._errors = []
         self._value = None
@@ -281,16 +282,16 @@ class Field(object):
 
         if is_protected_type(value):
             return value
-        elif is_non_str_iterable(value) and not isinstance(value, (dict, six.string_types)):
+        elif is_non_str_iterable(value) and not isinstance(value, (dict, (str,))):
             return [self.to_native(item) for item in value]
         elif isinstance(value, dict):
             # Make sure we preserve field ordering, if it exists
             ret = collections.OrderedDict()
-            for key, val in value.items():
+            for key, val in list(value.items()):
                 ret[key] = self.to_native(val)
             return ret
 
-        return force_text(value)
+        return force_str(value)
 
     def attributes(self):
         """
@@ -311,7 +312,7 @@ class Field(object):
             value = getattr(self, attr, None)
 
             if value is not None and value != '':
-                metadata[attr] = force_text(value, strings_only=True)
+                metadata[attr] = force_str(value, strings_only=True)
 
         return metadata
 
@@ -331,7 +332,7 @@ class WritableField(Field):
     # noinspection PyShadowingNames
     def __init__(self, source=None, label=None, help_text=None, read_only=False, write_only=False, required=None,
                  validators=(), error_messages=None, default=None, allow_empty=None, **kwargs):
-        super(WritableField, self).__init__(source=source, label=label, help_text=help_text)
+        super().__init__(source=source, label=label, help_text=help_text)
 
         self.read_only = read_only
         self.write_only = write_only
@@ -396,7 +397,7 @@ class WritableField(Field):
     def field_to_native(self, obj, field_name):
         if self.write_only:
             return None
-        return super(WritableField, self).field_to_native(obj, field_name)
+        return super().field_to_native(obj, field_name)
 
     def field_from_native(self, data, files, field_name, into):
         """
@@ -460,7 +461,7 @@ class ModelField(WritableField):
         self.max_value = kwargs.pop('max_value',
                                     getattr(self.model_field, 'max_value', None))
 
-        super(ModelField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         if self.min_length is not None:
             self.validators.append(validators.MinLengthValidator(self.min_length))
@@ -508,7 +509,7 @@ class BooleanField(WritableField):
         if isinstance(data, QueryDict) and self.default is None:
             self.default = False
 
-        return super(BooleanField, self).field_from_native(
+        return super().field_from_native(
             data, files, field_name, into
         )
 
@@ -524,24 +525,24 @@ class CharField(WritableField):
     def __init__(self, max_length=None, min_length=None, allow_none=False, *args, **kwargs):
         self.max_length, self.min_length = max_length, min_length
         self.allow_none = allow_none
-        super(CharField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if min_length is not None:
             self.validators.append(validators.MinLengthValidator(min_length))
         if max_length is not None:
             self.validators.append(validators.MaxLengthValidator(max_length))
 
     def from_native(self, value):
-        if isinstance(value, six.string_types):
+        if isinstance(value, str):
             return value
 
         if value is None:
             if self.allow_none:
-                # Return None explicitly because smart_text(None) == 'None'. See #1834 for details
+                # Return None explicitly because smart_str(None) == 'None'. See #1834 for details
                 return None
             else:
                 return ''
 
-        return smart_text(value)
+        return smart_str(value)
 
 
 class URLField(CharField):
@@ -551,7 +552,7 @@ class URLField(CharField):
     def __init__(self, schemes=('http', 'https'), **kwargs):
         if 'validators' not in kwargs:
             kwargs['validators'] = (validators.URLValidator(schemes=schemes),)
-        super(URLField, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
 
 class SlugField(CharField):
@@ -564,7 +565,7 @@ class SlugField(CharField):
     default_validators = (validators.validate_slug,)
 
     def __init__(self, *args, **kwargs):
-        super(SlugField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
 
 class ChoiceField(WritableField):
@@ -578,7 +579,7 @@ class ChoiceField(WritableField):
 
     def __init__(self, choices=(), blank_display_value=None, *args, **kwargs):
         self.empty = kwargs.pop('empty', '')
-        super(ChoiceField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.choices = choices
         if not self.required:
             if blank_display_value is None:
@@ -599,7 +600,7 @@ class ChoiceField(WritableField):
     choices = property(_get_choices, _set_choices)
 
     def metadata(self):
-        data = super(ChoiceField, self).metadata()
+        data = super().metadata()
         data['choices'] = [{'value': v, 'display_name': n} for v, n in self.choices]
         return data
 
@@ -607,7 +608,7 @@ class ChoiceField(WritableField):
         """
         Validates that the input is in self.choices.
         """
-        super(ChoiceField, self).validate(value)
+        super().validate(value)
         if value and not self.valid_value(value):
             raise ValidationError(self.error_messages['invalid_choice'] % {'value': value})
 
@@ -619,15 +620,15 @@ class ChoiceField(WritableField):
             if isinstance(v, (list, tuple)):
                 # This is an optgroup, so look inside the group for options
                 for k2, v2 in v:
-                    if value == smart_text(k2) or value == k2:
+                    if value == smart_str(k2) or value == k2:
                         return True
             else:
-                if value == smart_text(k) or value == k:
+                if value == smart_str(k) or value == k:
                     return True
         return False
 
     def from_native(self, value):
-        value = super(ChoiceField, self).from_native(value)
+        value = super().from_native(value)
         if value == self.empty or value in validators.EMPTY_VALUES:
             return self.empty
         return value
@@ -643,7 +644,7 @@ class EmailField(CharField):
     default_validators = (validators.validate_email,)
 
     def from_native(self, value):
-        ret = super(EmailField, self).from_native(value)
+        ret = super().from_native(value)
         if ret is None:
             return None
         return ret.strip()
@@ -655,14 +656,14 @@ class RegexField(CharField):
     form_field_class = forms.RegexField
 
     def __init__(self, regex, max_length=None, min_length=None, *args, **kwargs):
-        super(RegexField, self).__init__(max_length, min_length, *args, **kwargs)
+        super().__init__(max_length, min_length, *args, **kwargs)
         self.regex = regex
 
     def _get_regex(self):
         return self._regex
 
     def _set_regex(self, regex):
-        if isinstance(regex, six.string_types):
+        if isinstance(regex, str):
             regex = re.compile(regex)
         self._regex = regex
         if hasattr(self, '_regex_validator') and self._regex_validator in self.validators:
@@ -689,7 +690,7 @@ class DateField(WritableField):
     def __init__(self, input_formats=None, format=None, *args, **kwargs):
         self.input_formats = self.input_formats if input_formats is None else input_formats
         self.format = self.format if format is None else format
-        super(DateField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def from_native(self, value):
         if value in validators.EMPTY_VALUES:
@@ -754,7 +755,7 @@ class DateTimeField(WritableField):
     def __init__(self, input_formats=None, format=None, *args, **kwargs):
         self.input_formats = self.input_formats if input_formats is None else input_formats
         self.format = self.format if format is None else format
-        super(DateTimeField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def from_native(self, value):
         if value in validators.EMPTY_VALUES:
@@ -825,7 +826,7 @@ class TimeField(WritableField):
     def __init__(self, input_formats=None, format=None, *args, **kwargs):
         self.input_formats = input_formats if input_formats is not None else self.input_formats
         self.format = format if format is not None else self.format
-        super(TimeField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def from_native(self, value):
         if value in validators.EMPTY_VALUES:
@@ -880,7 +881,7 @@ class IntegerField(WritableField):
 
     def __init__(self, max_value=None, min_value=None, *args, **kwargs):
         self.max_value, self.min_value = max_value, min_value
-        super(IntegerField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         if max_value is not None:
             self.validators.append(validators.MaxValueValidator(max_value))
@@ -935,7 +936,7 @@ class DecimalField(WritableField):
     def __init__(self, max_value=None, min_value=None, max_digits=None, decimal_places=None, *args, **kwargs):
         self.max_value, self.min_value = max_value, min_value
         self.max_digits, self.decimal_places = max_digits, decimal_places
-        super(DecimalField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         if max_value is not None:
             self.validators.append(validators.MaxValueValidator(max_value))
@@ -951,7 +952,7 @@ class DecimalField(WritableField):
         """
         if value in validators.EMPTY_VALUES:
             return None
-        value = smart_text(value).strip()
+        value = smart_str(value).strip()
         try:
             value = Decimal(value)
         except DecimalException:
@@ -959,7 +960,7 @@ class DecimalField(WritableField):
         return value
 
     def validate(self, value):
-        super(DecimalField, self).validate(value)
+        super().validate(value)
         if value in validators.EMPTY_VALUES:
             return
         # Check for NaN, Inf and -Inf values. We can't compare directly for NaN,
@@ -1008,7 +1009,7 @@ class FileField(WritableField):
     def __init__(self, *args, **kwargs):
         self.max_length = kwargs.pop('max_length', None)
         self.allow_empty_file = kwargs.pop('allow_empty_file', False)
-        super(FileField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def from_native(self, data):
         if data in validators.EMPTY_VALUES:
@@ -1050,7 +1051,7 @@ class ImageField(FileField):
         Checks that the file-upload field data contains a valid image (GIF, JPG,
         PNG, possibly others -- whatever the Python Imaging Library supports).
         """
-        f = super(ImageField, self).from_native(data)
+        f = super().from_native(data)
         if f is None:
             return None
 
@@ -1063,9 +1064,9 @@ class ImageField(FileField):
             _file = data.temporary_file_path()
         else:
             if hasattr(data, 'read'):
-                _file = six.BytesIO(data.read())
+                _file = io.BytesIO(data.read())
             else:
-                _file = six.BytesIO(data['content'])
+                _file = io.BytesIO(data['content'])
 
         try:
             # load() could spot a truncated JPEG, but it loads the entire
@@ -1091,7 +1092,7 @@ class SerializerMethodField(Field):
 
     def __init__(self, method_name, *args, **kwargs):
         self.method_name = method_name
-        super(SerializerMethodField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def field_to_native(self, obj, field_name):
         value = getattr(self.parent, self.method_name)(obj)
@@ -1100,14 +1101,14 @@ class SerializerMethodField(Field):
 
 class DisplayChoiceField(ChoiceField):
     def __init__(self, *args, **kwargs):
-        super(DisplayChoiceField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.choices_dict = dict(self.choices)
 
     def to_native(self, value):
-        native_value = super(DisplayChoiceField, self).to_native(value)
+        native_value = super().to_native(value)
 
         try:
-            return force_unicode(self.choices_dict[native_value])
+            return force_str(self.choices_dict[native_value])
         except KeyError:
             return native_value
 
@@ -1131,7 +1132,10 @@ class IntegerChoiceField(ChoiceField):
         except (ValueError, TypeError):
             raise ValidationError(IntegerField.default_error_messages['invalid'])
 
-        return super(IntegerChoiceField, self).from_native(value)
+        return super().from_native(value)
+
+
+IPV4_RE = re.compile(r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$')
 
 
 class IPAddressField(RegexField):
@@ -1144,7 +1148,7 @@ class IPAddressField(RegexField):
         self.strict = kwargs.pop('strict', False)
         if self.strict:
             self.default_validators = (ip_validator,)
-        super(IPAddressField, self).__init__(validators.ipv4_re, *args, **kwargs)
+        super().__init__(IPV4_RE, *args, **kwargs)
 
 
 class MACAddressField(RegexField):
@@ -1157,7 +1161,7 @@ class MACAddressField(RegexField):
         mac_re = re.compile(r'^[0-9A-F][2-9A-F0]:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}$',
                             flags=re.I)
         kwargs['validators'] = (mac_address_validator,)
-        super(MACAddressField, self).__init__(mac_re, *args, **kwargs)
+        super().__init__(mac_re, *args, **kwargs)
 
 
 class TimeStampField(IntegerField):
@@ -1173,7 +1177,7 @@ class TimeStampField(IntegerField):
             kwargs['min_value'] = 1358528540
         if 'max_value' not in kwargs:
             kwargs['max_value'] = 2147483647
-        super(TimeStampField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @staticmethod
     def one_hour_ago():
@@ -1212,7 +1216,7 @@ class TagField(WritableField):
         if isinstance(data, list):
             return self._strict_tags(data)
 
-        if isinstance(data, six.string_types):
+        if isinstance(data, str):
             try:
                 return self._strict_tags(parse_tags(data))
             except ValueError:
@@ -1240,7 +1244,7 @@ class BaseArrayField(CharField):
         self.min_items = kwargs.pop('min_items', None)
         self.exact_items = kwargs.pop('exact_items', None)
         field_validators = kwargs.pop('validators', ())
-        super(BaseArrayField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         # We want to use custom validators on each used field, not on the array itself:
         self._field = self._field_class(validators=field_validators)
 
@@ -1251,7 +1255,7 @@ class BaseArrayField(CharField):
 
             value = []
 
-        if isinstance(value, six.string_types):
+        if isinstance(value, str):
             value = split_strip(value)
 
         if isinstance(value, (list, tuple)):
@@ -1263,7 +1267,7 @@ class BaseArrayField(CharField):
         if not value:
             return []
 
-        if isinstance(value, six.string_types):
+        if isinstance(value, str):
             value = split_strip(value)
 
         if isinstance(value, (list, tuple)):
@@ -1344,7 +1348,7 @@ class CronField(CharField):
     def __init__(self, *args, **kwargs):
         defaults = {'max_length': 100, 'help_text': _('Minute Hour Day Month Weekday.')}
         defaults.update(kwargs)
-        super(CronField, self).__init__(*args, **defaults)
+        super().__init__(*args, **defaults)
 
 
 class CIDRField(CharField):
@@ -1358,7 +1362,7 @@ class CIDRField(CharField):
     def __init__(self, *args, **kwargs):
         defaults = {'max_length': 32}
         defaults.update(kwargs)
-        super(CIDRField, self).__init__(*args, **defaults)
+        super().__init__(*args, **defaults)
 
 
 class IPNICField(CharField):
@@ -1372,7 +1376,7 @@ class IPNICField(CharField):
     def __init__(self, *args, **kwargs):
         defaults = {'max_length': 16}
         defaults.update(kwargs)
-        super(IPNICField, self).__init__(*args, **defaults)
+        super().__init__(*args, **defaults)
 
 
 class BaseDictField(WritableField):
@@ -1388,7 +1392,7 @@ class BaseDictField(WritableField):
     def __init__(self, *args, **kwargs):
         self.max_items = kwargs.pop('max_items', None)
         self.max_size = kwargs.pop('max_size', self._default_max_size)  # bytes
-        super(BaseDictField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._key_field = self._key_field_class(**self._key_field_params)
         self._val_field = self._val_field_class(**self._val_field_params)
 
@@ -1396,7 +1400,7 @@ class BaseDictField(WritableField):
         ret = {}
 
         if value:
-            for key, val in dict(value).items():
+            for key, val in list(dict(value).items()):
                 ret[self._key_field.to_native(key)] = self._val_field.to_native(val)
 
         return ret
@@ -1405,7 +1409,7 @@ class BaseDictField(WritableField):
         if not value:
             return {}
 
-        if isinstance(value, six.string_types):
+        if isinstance(value, str):
             try:
                 value = dict([i.split(':') for i in split_strip(value)])
             except ValueError:
@@ -1414,7 +1418,7 @@ class BaseDictField(WritableField):
         if isinstance(value, dict):
             ret = {}
 
-            for key, val in dict(value).items():
+            for key, val in list(dict(value).items()):
                 ret[self._key_field.from_native(key)] = self._val_field.from_native(val)
 
             return ret
@@ -1422,7 +1426,7 @@ class BaseDictField(WritableField):
         raise ValidationError(self.error_messages['invalid'])
 
     def validate(self, value):
-        items = value.items()
+        items = list(value.items())
 
         if self.max_items:
             count = len(items)
@@ -1441,7 +1445,7 @@ class BaseDictField(WritableField):
             self._val_field.validate(v)
 
     def run_validators(self, value):
-        for k, v in value.items():
+        for k, v in list(value.items()):
             self._key_field.run_validators(k)
             self._val_field.run_validators(v)
 
@@ -1475,4 +1479,4 @@ class SafeCharField(RegexField):
     type_name = 'CharField'
 
     def __init__(self, *args, **kwargs):
-        super(SafeCharField, self).__init__(SAFE_CHARS, *args, **kwargs)
+        super().__init__(SAFE_CHARS, *args, **kwargs)

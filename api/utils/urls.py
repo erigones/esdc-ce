@@ -25,8 +25,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *******************************************************************************
 """
-# noinspection PyUnresolvedReferences
-from django.utils.six.moves.urllib import parse as urlparse
+from urllib import parse as urlparse
 
 
 def replace_query_param(url, key, val):

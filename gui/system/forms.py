@@ -1,6 +1,6 @@
 from django import forms
 from django.utils.safestring import mark_safe
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from gui.forms import SerializerForm
 from gui.fields import ArrayField
@@ -79,10 +79,10 @@ class NodeUpdateForm(UpdateForm):
     def _add_error(self, field_name, error):
         if self._node_hostname:
             if isinstance(error, (list, tuple)):
-                error = ['%s: %s' % (self._node_hostname, err) for err in error]
+                error = ['{}: {}'.format(self._node_hostname, err) for err in error]
             else:
-                error = '%s: %s' % (self._node_hostname, error)
-        return super(NodeUpdateForm, self)._add_error(field_name, error)
+                error = '{}: {}'.format(self._node_hostname, error)
+        return super()._add_error(field_name, error)
 
     def call_system_node_update(self, hostname):
         # Save current node hostname for __add_error()

@@ -3,7 +3,7 @@ from collections import OrderedDict
 
 from django import forms
 from django.conf import settings
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from gui.countries import COUNTRIES
 from gui.models import UserProfile
@@ -47,7 +47,7 @@ class UserForm(SerializerForm):
                              )
 
     def __init__(self, request, user, *args, **kwargs):
-        super(UserForm, self).__init__(request, user, *args, **kwargs)
+        super().__init__(request, user, *args, **kwargs)
 
         # Whether to require email validation. Using global REGISTRATION_ENABLED, because the validation must be
         # performed in each DC (even if the DC has registration disabled).
@@ -62,7 +62,7 @@ class UserForm(SerializerForm):
         return get_user_serializer(request, obj)
 
     def save(self, action=None, args=()):
-        status = super(UserForm, self).save(action, args)
+        status = super().save(action, args)
         if status == 200 and self._obj.email != self.cleaned_data['email']:
             # Email has changed we need to show verify button
             self.fields['email'].help_text = 'notverified'
@@ -265,7 +265,7 @@ class UserProfileForm(SerializerForm):
                                      )
 
     def __init__(self, request, profile, *args, **kwargs):
-        super(UserProfileForm, self).__init__(request, profile, *args, **kwargs)
+        super().__init__(request, profile, *args, **kwargs)
         dc1_settings = DefaultDc().settings
 
         # Do not display the TOS acceptation checkbox if user already accepted the TOS or TOS_LINK is not set or
@@ -317,7 +317,7 @@ class UserProfileForm(SerializerForm):
     def _input_data(self):
         """Overloaded because if user doesnt check different_billing we don't want to send
         address2 data for validation"""
-        data = super(UserProfileForm, self)._input_data()
+        data = super()._input_data()
         if not data['different_billing']:
             for index in ('phone2', 'email2', 'street_2', 'street2_2', 'postcode2', 'city2', 'state2', 'country2'):
                 if index in data:
@@ -344,7 +344,7 @@ class EmailActivationProfileForm(forms.Form):
 
     def __init__(self, token, *args, **kwargs):
         self.token = token
-        super(EmailActivationProfileForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def clean_email_token(self):
         data = self.cleaned_data['email_token']
@@ -370,7 +370,7 @@ class PhoneActivationProfileForm(forms.Form):
 
     def __init__(self, token, *args, **kwargs):
         self.token = token
-        super(PhoneActivationProfileForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def clean_phone_token(self):
         data = self.cleaned_data['phone_token']
@@ -406,10 +406,10 @@ class PasswordForm(forms.Form):
 
     def __init__(self, user, *args, **kwargs):
         self.user = user
-        super(PasswordForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def clean(self):
-        cleaned_data = super(PasswordForm, self).clean()
+        cleaned_data = super().clean()
         password1 = cleaned_data.get('password1')
         password2 = cleaned_data.get('password2')
 

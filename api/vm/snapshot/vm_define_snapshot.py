@@ -103,7 +103,7 @@ class SnapshotDefineView(APIView):
                     res = cls(request, data=data).post(vm, define)
 
                     if res.status_code != scode.HTTP_201_CREATED:
-                        raise APIError('vm_define_snapshot error [%s]: %s' % (res.status_code, res.data))
+                        raise APIError('vm_define_snapshot error [{}]: {}'.format(res.status_code, res.data))
                 except Exception as ex:
                     log.warn('Failed to create snapshot definition [%d] for vm=%s defined by template %s with '
                              'data="%s". Error: %s', i, vm, vm.template, data, ex)

@@ -27,7 +27,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Provides a set of pluggable permission policies.
 """
-from __future__ import unicode_literals
+
 
 import hashlib
 from datetime import datetime
@@ -85,8 +85,8 @@ def generate_security_hash(random_token, private_key):
     Method for security_hash generation
     """
     mh = hashlib.md5()
-    mh.update(random_token)
-    mh.update(private_key)
+    mh.update(random_token.encode('utf-8'))
+    mh.update(private_key.encode('utf-8'))
 
     return mh.hexdigest()
 
@@ -129,7 +129,7 @@ def check_security_data(request, private_key):
 # Classic Django Rest Framework permissions used by @permission_classes().
 ########
 
-class BasePermission(object):
+class BasePermission:
     """
     A base class from which all permission classes should inherit.
     """
@@ -163,7 +163,7 @@ class IsAuthenticated(BasePermission):
     Allows access only to authenticated users.
     """
     def has_permission(self, request, view):
-        return request.user and request.user.is_authenticated()
+        return request.user and request.user.is_authenticated
 
 
 class IsAdminUser(BasePermission):
@@ -180,7 +180,7 @@ class IsAuthenticatedOrReadOnly(BasePermission):
     """
 
     def has_permission(self, request, view):
-        return request.method in SAFE_METHODS or request.user and request.user.is_authenticated()
+        return request.method in SAFE_METHODS or request.user and request.user.is_authenticated
 
 
 class HasAPIAccessPermission(BasePermission):
@@ -202,7 +202,7 @@ class HasAPIAccessPermission(BasePermission):
 # Custom permissions used by @request_data()
 ########
 
-class DcBasePermission(object):
+class DcBasePermission:
     """
     This is our own implementation of a BasePermission.
     It validates when initialized and has a the has_permission() has a slightly different signature.
@@ -355,7 +355,7 @@ class IsAnyDcDnsAdmin(AnyDcPermission):
     def has_permission(self, *args, **kwargs):
         """Allow access to everyone, because DomainOwners don't have to have DC admin permissions.
         More permission checks are performed inside get_domains() and get_domain()."""
-        super(IsAnyDcDnsAdmin, self).has_permission(*args, **kwargs)
+        super().has_permission(*args, **kwargs)
         return True
 
 
@@ -411,4 +411,4 @@ class IsAnyDcUserAdminOrProfileOwner(AnyDcPermission):
         if IsProfileOwner.check(request, args, kwargs):
             return True
         else:
-            return super(IsAnyDcUserAdminOrProfileOwner, self).has_permission(request, view, args, kwargs)
+            return super().has_permission(request, view, args, kwargs)

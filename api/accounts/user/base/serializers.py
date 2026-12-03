@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db.models import Q
 from django.db.transaction import atomic
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.dc.utils import get_dc
@@ -66,7 +66,7 @@ class UserSerializer(ApiKeysSerializer, ConditionalDCBoundSerializer):
     old_roles = ()
 
     def __init__(self, request, user, *args, **kwargs):
-        super(UserSerializer, self).__init__(request, user, *args, **kwargs)
+        super().__init__(request, user, *args, **kwargs)
         if not kwargs.get('many', False):
             self._dc_bound = user.dc_bound
 
@@ -74,7 +74,7 @@ class UserSerializer(ApiKeysSerializer, ConditionalDCBoundSerializer):
         if attr == 'dc_bound':
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(UserSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     @staticmethod
     def send_email_verification(user):
@@ -245,7 +245,7 @@ class UserSerializer(ApiKeysSerializer, ConditionalDCBoundSerializer):
             if Dc.objects.filter(roles__in=groups).exclude(id=dc.id).exists():
                 self._errors['dc_bound'] = s.ErrorList([_("User's group(s) are attached into another datacenter(s).")])
 
-        return super(UserSerializer, self).validate(attrs)
+        return super().validate(attrs)
 
     def _setattr(self, instance, source, value):
         """Update user password if parameter was passed from es"""
@@ -253,10 +253,10 @@ class UserSerializer(ApiKeysSerializer, ConditionalDCBoundSerializer):
             self.object.set_password(value)
         else:
             # noinspection PyProtectedMember
-            super(UserSerializer, self)._setattr(instance, source, value)
+            super()._setattr(instance, source, value)
 
     def detail_dict(self, **kwargs):
-        dd = super(UserSerializer, self).detail_dict(**kwargs)
+        dd = super().detail_dict(**kwargs)
         # Remove sensitive data from detail dict
         if 'password' in dd:
             dd['password'] = '***'
@@ -268,7 +268,7 @@ class UserSerializer(ApiKeysSerializer, ConditionalDCBoundSerializer):
 
     def to_native(self, obj):
         """Updated so we don't display password hash"""
-        ret = super(UserSerializer, self).to_native(obj)
+        ret = super().to_native(obj)
         if 'password' in ret:
             del ret['password']
         if 'api_key' in ret:

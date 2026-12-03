@@ -23,4 +23,4 @@ class MonHistorySerializer(s.Serializer):
             data['since'] = s.TimeStampField.one_hour_ago()
         if 'until' not in data:
             data['until'] = s.TimeStampField.now()
-        super(MonHistorySerializer, self).__init__(instance=instance, data=data, **kwargs)
+        super().__init__(instance=instance, data=data, **kwargs)

@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [erigonos-2026, py3-port]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: esdc
+          POSTGRES_USER: esdc
+          POSTGRES_PASSWORD: esdc
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_SETTINGS_MODULE: core.settings
+      PYTHONPATH: ${{ github.workspace }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            etc/requirements-init.txt
+            etc/requirements-both.txt
+            etc/requirements-mgmt.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r etc/requirements-init.txt -r etc/requirements-both.txt -r etc/requirements-mgmt.txt
+          pip install flake8 radon
+
+      - name: Configure CI database and cache
+        run: |
+          cat > local_settings.py <<'EOF'
+          DATABASES = {
+              'default': {
+                  'ENGINE': 'django.db.backends.postgresql',
+                  'NAME': 'esdc',
+                  'USER': 'esdc',
+                  'PASSWORD': 'esdc',
+                  'HOST': '127.0.0.1',
+                  'PORT': '5432',
+              },
+              'esdc': {
+                  'ENGINE': 'django.db.backends.postgresql',
+                  'NAME': 'esdc',
+                  'USER': 'esdc',
+                  'PASSWORD': 'esdc',
+                  'HOST': '127.0.0.1',
+                  'PORT': '5432',
+              },
+              'pdns': {
+                  'ENGINE': 'django.db.backends.postgresql',
+                  'NAME': 'pdns',
+                  'USER': 'esdc',
+                  'PASSWORD': 'esdc',
+                  'HOST': '127.0.0.1',
+                  'PORT': '5432',
+              },
+          }
+          CACHES = {
+              'default': {
+                  'BACKEND': 'django_redis.cache.RedisCache',
+                  'LOCATION': 'redis://127.0.0.1:6379/0',
+              },
+              'redis': {
+                  'BACKEND': 'django_redis.cache.RedisCache',
+                  'LOCATION': 'redis://127.0.0.1:6379/0',
+              },
+          }
+          EOF
+          PGPASSWORD=esdc psql -h 127.0.0.1 -U esdc -d esdc -c 'CREATE DATABASE pdns'
+
+      - name: Prepare runtime directories
+        run: mkdir -p var/log var/run var/lib
+
+      - name: Django check and migration check
+        run: |
+          python bin/manage.py check
+          python bin/manage.py makemigrations --check --dry-run
+
+      - name: Lint
+        run: bin/check.sh python
+
+      - name: API tests
+        run: |
+          set -euo pipefail
+          python bin/manage.py test api --verbosity 2 --no-color 2>&1 | tee /tmp/api-tests.log
+          if ! grep -qE ' \.\.\. ok$' /tmp/api-tests.log; then
+            echo "Nessun test API eseguito: tutti i test sono stati saltati."
+            exit 1
+          fi
+
+      - name: es smoke test
+        run: python bin/test-es.py

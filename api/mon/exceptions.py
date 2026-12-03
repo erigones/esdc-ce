@@ -1,4 +1,3 @@
-from django.utils.six import text_type
 
 
 __all__ = (
@@ -23,13 +22,13 @@ class MonitoringError(Exception):
         if detail is None:
             self.detail = self.default_detail
         else:
-            self.detail = text_type(detail)
+            self.detail = str(detail)
 
     def __str__(self):
         return self.detail
 
     def __repr__(self):
-        return '{}({})'.format(self.__class__.__name__, self.detail)
+        return f'{self.__class__.__name__}({self.detail})'
 
 
 class InternalMonitoringError(MonitoringError):
@@ -46,7 +45,7 @@ class RemoteObjectError(MonitoringError):
     default_mon_object = 'Monitoring object'
 
     def __init__(self, detail=None, mon_object=None, name=None):
-        super(RemoteObjectError, self).__init__(detail=detail)
+        super().__init__(detail=detail)
 
         if mon_object is None:
             mon_object = self.default_mon_object
@@ -54,7 +53,7 @@ class RemoteObjectError(MonitoringError):
         if name is None:
             mon_object_name = mon_object
         else:
-            mon_object_name = '{} "{}"'.format(mon_object, name)
+            mon_object_name = f'{mon_object} "{name}"'
 
         self.detail = self.detail.format(mon_object=mon_object_name)
         self.mon_object = mon_object

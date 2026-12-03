@@ -1,7 +1,6 @@
 from logging import getLogger
 from re import sub
 
-from django.utils.six import iteritems
 
 from que.tasks import execute
 from vms.models import Image, ImageVm
@@ -32,7 +31,7 @@ class VmManage(APIView):
     order_by_default = order_by_fields = ('hostname',)
 
     def __init__(self, request, hostname_or_uuid, data):
-        super(VmManage, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.data = data
 
@@ -59,12 +58,12 @@ class VmManage(APIView):
             for i, disk in enumerate(vm.json_get_disks()):
                 if 'image_uuid' in disk:
                     if disk['size'] != disk['image_size']:
-                        _resize = '; zfs set volsize=%sM %s/%s-disk%s >&2; e=$((e+=$?))' % (
+                        _resize = '; zfs set volsize={}M {}/{}-disk{} >&2; e=$((e+=$?))'.format(
                             disk['size'], vm.zpool, vm.uuid, i)
                         cmd += _resize
 
                         if 'refreservation' in disk:
-                            _refres = '; zfs set refreservation=%sM %s/%s-disk%s >&2; e=$((e+=$?))' % (
+                            _refres = '; zfs set refreservation={}M {}/{}-disk{} >&2; e=$((e+=$?))'.format(
                                 disk['refreservation'], vm.zpool, vm.uuid, i)
                             cmd += _refres
 
@@ -72,12 +71,12 @@ class VmManage(APIView):
 
         elif vm.is_bhyve():
             quota = vm.calculate_zfs_snapshot_quota()
-            _set_quota = '; zfs set quota=%s %s/%s >&2; e=$((e+=$?))' % (quota, vm.zpool, vm.uuid)
+            _set_quota = '; zfs set quota={} {}/{} >&2; e=$((e+=$?))'.format(quota, vm.zpool, vm.uuid)
             cmd += _set_quota
             for i, disk in enumerate(vm.json_get_disks()):
                 if 'image_uuid' in disk:
                     if disk['size'] != disk['image_size']:
-                        _resize = '; zfs set volsize=%sM %s/%s/disk%s >&2; e=$((e+=$?))' % (
+                        _resize = '; zfs set volsize={}M {}/{}/disk{} >&2; e=$((e+=$?))'.format(
                             disk['size'], vm.zpool, vm.uuid, i)
                         cmd += _resize
 
@@ -86,10 +85,27 @@ class VmManage(APIView):
         return cmd, check_cmd
 
     @staticmethod
+    def create_cmd(vm, recreate=False):
+        """Build the complete vmadm create/start command, including optional rshyve setup."""
+        disk_cmd, disk_check_cmd = VmManage.fix_create(vm)
+        rshyve_cmd = vm.rshyve_cmd()
+
+        if rshyve_cmd:
+            # Install (or clean up) the experimental rshyve override inside the zone
+            disk_cmd += '; ' + rshyve_cmd
+
+        cmd = '{} vmadm create >&2; e=$? {}; vmadm get {} 2>/dev/null; vmadm start {} >&2; exit $e'.format(
+            disk_check_cmd, disk_cmd, vm.uuid, vm.uuid)
+
+        if recreate:
+            cmd = 'vmadm delete {} >&2 && sleep 1; {}'.format(vm.uuid, cmd)
+
+        return cmd
+
+    @staticmethod
     def fix_update(json_update, vm):
         """SmartOS issue. Modifying json... Creating manual zfs commands if disk.*.size is being changed."""
         cmd = ''
-        new_disks_size = 0
         disks = json_update.get('update_disks', [])
 
         for i, disk in enumerate(disks):
@@ -97,21 +113,21 @@ class VmManage(APIView):
 
             if 'size' in disk:
                 size = disk.pop('size')
-                cmd += '; zfs set volsize=%sM %s >&2; e=$((e+=$?)); ' % (size, zfs_filesystem)
+                cmd += '; zfs set volsize={}M {} >&2; e=$((e+=$?)); '.format(size, zfs_filesystem)
 
             if 'refreservation' in disk:
                 if vm.is_bhyve():
                     del json_update['update_disks'][i]['refreservation']
                 else:
                     refr = disk.pop('refreservation')
-                    cmd += '; zfs set refreservation=%sM %s >&2; e=$((e+=$?)); ' % (refr, zfs_filesystem)
+                    cmd += '; zfs set refreservation={}M {} >&2; e=$((e+=$?)); '.format(refr, zfs_filesystem)
 
         # if there are any disk or quota manipulations, update disk quota
         if vm.is_bhyve() and (disks or vm.snapshot_quota_update_pending):
             quota = vm.calculate_zfs_snapshot_quota()
             logger.debug('ZFS quota value for bhyve VM "%s" computed to "%s" (from disks size "%d" MB)', vm.name, quota,
                          vm.disk)
-            _set_quota = '; zfs set quota=%s %s/%s >&2; e=$((e+=$?)); ' % (quota, vm.zpool, vm.uuid)
+            _set_quota = '; zfs set quota={} {}/{} >&2; e=$((e+=$?)); '.format(quota, vm.zpool, vm.uuid)
 
             # if the sum of all disk sizes is growing, we need to update quota first;
             # if we are shrinking, the quota needs to be updated last
@@ -153,7 +169,7 @@ class VmManage(APIView):
         vm = self.vm
         must_be_stopped = False
 
-        for key, val in iteritems(json_update):
+        for key, val in json_update.items():
             if key in ('add_nics', 'remove_nics', 'add_disks', 'remove_disks'):
                 must_be_stopped = True
                 break
@@ -249,18 +265,13 @@ class VmManage(APIView):
                 raise PreconditionRequired('VM owner has no SSH keys available')
 
         apiview = self.apiview
-
-        disk_cmd, disk_check_cmd = self.fix_create(vm)
-
-        # noinspection PyTypeChecker
-        cmd = '%s vmadm create >&2; e=$? %s; vmadm get %s 2>/dev/null; vmadm start %s >&2; exit $e' % (
-            disk_check_cmd, disk_cmd, vm.uuid, vm.uuid)
-
         recreate = apiview['recreate'] = ser.data['recreate']
+        cmd = self.create_cmd(vm, recreate=recreate)
+
         # noinspection PyAugmentAssignment
         if recreate:
             # recreate should be available to every vm owner
-            if not (request.user and request.user.is_authenticated()):
+            if not (request.user and request.user.is_authenticated):
                 raise PermissionDenied
 
             if vm.locked:
@@ -273,8 +284,6 @@ class VmManage(APIView):
                 raise ExpectationFailed('Are you sure?')
 
             msg = LOG_VM_RECREATE
-            # noinspection PyAugmentAssignment
-            cmd = 'vmadm delete ' + vm.uuid + ' >&2 && sleep 1; ' + cmd
 
         elif vm.status == vm.NOTCREATED:
             # only admin
@@ -402,7 +411,7 @@ class VmManage(APIView):
             stdin = stdin.dump()
 
             # final cmd
-            cmd = cmd1 + 'vmadm update %s >&2; e=$((e+=$?)); vmadm get %s 2>/dev/null; exit $e' % (vm.uuid, vm.uuid)
+            cmd = cmd1 + 'vmadm update {} >&2; e=$((e+=$?)); vmadm get {} 2>/dev/null; exit $e'.format(vm.uuid, vm.uuid)
 
             # Possible node_image import task which will block this task on node worker
             block_key = self.node_image_import(vm.node, json_update.get('add_disks', []))

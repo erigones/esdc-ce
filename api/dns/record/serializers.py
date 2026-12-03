@@ -46,7 +46,7 @@ class RecordSerializer(s.InstanceSerializer):
 
     def detail_dict(self, **kwargs):
         """Always include id and name"""
-        dd = super(RecordSerializer, self).detail_dict(**kwargs)
+        dd = super().detail_dict(**kwargs)
         dd['id'] = self.object.id
         dd['name'] = self.object.name
 

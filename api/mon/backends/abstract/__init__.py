@@ -18,7 +18,7 @@ NODE_KWARGS = frozendict()
 NODE_KWARGS_KEYS = tuple(NODE_KWARGS.keys())
 
 
-class FakeDetailLog(object):
+class FakeDetailLog:
     """
     Dummy list-like object used for collecting log lines.
     """
@@ -36,7 +36,7 @@ class MonitoringError(Exception):
     pass
 
 
-class AbstractMonitoringBackend(object):
+class AbstractMonitoringBackend:
     """
     Base Monitoring class. Other monitoring backends must inherit from this class.
     """

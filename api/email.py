@@ -26,7 +26,7 @@ class SMTPEmailBackend(EmailBackend):
             'use_tls': dc1_settings.EMAIL_USE_TLS,
             'use_ssl': dc1_settings.EMAIL_USE_SSL,
         })
-        super(SMTPEmailBackend, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
 
 def send_mail(subject, body, recipient_list, bcc_list=None, from_email=None, connection=None, attachments=None,

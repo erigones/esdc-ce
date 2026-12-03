@@ -24,7 +24,7 @@ def dc_storage_list(request):
     context['all'] = _all = can_edit and request.GET.get('all', False)
     context['qs'] = get_query_string(request, all=_all).urlencode()
     nss = NodeStorage.objects.select_related(*SR).order_by(*OB)
-    dc_nodes = dict([(dn.node.hostname, dn) for dn in DcNode.objects.select_related('node').filter(dc=request.dc)])
+    dc_nodes = {dn.node.hostname: dn for dn in DcNode.objects.select_related('node').filter(dc=request.dc)}
 
     if _all:
         context['storages'] = storages = nss.prefetch_related('dc')

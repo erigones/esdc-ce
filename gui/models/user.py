@@ -3,10 +3,10 @@ from django.db import models
 from django.db.models import Q
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, UserManager
 from django.contrib.contenttypes.models import ContentType
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from django.utils import timezone
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousOperation
 
@@ -60,10 +60,11 @@ class User(AbstractBaseUser, PermissionsMixin, _AclMixin, _DcBoundMixin):
         swappable = 'AUTH_USER_MODEL'
 
     def __init__(self, *args, **kwargs):
-        super(User, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.pk:
             self.new = True
 
+    @property
     def is_authenticated(self):
         return self.is_active
 
@@ -71,7 +72,7 @@ class User(AbstractBaseUser, PermissionsMixin, _AclMixin, _DcBoundMixin):
         """
         Returns the first_name plus the last_name, with a space in between.
         """
-        full_name = '%s %s' % (self.first_name, self.last_name)
+        full_name = '{} {}'.format(self.first_name, self.last_name)
         return full_name.strip()
 
     def get_short_name(self):
@@ -152,7 +153,7 @@ class User(AbstractBaseUser, PermissionsMixin, _AclMixin, _DcBoundMixin):
 
     def dcs(self):
         # Use with prefetch_related('roles__dc_set') on user querysets!
-        return sorted(set(dc.name for group in self.roles.all() for dc in group.dc_set.all()))
+        return sorted({dc.name for group in self.roles.all() for dc in group.dc_set.all()})
 
     @staticmethod
     def has_permission(request, permission_name):
@@ -365,7 +366,7 @@ class User(AbstractBaseUser, PermissionsMixin, _AclMixin, _DcBoundMixin):
         for i in related_sets:
             for obj in getattr(self, i + '_set').all():
                 # noinspection PyProtectedMember
-                obj_model_name = force_text(obj._meta.verbose_name)
+                obj_model_name = force_str(obj._meta.verbose_name)
                 rels.setdefault(obj_model_name, []).append(str(obj))
 
         return rels

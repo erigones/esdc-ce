@@ -2,6 +2,7 @@ from logging import getLogger
 
 from django.conf import settings
 from django.http.response import StreamingHttpResponse
+from django.utils.deprecation import MiddlewareMixin
 from gevent import sleep
 
 from api.status import HTTP_201_CREATED
@@ -63,7 +64,7 @@ def task_status_loop(request, response, task_id, stream=None):
         yield response  # is already rendered
 
 
-class APISyncMiddleware(object):
+class APISyncMiddleware(MiddlewareMixin):
     """
     Provide synchronous API. Convert asynchronous responses to synchronous by
     periodically checking task results. Only for HTTP requests to /api/...
@@ -104,7 +105,7 @@ class APISyncMiddleware(object):
             return response
 
         # Use streaming only if client is es or es compatible
-        stream = request.META.get('HTTP_ES_STREAM', None)
+        stream = request.headers.get('es-stream', None)
 
         if stream:
             # Let's render the pending response as it sets some headers (Content-type)
@@ -113,8 +114,8 @@ class APISyncMiddleware(object):
             stream_res = StreamingHttpResponse(task_status_loop(request, pending_response, task_id, stream=stream),
                                                status=HTTP_201_CREATED)
             # Copy headers
-            # noinspection PyProtectedMember
-            stream_res._headers = response._headers
+            for key, value in response.items():
+                stream_res[key] = value
             # Set custom es_stream header => es will process the stream correctly
             stream_res['es_stream'] = bool(stream)
             stream_res['es_task_id'] = task_id

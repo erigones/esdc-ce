@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core.validators import RegexValidator
 from django.conf import settings
 from frozendict import frozendict
@@ -60,7 +60,7 @@ class DcSerializer(s.InstanceSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, instance, *args, **kwargs):
-        super(DcSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
         if not kwargs.get('many', False):
             self.fields['owner'].default = request.user.username  # Does not work
             self.fields['owner'].queryset = get_owners(request, all=True)
@@ -283,17 +283,18 @@ class DcSettingsSerializer(s.InstanceSerializer):
                                          help_text=_('Maximum number of virtual servers that can be defined in '
                                                      'this virtual datacenter.'))
     VMS_VM_CPU_CAP_REQUIRED = s.BooleanField(label='VMS_VM_CPU_CAP_REQUIRED',
-                                             help_text='When disabled, the vCPUs server parameter on SunOS and Linux '
-                                                       'Zones can be set to 0, which removes the compute node CPU '
-                                                       'limit (cpu_cap) for the virtual server.')
+                                             help_text=_('When disabled, the vCPUs server parameter on SunOS and Linux '
+                                                         'Zones can be set to 0, which removes the compute node CPU '
+                                                         'limit (cpu_cap) for the virtual server.'))
     VMS_VM_STOP_TIMEOUT_DEFAULT = s.IntegerField(label='VMS_VM_STOP_TIMEOUT_DEFAULT',
-                                                 help_text='Default time period (in seconds) for a graceful VM stop or '
-                                                           'reboot, after which a force stop/reboot is send to the VM '
-                                                           '(KVM only).')
+                                                 help_text=_('Default time period (in seconds) for a graceful VM '
+                                                             'stop or reboot, after which a force stop/reboot is '
+                                                             'send to the VM (KVM only).'))
     VMS_VM_STOP_WIN_TIMEOUT_DEFAULT = s.IntegerField(label='VMS_VM_STOP_WIN_TIMEOUT_DEFAULT',
-                                                     help_text='This is the same setting as VMS_VM_STOP_TIMEOUT_DEFAULT'
-                                                               ' but for a VM with Windows OS type, which usually takes'
-                                                               ' longer to shutdown.')
+                                                     help_text=_('This is the same setting as '
+                                                                 'VMS_VM_STOP_TIMEOUT_DEFAULT but for a VM with '
+                                                                 'Windows OS type, which usually takes longer to '
+                                                                 'shutdown.'))
     VMS_VM_OSTYPE_DEFAULT = s.IntegerChoiceField(label='VMS_VM_OSTYPE_DEFAULT', choices=Vm.OSTYPE,
                                                  help_text=_('Default operating system type. One of: 1 - Linux VM, '
                                                              '2 - SunOS VM, 3 - BSD VM, 4 - Windows VM, '
@@ -374,8 +375,8 @@ class DcSettingsSerializer(s.InstanceSerializer):
                                           help_text=_('Default VGA emulation driver of newly created servers. '
                                                       'One of: std, cirrus, vmware.'))
     VMS_BHYVE_BOOTROM_DEFAULT = s.ChoiceField(label='VMS_BHYVE_BOOTROM_DEFAULT', choices=Vm.BHYVE_BOOTROM,
-                                          help_text=_('Default VM boot firmware emulation. Options are "bios" or '
-                                                      '"uefi". Note that only "uefi" bootrom supports VNC.'))
+                                              help_text=_('Default VM boot firmware emulation. Options are "bios" or '
+                                                          '"uefi". Note that only "uefi" bootrom supports VNC.'))
 
     VMS_VM_SNAPSHOT_DEFINE_LIMIT = s.IntegerField(label='VMS_VM_SNAPSHOT_DEFINE_LIMIT', required=False,
                                                   help_text=_('Maximum number of snapshot definitions per server.'))
@@ -518,8 +519,8 @@ class DcSettingsSerializer(s.InstanceSerializer):
 
         self.dc_settings = dc_settings
         dc_settings['dc'] = dc.name
-        super(DcSettingsSerializer, self).__init__(request, dc_settings, *args, **kwargs)
-        self._update_fields_ = self.fields.keys()
+        super().__init__(request, dc_settings, *args, **kwargs)
+        self._update_fields_ = list(self.fields.keys())
         self._update_fields_.remove('dc')
         self.settings = {}
         self.dc = dc
@@ -538,25 +539,25 @@ class DcSettingsSerializer(s.InstanceSerializer):
     @staticmethod
     def _filter_sensitive_data(dictionary):
         """Replace sensitive data in input dict with ***"""
-        for key in dictionary.keys():
+        for key in list(dictionary.keys()):
             if any([i in key for i in SENSITIVE_FIELD_NAMES]):
                 dictionary[key] = SENSITIVE_FIELD_VALUE
         return dictionary
 
     def _setattr(self, instance, source, value):
         # noinspection PyProtectedMember
-        super(DcSettingsSerializer, self)._setattr(instance, source, value)
+        super()._setattr(instance, source, value)
         self.settings[source] = value
 
     def detail_dict(self, **kwargs):
         # Remove sensitive data from detail dict
-        return self._filter_sensitive_data(super(DcSettingsSerializer, self).detail_dict(**kwargs))
+        return self._filter_sensitive_data(super().detail_dict(**kwargs))
 
     @property
     def data(self):
         if self._data is None:
             # Remove sensitive data from output
-            self._data = self._filter_sensitive_data(super(DcSettingsSerializer, self).data)
+            self._data = self._filter_sensitive_data(super().data)
         return self._data
 
     # noinspection PyPep8Naming
@@ -627,7 +628,7 @@ class DcSettingsSerializer(s.InstanceSerializer):
 
     def validate(self, attrs):
         # Check if it is possible to override a boolean setting
-        for source, value in attrs.items():
+        for source, value in list(attrs.items()):
             if source in self._override_disabled_ and not getattr(settings, source, False) and value:
                 self._errors[source] = s.ErrorList([_('Cannot override global setting.')])
                 del attrs[source]
@@ -671,7 +672,7 @@ class DefaultDcSettingsSerializer(DcSettingsSerializer):
                                                         'repositories available in every virtual datacenter.'))
 
     DNS_DOMAIN_TYPE_DEFAULT = s.ChoiceField(label='DNS_DOMAIN_TYPE_DEFAULT', choices=Domain.TYPE_MASTER,
-                                            help_text='Default PowerDNS replication type of newly created domain.')
+                                            help_text=_('Default PowerDNS replication type of newly created domain.'))
     DNS_HOSTMASTER = s.EmailField(label='DNS_HOSTMASTER', max_length=255,
                                   help_text=_('Default hostmaster email address used for SOA records '
                                               'of newly created domains.'))
@@ -801,4 +802,4 @@ class DefaultDcSettingsSerializer(DcSettingsSerializer):
                 not attrs.get('SMS_ENABLED', self.request.dc.settings.SMS_ENABLED)):
             self._errors['SMS_REGISTRATION_ENABLED'] = s.ErrorList([_('SMS support must be enabled first.')])
 
-        return super(DefaultDcSettingsSerializer, self).validate(attrs)
+        return super().validate(attrs)

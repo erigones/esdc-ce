@@ -66,7 +66,7 @@ def get_domain(request, name, attrs=None, fetch_dc=False, data=None, count_recor
 
 def prefetch_domain_owner(domain_qs):
     """Prefetch owner (from domain.user field) for a Domain queryset"""
-    user_ids = set([domain.user for domain in domain_qs if domain.user])
+    user_ids = {domain.user for domain in domain_qs if domain.user}
     users = {user.id: user for user in Domain.get_user_model().objects.filter(id__in=user_ids)}
 
     for domain in domain_qs:

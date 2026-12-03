@@ -4,11 +4,11 @@ def _color(code):
         c = code
         if bold:
             c = '1;%s' % c
-        return '\033[%sm%s\033[0m' % (c, text)
+        return '\033[{}m{}\033[0m'.format(c, text)
     return inner
 
 
-class NoColor(object):
+class NoColor:
     """
     Dummy color function.
     """
@@ -17,7 +17,7 @@ class NoColor(object):
         return lambda text: text
 
 
-class ShellColor(object):
+class ShellColor:
     """
     Bash colors.
     """

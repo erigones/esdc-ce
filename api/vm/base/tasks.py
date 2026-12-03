@@ -149,7 +149,7 @@ def vm_create_cb(result, task_id, vm_uuid=None):
             _vm_error(task_id, vm)  # Something went terribly wrong
 
         # and FAIL this task
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
     # So far so good. Now wait for deploy_over in vm_status_event_cb
     logger.info('VM %s is waiting for deploy_over...', vm_uuid)
@@ -247,7 +247,7 @@ def vm_update_cb(result, task_id, vm_uuid=None, new_node_uuid=None):
 
             if update_dict:
                 raise TaskException(result, 'VM definition on compute node differs from definition in DB in '
-                                    'following attributes: %s' % ','.join(update_dict.keys()))
+                                    'following attributes: %s' % ','.join(list(update_dict.keys())))
             update_fields.append('node_id')
 
         old_json_active = vm.json_active
@@ -270,7 +270,7 @@ def vm_update_cb(result, task_id, vm_uuid=None, new_node_uuid=None):
 
     else:
         logger.error('Found nonzero returncode in result from PUT vm_manage(%s). Error: %s', vm_uuid, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
     task_log_cb_success(result, task_id, vm=vm, **result['meta'])
     return result
@@ -296,7 +296,7 @@ def vm_delete_cb(result, task_id, vm_uuid=None):
         else:
             _vm_delete_cb_failed(result, task_id, vm)
 
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
     task_log_cb_success(result, task_id, vm=vm, **result['meta'])
     return result

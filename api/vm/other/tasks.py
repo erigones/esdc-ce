@@ -3,7 +3,7 @@ import zlib
 
 try:
     # noinspection PyCompatibility
-    from StringIO import StringIO
+    from io import StringIO
 except ImportError:
     from io import StringIO
 

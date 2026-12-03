@@ -109,7 +109,7 @@ def vm_update_ipaddress_usage(vm):
                     raise ValueError('VM %s NIC ID %s allowed IP address %s is not properly associated with VM!' %
                                      (vm, nic_id, ip))
         else:
-            raise ValueError('VM %s NIC ID %s does not have a network uuid!' % (vm, nic_id))
+            raise ValueError('VM {} NIC ID {} does not have a network uuid!'.format(vm, nic_id))
 
 
 def vm_deploy(vm, force_stop=False):
@@ -118,9 +118,9 @@ def vm_deploy(vm, force_stop=False):
     Actually cleaning the json and starting the VM.
     """
     if force_stop:  # VM is running without OS -> stop
-        cmd = 'vmadm stop %s -F >/dev/null 2>/dev/null; vmadm get %s 2>/dev/null' % (vm.uuid, vm.uuid)
+        cmd = 'vmadm stop {} -F >/dev/null 2>/dev/null; vmadm get {} 2>/dev/null'.format(vm.uuid, vm.uuid)
     else:  # VM is stopped and deployed -> start
-        cmd = 'vmadm start %s >/dev/null 2>/dev/null; vmadm get %s 2>/dev/null' % (vm.uuid, vm.uuid)
+        cmd = 'vmadm start {} >/dev/null 2>/dev/null; vmadm get {} 2>/dev/null'.format(vm.uuid, vm.uuid)
 
     msg = 'Deploy server'
     lock = 'vmadm deploy ' + vm.uuid
@@ -143,7 +143,7 @@ def vm_reset(vm):
     """
     Internal API call used for VM reboots in emergency situations.
     """
-    cmd = 'vmadm stop %s -F; vmadm start %s' % (vm.uuid, vm.uuid)
+    cmd = 'vmadm stop {} -F; vmadm start {}'.format(vm.uuid, vm.uuid)
     return execute(ERIGONES_TASK_USER, None, cmd, callback=False, queue=vm.node.fast_queue, nolog=True,
                    check_user_tasks=False)
 

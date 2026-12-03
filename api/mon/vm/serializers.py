@@ -1,11 +1,11 @@
 from django.core.validators import RegexValidator
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.mon import MonitoringBackend
 from api.mon.serializers import MonHistorySerializer
 from api.vm.define.serializers import VmDefineSerializer
-from api.vm.define.vm_define_disk import DISK_ID_MIN, DISK_ID_MAX, DISK_ID_MAX_BHYVE
+from api.vm.define.vm_define_disk import DISK_ID_MIN, DISK_ID_MAX_BHYVE
 from api.vm.define.vm_define_nic import NIC_ID_MIN, NIC_ID_MAX
 from vms.models import Vm
 
@@ -31,7 +31,7 @@ class VmMonitoringSerializer(s.InstanceSerializer):
                               validators=(RegexValidator(regex=MonitoringBackend.RE_MONITORING_HOSTGROUPS),))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(VmMonitoringSerializer, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         self.dc_settings = dc_settings = request.dc.settings
         self.fields['dns'].default = vm.hostname
         self.fields['port'].default = dc_settings.MON_ZABBIX_HOST_VM_PORT
@@ -46,10 +46,10 @@ class VmMonitoringSerializer(s.InstanceSerializer):
         return attrs
 
     # Allow to use only available templates
-    validate_templates = VmDefineSerializer.validate_monitoring_templates.im_func
+    validate_templates = VmDefineSerializer.validate_monitoring_templates
 
     # Allow to use only available hostgroups
-    validate_hostgroups = VmDefineSerializer.validate_monitoring_hostgroups.im_func
+    validate_hostgroups = VmDefineSerializer.validate_monitoring_hostgroups
 
 
 class NetworkVmMonHistorySerializer(MonHistorySerializer):

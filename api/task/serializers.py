@@ -3,7 +3,7 @@ from datetime import datetime
 from operator import and_
 
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
 from celery import states
@@ -78,7 +78,7 @@ class TaskLogFilterSerializer(s.Serializer):
             self._content_type = content_type = ContentType.objects.get(model=object_type)
             model_class = content_type.model_class()
             lookup_kwargs = model_class.get_log_name_lookup_kwargs(object_name)
-            filter_kwargs = {key + '__icontains': val for key, val in lookup_kwargs.items()}
+            filter_kwargs = {key + '__icontains': val for key, val in list(lookup_kwargs.items())}
             self._object_pks = list(model_class.objects.filter(**filter_kwargs).values_list('pk', flat=True))
 
         return attrs

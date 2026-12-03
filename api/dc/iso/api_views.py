@@ -15,7 +15,7 @@ class DcIsoView(APIView):
     order_by_default = order_by_fields = ('name',)
 
     def __init__(self, request, name, data):
-        super(DcIsoView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 

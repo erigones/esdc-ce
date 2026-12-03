@@ -3,7 +3,7 @@ from logging import getLogger
 from django.db import IntegrityError, transaction
 from django.core.validators import RegexValidator
 from django.core.exceptions import ObjectDoesNotExist
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 
 from api import serializers as s
@@ -52,7 +52,7 @@ class NodeDefineSerializer(s.InstanceSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, instance, *args, **kwargs):
-        super(NodeDefineSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
         self.clear_cache = False
         self.status_changed = False
         self.address_changed = False
@@ -154,7 +154,7 @@ class NodeDefineSerializer(s.InstanceSerializer):
     @property
     def update_node_resources(self):
         """True if cpu_coef or ram_coef changed"""
-        return not(self.object.cpu_coef == self._cpu_coef and self.object.ram_coef == self._ram_coef)
+        return not (self.object.cpu_coef == self._cpu_coef and self.object.ram_coef == self._ram_coef)
 
     def save(self):
         """Update compute node attributes in database"""

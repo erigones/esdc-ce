@@ -35,7 +35,7 @@ def login_data(username, password):
     Login credentials in SMSAPI (former HQSMS) service
     """
     mh = hashlib.md5()
-    mh.update(password)
+    mh.update(password.encode('utf-8'))
 
     return {
         'username': username,

@@ -1,5 +1,5 @@
 # noinspection PyMethodMayBeStatic,PyProtectedMember,PyUnusedLocal
-class AppRouter(object):
+class AppRouter:
     """
     https://docs.djangoproject.com/en/dev/topics/db/multi-db/#database-routers
     """

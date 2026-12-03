@@ -30,24 +30,23 @@ Parsers are used to parse the content of incoming HTTP requests.
 They give us a generic way of being able to handle various media types
 on the request, such as form content or json encoded data.
 """
-from __future__ import unicode_literals
+
 
 import json
 
 from django.conf import settings
-from django.utils import six
 
 from api.renderers import JSONRenderer
 from api.exceptions import ParseError
 
 
-class DataAndFiles(object):
+class DataAndFiles:
     def __init__(self, data, files):
         self.data = data
         self.files = files
 
 
-class BaseParser(object):
+class BaseParser:
     """
     All parsers should extend `BaseParser`, specifying a `media_type`
     attribute, and overriding the `.parse()` method.
@@ -83,4 +82,4 @@ class JSONParser(BaseParser):
             data = stream.read().decode(encoding)
             return json.loads(data)
         except ValueError as exc:
-            raise ParseError('JSON parse error - %s' % six.text_type(exc))
+            raise ParseError('JSON parse error - %s' % str(exc))

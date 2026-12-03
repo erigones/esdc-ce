@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from frozendict import frozendict
 
@@ -44,7 +44,7 @@ class NetworkSerializer(s.ConditionalDCBoundSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, net, *args, **kwargs):
-        super(NetworkSerializer, self).__init__(request, net, *args, **kwargs)
+        super().__init__(request, net, *args, **kwargs)
         if not kwargs.get('many', False):
             self._dc_bound = net.dc_bound
             self.fields['owner'].queryset = get_owners(request, all=True)
@@ -54,7 +54,7 @@ class NetworkSerializer(s.ConditionalDCBoundSerializer):
         if attr == 'dc_bound':
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(NetworkSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     def validate_alias(self, attrs, source):
         try:
@@ -180,7 +180,7 @@ class NetworkSerializer(s.ConditionalDCBoundSerializer):
             if dc_settings.VMS_NET_VXLAN_RESTRICT and vxlan_id not in dc_settings.VMS_NET_VXLAN_ALLOWED:
                 self._errors['vxlan_id'] = s.ErrorList([_('VXLAN ID is not available in datacenter.')])
 
-        return super(NetworkSerializer, self).validate(attrs)
+        return super().validate(attrs)
 
     # noinspection PyMethodMayBeStatic
     def update_errors(self, fields, err_msg):

@@ -1,5 +1,4 @@
 #!/usr/bin/python
-# -*- coding: utf-8 -*-
 #
 # (c) 2012-2017, Erigones, s. r. o
 # noinspection PyPep8Naming
@@ -122,7 +121,7 @@ def indent(elem, level=0):
 # noinspection PyShadowingBuiltins
 def get_template_name(module, filename):
     try:
-        with open(filename, 'r') as f:
+        with open(filename) as f:
             data = f.read()
 
         data = json.loads(data)
@@ -247,7 +246,7 @@ def export_template(module, zbx, template_id, target, fmt):
         with open(target, 'w') as f:
             f.write(data)
     except BaseException as e:
-        module.fail_json(msg="Error writing template file %s: %s" % (target, e))
+        module.fail_json(msg="Error writing template file {}: {}".format(target, e))
         raise AssertionError
 
 

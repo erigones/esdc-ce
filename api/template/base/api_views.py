@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.api_views import APIView
 from api.exceptions import PreconditionRequired
@@ -18,7 +18,7 @@ class TemplateView(APIView):
     order_by_field_map = {'created': 'id'}
 
     def __init__(self, request, name, data):
-        super(TemplateView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 

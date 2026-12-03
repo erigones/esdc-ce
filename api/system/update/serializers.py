@@ -13,4 +13,4 @@ class UpdateSerializer(s.Serializer):
 
     def __init__(self, request, *args, **kwargs):
         self.request = request
-        super(UpdateSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)

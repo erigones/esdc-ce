@@ -13,7 +13,7 @@ class DcUserView(APIView):
     order_by_default = order_by_fields = ('username',)
 
     def __init__(self, request, username, data):
-        super(DcUserView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.username = username
         dc = request.dc

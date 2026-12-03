@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 from django.db import IntegrityError, transaction
 
 from vms.models import Storage
@@ -51,7 +51,7 @@ class NodeStorageView(APIView):
 
     def post(self, ns):
         """Create node-storage"""
-        ns.storage = Storage(name='%s@%s' % (ns.zpool, ns.node.hostname), alias=ns.zpool, owner=self.request.user)
+        ns.storage = Storage(name='{}@{}'.format(ns.zpool, ns.node.hostname), alias=ns.zpool, owner=self.request.user)
 
         try:
             ns.storage.size = ns.node.zpools[ns.zpool]['size']

@@ -1,4 +1,4 @@
-from django.views.i18n import javascript_catalog
+from django.views.i18n import JavaScriptCatalog
 from django.views.decorators.http import last_modified
 from django.utils import timezone
 
@@ -11,4 +11,4 @@ def cached_javascript_catalog(request, domain='djangojs', packages=None):
     """
     https://docs.djangoproject.com/en/1.5/topics/i18n/translation/#note-on-performance
     """
-    return javascript_catalog(request, domain, packages)
+    return JavaScriptCatalog.as_view(domain=domain, packages=packages)(request)

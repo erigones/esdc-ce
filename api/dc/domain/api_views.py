@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 from django.db.models import Q
 
 from api import status
@@ -20,7 +20,7 @@ class DcDomainView(APIView):
     order_by_default = order_by_fields = ('name',)
 
     def __init__(self, request, name, data):
-        super(DcDomainView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 

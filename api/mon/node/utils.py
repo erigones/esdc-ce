@@ -17,7 +17,7 @@ class NodeMonInternalTask(MonInternalTask):
     def call(self, *args, **kwargs):
         # node task is not dc-bound
         kwargs['tg'] = TG_DC_UNBOUND
-        return super(NodeMonInternalTask, self).call(*args, **kwargs)
+        return super().call(*args, **kwargs)
 
 
 def parse_yyyymm(yyyymm, min_value):

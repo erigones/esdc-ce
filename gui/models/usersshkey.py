@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 import base64
 import hashlib
@@ -11,7 +11,7 @@ class UserSSHKey(models.Model):
     """
     User SSH public key.
     """
-    user = models.ForeignKey(User)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
     title = models.CharField(_('Title'), max_length=32)
     fingerprint = models.CharField(_('Fingerprint'), max_length=64, blank=True)
     key = models.TextField(_('Key'))
@@ -23,7 +23,7 @@ class UserSSHKey(models.Model):
         unique_together = (('user', 'fingerprint'), ('user', 'title'))
 
     def __unicode__(self):
-        return '%s' % (self.pk,)
+        return '{}'.format(self.pk)
 
     @staticmethod
     def get_fingerprint(key):
@@ -35,7 +35,7 @@ class UserSSHKey(models.Model):
         self.key = self.key.strip()  # this should be done in forms
         if not self.fingerprint:
             self.fingerprint = UserSSHKey.get_fingerprint(self.key)
-        super(UserSSHKey, self).save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
     def display_fingerprint(self):
         fp = self.fingerprint.split(':')

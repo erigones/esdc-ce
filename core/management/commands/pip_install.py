@@ -20,7 +20,7 @@ class Command(DanubeCloudCommand):
 
     def pip_install(self, req_path, params=''):
         if self._path_exists(req_path):
-            self.local('pip install --no-cache-dir --disable-pip-version-check %s -r %s' % (params, req_path))
+            self.local('pip install --no-cache-dir --disable-pip-version-check {} -r {}'.format(params, req_path))
             self.display('%s have been successfully installed.\n\n ' % req_path, color='green')
 
     def pip_update_pip(self):
@@ -43,13 +43,13 @@ class Command(DanubeCloudCommand):
             try:
                 pkgin_conf = '/opt/local/etc/pkgin/repositories.conf'
                 pkgin_ver = ''
-                with open(pkgin_conf, 'r') as cf:
+                with open(pkgin_conf) as cf:
                     for line in cf:
                         if re.search('^http.*pkgsrc.joyent.com', line):
                             pkgin_ver = re.split('/', line)[5]
 
-                new_req_file_both = DanubeCloudCommand._path('%s-%s' % (self.req_file_both, pkgin_ver))
-                with open(new_req_file_both, 'r') as f:
+                new_req_file_both = DanubeCloudCommand._path('{}-{}'.format(self.req_file_both, pkgin_ver))
+                with open(new_req_file_both) as f:
                     if f.read():
                         self.req_file_both = new_req_file_both
             except Exception:

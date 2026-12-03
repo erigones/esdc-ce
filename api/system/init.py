@@ -27,7 +27,7 @@ def _api_cmd(request, method, view, *args, **kwargs):
     res = call_api_view(request, method, view, *args, data=kwargs)
     cod = res.status_code
     out = res.data
-    log = '%s %s(%s, data=%s)' % (method, view.__name__, args, kwargs)
+    log = '{} {}({}, data={})'.format(method, view.__name__, args, kwargs)
 
     if status.is_success(cod):
         logger.info('%s was successful (%s): %s', log, cod, out)
@@ -178,7 +178,7 @@ def init_mgmt(head_node, images=None):  # noqa: R701
         mgmt_ip = mgmt_ifconfig['addr']
 
         try:
-            mgmt_net = ipaddress.ip_network(u'%(network)s/%(netmask)s' % mgmt_ifconfig)
+            mgmt_net = ipaddress.ip_network('%(network)s/%(netmask)s' % mgmt_ifconfig)
         except Exception as exc:
             logger.exception(exc)
         else:

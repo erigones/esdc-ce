@@ -8,7 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import render, redirect
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from gui.vm.guacamole import GuacamoleAuth
@@ -256,7 +256,7 @@ def monitoring(request, hostname, graph_type='cpu'):
             Graph('swap-usage'),
         )
     elif graph_type == 'network':
-        context['vm_nics'] = nics = range(1, len(vm.json_get_nics()) + 1)
+        context['vm_nics'] = nics = list(range(1, len(vm.json_get_nics()) + 1))
         graphs = list(chain(*[
             (Graph('net-bandwidth', nic_id=i), Graph('net-packets', nic_id=i)) for i in nics
         ]))
@@ -269,7 +269,7 @@ def monitoring(request, hostname, graph_type='cpu'):
         context['desc_throughput'] = GRAPH_ITEMS.get(prefix + '-throughput').get('desc')
         context['desc_io'] = GRAPH_ITEMS.get(prefix + '-io').get('desc')
         context['graph_prefix'] = prefix
-        context['vm_disks'] = disks = range(1, len(vm.json_get_disks()) + 1)
+        context['vm_disks'] = disks = list(range(1, len(vm.json_get_disks()) + 1))
         graphs = list(chain(*[
             (Graph(prefix + '-throughput', disk_id=i), Graph(prefix + '-io', disk_id=i)) for i in disks
         ]))

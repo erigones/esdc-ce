@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.contrib.auth import authenticate
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm as _PasswordResetForm
 from django.contrib.auth.tokens import default_token_generator
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
 
@@ -29,10 +29,10 @@ class LoginForm(AuthenticationForm):
     A form that is used for authenticating user into system.
     """
     def __init__(self, request, *args, **kwargs):
-        super(LoginForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.request = request
         self.fields['username'].label = _('username or email')
-        self.fields['username'].widget = EmailInput(
+        self.fields['username'].widget = forms.TextInput(
             attrs={'class': 'input-transparent', 'placeholder': _('Username or Email'), 'required': 'required'},
         )
         self.fields['password'].widget = forms.PasswordInput(
@@ -43,13 +43,23 @@ class LoginForm(AuthenticationForm):
     def clean_username(self):
         return self.cleaned_data['username'].lower()
 
+    @staticmethod
+    def _resolve_login_username(username):
+        """Resolve an email address to the username expected by ModelBackend."""
+        if '@' not in username or User.objects.filter(username=username).exists():
+            return username
+
+        email_user = User.objects.filter(email__iexact=username, is_active=True).only('username').first()
+        return email_user.username if email_user else username
+
     def clean(self):
         username = self.cleaned_data.get('username')
         password = self.cleaned_data.get('password')
 
         if username and password:
-            self.user_cache = authenticate(username=username, password=password)
-            key, timeout = generate_key(self.request, username, 'login')
+            auth_username = self._resolve_login_username(username)
+            self.user_cache = authenticate(username=auth_username, password=password)
+            key, timeout = generate_key(self.request, auth_username, 'login')
             attempts, timeout = set_attempts_to_cache(key, timeout)
 
             if self.user_cache is None or attempts > 3 or (
@@ -76,7 +86,7 @@ class ForgotForm(_PasswordResetForm):
     A form that lets a user change,set his/her password without entering the old password.
     """
     def __init__(self, request, *args, **kwargs):
-        super(ForgotForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.request = request
         self.fields['email'].widget.attrs = {
             'class': 'input-transparent',
@@ -142,7 +152,7 @@ class ForgotForm(_PasswordResetForm):
             })
 
 
-class SMSSendPasswordResetForm(object):
+class SMSSendPasswordResetForm:
     """
     Dummy "password reset" form used by django.contrib.auth.forms.password_reset_confirm.
     """
@@ -167,7 +177,7 @@ class SMSSendPasswordResetForm(object):
 
 class PasswordResetForm(PasswordForm):
     def __init__(self, *args, **kwargs):
-        super(PasswordResetForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['password1'].widget.attrs['placeholder'] = _('New password')
         self.fields['password2'].widget.attrs['placeholder'] = _('Confirm new password')
 
@@ -205,7 +215,7 @@ class _RegisterForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        super(_RegisterForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['first_name'].required = True
         self.fields['last_name'].required = True
         self.fields['email'].required = True
@@ -242,7 +252,7 @@ class RegisterForm(_RegisterForm):
     )
 
     def __init__(self, *args, **kwargs):
-        super(RegisterForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         dc1_settings = DefaultDc().settings
 
         if dc1_settings.SMS_REGISTRATION_ENABLED:
@@ -250,7 +260,7 @@ class RegisterForm(_RegisterForm):
 
     def save(self, *args, **kwargs):
         password = self.cleaned_data.pop('password', None)
-        user = super(RegisterForm, self).save(*args, **kwargs)
+        user = super().save(*args, **kwargs)
 
         if password:
             user.set_password(password)
@@ -300,7 +310,7 @@ class UserProfileRegisterForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        super(UserProfileRegisterForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         dc1_settings = DefaultDc().settings
 
         if dc1_settings.PROFILE_PHONE_REQUIRED or dc1_settings.SMS_REGISTRATION_ENABLED:
@@ -338,4 +348,4 @@ class UserProfileRegisterForm(forms.ModelForm):
         if instance:
             self.instance = forms.models.construct_instance(self, instance, self._meta.fields, self._meta.exclude)
 
-        return super(UserProfileRegisterForm, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)

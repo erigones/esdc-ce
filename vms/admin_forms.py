@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from vms.utils import PickleDict
 from vms.models import Dc, Vm, VmTemplate, Image, Node
@@ -17,7 +17,7 @@ class JsonAdminForm(forms.ModelForm):
         js = ('jsoneditor/jsoneditor-min.js', 'vms/js/json-admin.js')
 
     def __init__(self, *args, **kwargs):
-        super(JsonAdminForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.initial['json'] = self.instance.json.dump()
 
     def clean_json(self):
@@ -66,7 +66,7 @@ class VmAdminForm(JsonAdminForm):
         exclude = ()
 
     def __init__(self, *args, **kwargs):
-        super(VmAdminForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         # Hack POST request (fields are disabled and not passed in POSTs)
         self.data['json_active'] = self.instance.json_active
         self.data['info'] = self.instance.info

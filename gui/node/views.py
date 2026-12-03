@@ -121,7 +121,7 @@ def storages(request, hostname):
     context = collect_view_data(request, 'node_list')
     context['node'] = node = get_node(request, hostname)
     context['nodes'] = Node.all()
-    context['zpools'] = node.zpools.keys()
+    context['zpools'] = list(node.zpools.keys())
     context['zpools_missing'] = []
     context['storages'] = node.nodestorage_set.select_related('storage', 'storage__owner').order_by('zpool')\
                                               .annotate(Count('dc', distinct=True))
@@ -431,7 +431,7 @@ def monitoring(request, hostname, graph_type='cpu'):
             Graph('swap-usage')
         )
     elif graph_type == 'network':
-        context['node_nics'] = node_nics = node.used_nics.keys()
+        context['node_nics'] = node_nics = list(node.used_nics.keys())
         graphs = list(chain(*[
             (Graph('net-bandwidth', nic=i), Graph('net-packets', nic=i)) for i in node_nics
         ]))

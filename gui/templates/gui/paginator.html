@@ -13,11 +13,11 @@
   <a href="?{{ querystring }}page=1">1</a>
   {% endif %}
   {% for i in show_pages %}
-  {% ifequal i pager.number %}
+  {% if i == pager.number %}
   <a class="ui-state-disabled">{{ i }}</a>
   {% else %}
   <a href="?{{ querystring }}page={{ i }}">{{ i }}</a>
-  {% endifequal %}
+  {% endif %}
   {% endfor %}
   {% if dots_next %}
   <a>...</a>

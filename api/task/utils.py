@@ -5,8 +5,6 @@ from celery import states
 from django.utils import timezone
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
-from django.utils.decorators import available_attrs
-from django.utils.six import string_types, text_type
 from gevent import sleep
 
 from que import TT_ERROR
@@ -98,7 +96,7 @@ def get_task_exception(ex):
     """
     Return response dict and status code according to Exception.
     """
-    r = {'detail': '%s: %s' % (ex.__class__.__name__, ex)}
+    r = {'detail': '{}: {}'.format(ex.__class__.__name__, ex)}
     s = TASK_EXCEPTION.get(ex.__class__, TASK_EXCEPTION['default'])
 
     return r, s
@@ -213,7 +211,7 @@ def callback(log_exception=True, update_user_tasks=True, check_parent_status=Tru
     Decorator for celery task callbacks.
     """
     def wrap(fun):
-        @wraps(fun, assigned=available_attrs(fun))
+        @wraps(fun)
         def inner(task_obj, result, task_id, *args, **kwargs):
             try:  # Just in case, there will be probably no callback information at this point
                 del result['meta']['callback']
@@ -255,7 +253,7 @@ def callback(log_exception=True, update_user_tasks=True, check_parent_status=Tru
                 task_logger.error('Task %s failed', task_id)
 
                 if not isinstance(e, TaskException):
-                    e = TaskException(result, '%s: %s' % (e.__class__.__name__, text_type(e)))
+                    e = TaskException(result, '{}: {}'.format(e.__class__.__name__, str(e)))
 
                 if log_exception or update_user_tasks:
                     if e.obj is None:
@@ -302,7 +300,7 @@ def mgmt_lock(timeout=MGMT_LOCK_TIMEOUT, key_args=(), key_kwargs=(), wait_for_re
     This means that task will run, but will wait in a loop until it acquires a lock or will fail if timeout is reached.
     """
     def wrap(fun):
-        @wraps(fun, assigned=available_attrs(fun))
+        @wraps(fun)
         def inner(*args, **kwargs):
             if bound_task:
                 params = args[1:]  # The first parameter is a celery task/request object
@@ -366,7 +364,7 @@ def mgmt_task(log_exception=False, update_user_tasks=True):
     Decorator for celery standalone mgmt tasks.
     """
     def wrap(fun):
-        @wraps(fun, assigned=available_attrs(fun))
+        @wraps(fun)
         def inner(task_id, *args, **kwargs):
             exc = None
 
@@ -377,7 +375,7 @@ def mgmt_task(log_exception=False, update_user_tasks=True):
                 task_logger.error('Mgmt Task %s failed', task_id)
 
                 if not isinstance(exc, MgmtTaskException):
-                    exc = MgmtTaskException('%s: %s' % (exc.__class__.__name__, text_type(exc)))
+                    exc = MgmtTaskException('{}: {}'.format(exc.__class__.__name__, str(exc)))
 
                 raise exc
             finally:
@@ -425,7 +423,7 @@ def task_log(task_id, msg, vm=None, obj=None, user=None, api_view=None, task_sta
         time = timezone.now()
 
     # Who? (username, task creator)
-    if user and not isinstance(user, string_types):
+    if user and not isinstance(user, str):
         username = user.username
         user_id = user.id
     else:
@@ -459,7 +457,7 @@ def task_log(task_id, msg, vm=None, obj=None, user=None, api_view=None, task_sta
         content_type = obj[3].get_content_type()
         object_type = obj[3].get_object_type(content_type)
         obj = None
-    elif obj and not isinstance(obj, string_types):
+    elif obj and not isinstance(obj, str):
         object_name = obj.log_name
         object_alias = obj.log_alias
         object_pk = obj.pk
@@ -598,10 +596,10 @@ def get_user_tasks(request, filter_fun=None):
 
     # Always filter tasks for current datacenter
     dc_id = str(request.dc.id)
-    tasks = set([t for t in tasks if dc_id_from_task_id(t) == dc_id])
+    tasks = {t for t in tasks if dc_id_from_task_id(t) == dc_id}
 
     if filter_fun:
-        return filter(filter_fun, tasks)
+        return list(filter(filter_fun, tasks))
     else:
         return tasks
 
@@ -632,7 +630,7 @@ def get_system_task_user(request=None):
     _system = User.objects.get(pk=int(cq.conf.ERIGONES_TASK_USER))
 
     if request:
-        from django.contrib.auth.views import login
+        from django.contrib.auth import login
         _system.backend = 'django.contrib.auth.backends.ModelBackend'
         login(request, _system)
 
@@ -654,7 +652,7 @@ class TaskID(str):
         return obj
 
     def __repr__(self):
-        return '<%s: %s>' % (self.__class__.__name__, self)
+        return '<{}: {}>'.format(self.__class__.__name__, self)
 
     @property
     def prefix(self):
