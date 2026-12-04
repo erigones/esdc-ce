@@ -300,9 +300,14 @@ def gui_smoke():
 
 def api_smoke():
     from django.test import Client, override_settings
+    from django.utils import timezone
     from gui.models import User
 
     token = User.objects.get(username='admin').auth_token
+    # The dump carries a token with a fixed creation time; the API expires tokens
+    # after AUTHTOKEN_DURATION, so refresh the age before using it.
+    token.created = timezone.now()
+    token.save(update_fields=['created'])
     client = Client()
 
     with override_settings(ALLOWED_HOSTS=['testserver']):
