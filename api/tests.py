@@ -493,3 +493,84 @@ class RshyveSupportTests(SimpleTestCase):
             self.assertTrue(os.path.isfile(override))
             with open(vmadm_log) as fh:
                 self.assertIn('start %s order=c' % vm.uuid, fh.read())
+
+
+class CeleryExecuteSignatureTests(SimpleTestCase):
+    """Verifica che il task que.tasks.execute accetti i kwargs di MetaTask (fix 0644a4c).
+
+    Celery 5 valida gli argomenti del messaggio contro la firma di run() gia' dentro
+    apply_async(): senza lock, block e check_user_tasks ogni task verso i nodi
+    falliva con TypeError al momento dell'invio, prima di raggiungere il worker.
+    """
+
+    databases = []
+
+    def test_execute_accepts_meta_task_keywords(self):
+        from unittest.mock import patch
+
+        from que.erigonesd import cq
+        from que.tasks import _execute
+
+        # Stessi argomenti che que.tasks.execute() passa a _execute.apply_async().
+        kwargs = {
+            'meta': {'nolog': False},
+            'callback': None,
+            'lock': 'lock-que.tasks.execute',
+            'block': 'block-que.tasks.execute',
+            'check_user_tasks': True,
+        }
+
+        with patch.object(cq, 'send_task') as send_task:
+            _execute.apply_async(args=('/bin/true', None), kwargs=kwargs, queue='mgmt',
+                                 task_id='44d5a2c4-1c53-4a1d-9a49-30a1c4f4dd44', add_to_parent=False)
+
+        # Il mock sostituisce solo l'invio sul broker: la validazione della firma e' gia' avvenuta.
+        send_task.assert_called_once()
+        self.assertEqual(send_task.call_args[0][0], 'que.tasks.execute')
+        self.assertEqual(send_task.call_args[0][2], kwargs)
+
+
+class SioPayloadEncodingTests(SimpleTestCase):
+    """Verifica la codifica dei payload Socket.IO prima del packet encoder (fix 57f0ddb).
+
+    Le risposte API contengono set, datetime e Decimal; se arrivano intatti a
+    python-socketio il packet encoder solleva TypeError e l'evento viene perso.
+    """
+
+    databases = []
+
+    payload = {
+        'tags': {'node1', 'node2'},
+        'when': datetime.datetime(2026, 12, 3, 12, 30, tzinfo=datetime.timezone.utc),
+        'amount': decimal.Decimal('1.25'),
+    }
+
+    def test_emit_converts_api_types_to_json(self):
+        from unittest.mock import patch
+
+        from sio import server as sio_server
+
+        with patch.object(sio_server.sio, 'emit') as emit:
+            sio_server._emit_to('sid1', 'message', (self.payload,))
+
+        emit.assert_called_once()
+        event, data = emit.call_args[0]
+        self.assertEqual(event, 'message')
+        self.assertEqual(data['when'], '2026-12-03T12:30:00Z')
+        self.assertEqual(data['amount'], 1.25)
+        self.assertEqual(sorted(data['tags']), ['node1', 'node2'])
+        # Questo e' esattamente cio' che fa packet.encode(): con un set al suo interno fallirebbe.
+        self.assertIn('2026-12-03T12:30:00Z', json.dumps(data))
+
+    def test_emit_preserves_multiple_arguments(self):
+        from unittest.mock import patch
+
+        from sio import server as sio_server
+
+        with patch.object(sio_server.sio, 'emit') as emit:
+            sio_server._emit_to('sid1', 'task_status', (self.payload, 'queued'))
+
+        data = emit.call_args[0][1]
+        self.assertIsInstance(data, list)
+        self.assertEqual(data[0]['amount'], 1.25)
+        self.assertEqual(json.loads(json.dumps(data))[1], 'queued')
