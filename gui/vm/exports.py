@@ -110,11 +110,11 @@ class Export(ImportExportBase, Excel):
 
         self.sheet_dc = self.wb.active
         self.sheet_dc.title = self.sheet_dc_name
-        self.sheet_dc.freeze_panes = self.sheet_dc.cell('B3')
+        self.sheet_dc.freeze_panes = self.sheet_dc.cell(row=3, column=2)
         self.sheet_dc_generate_header()
 
         self.sheet_data = self.wb.create_sheet(title=self.sheet_data_name)
-        self.sheet_data.freeze_panes = self.sheet_data.cell('A2')
+        self.sheet_data.freeze_panes = self.sheet_data.cell(row=2, column=1)
         self.sheet_data_generate_content(set_validation=False)
 
     def sheet_dc_generate_header(self):
@@ -225,7 +225,7 @@ class Export(ImportExportBase, Excel):
         dv = DataValidation('list', formula1=dv_str, allow_blank=True)
         self.sheet_dc.add_data_validation(dv)
         # Apply newly created validation in Datacenter sheet to validate against generated values
-        dv.ranges.append(str(validation_column) + '3:' + str(validation_column) + '1048576')
+        dv.add(str(validation_column) + '3:' + str(validation_column) + '1048576')
 
     def generate_networks(self, column_index, row_index=1, label='Network'):
         self.update_cell(self.sheet_data, column_index, row_index, label, color=self.header_color,
@@ -303,14 +303,14 @@ class Export(ImportExportBase, Excel):
             ci = self.get_column_index('RAM')
             ram_validation = DataValidation(type='whole', operator='between', formula1='32', formula2='524288')
             self.sheet_dc.add_data_validation(ram_validation)
-            ram_validation.ranges.append(ci + '2:' + ci + '1048576')
+            ram_validation.add(ci + '2:' + ci + '1048576')
 
             ci = self.get_column_index('vCPU')
             cpu_validation = DataValidation(type='whole', operator='between', formula1='1', formula2='64')
             self.sheet_dc.add_data_validation(cpu_validation)
-            cpu_validation.ranges.append(ci + '2:' + ci + '1048576')
+            cpu_validation.add(ci + '2:' + ci + '1048576')
 
             ci = self.get_column_index('HDD Size')
             hdd_validation = DataValidation(type='whole', operator='between', formula1='10240', formula2='268435456')
             self.sheet_dc.add_data_validation(hdd_validation)
-            hdd_validation.ranges.append(ci + '2:' + ci + '1048576')
+            hdd_validation.add(ci + '2:' + ci + '1048576')

@@ -835,7 +835,7 @@ class Vm(_StatusModel, _JsonPickleModel, _OSType, _HVMType, _UserTasksModel):
         # Save tags if set
         if self._tags is not None:
             # noinspection PyArgumentList
-            self.tags.set(*self._tags)
+            self.tags.set(self._tags)
             self._tags = None
 
         # update node storage resources

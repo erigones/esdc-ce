@@ -240,8 +240,8 @@ def cidr(ipaddr, netmask):
     try:
         ip = ipaddress.ip_interface('{}/{}'.format(ipaddr, netmask))
         return str(ip).replace('/', ' / ')
-    except ValueError:
-        return ipaddr + ' / ' + netmask
+    except (TypeError, ValueError):
+        return '%s / %s' % (ipaddr or '', netmask or '')
 
 
 @register.inclusion_tag('gui/paginator.html', takes_context=True)

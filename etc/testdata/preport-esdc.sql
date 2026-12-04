@@ -2165,6 +2165,7 @@ COPY public.django_session (session_key, session_data, expire_date) FROM stdin;
 
 COPY public.djcelery_crontabschedule (id, minute, hour, day_of_week, day_of_month, month_of_year) FROM stdin;
 1	0	2	*	*	*
+2	30	3	*	*	0
 \.
 
 
@@ -2182,6 +2183,7 @@ COPY public.djcelery_intervalschedule (id, every, period) FROM stdin;
 
 COPY public.djcelery_periodictask (id, name, task, args, kwargs, queue, exchange, routing_key, expires, enabled, last_run_at, total_run_count, date_changed, description, crontab_id, interval_id) FROM stdin;
 1	snapshot-daily-99999999-8888-7777-6666-555555555555-disk0	api.vm.snapshot.tasks.vm_snapshot_beat	[1]	{}	mgmt			\N	t	\N	0	2026-12-04 09:23:02.78216+00	pre-port beat task	1	\N
+2	backup-weekly-99999999-8888-7777-6666-555555555555-disk0	api.vm.backup.tasks.vm_backup_beat	[1]	{}	mgmt			\N	t	\N	0	2026-12-04 09:23:02.78216+00	pre-port beat task	2	\N
 \.
 
 
@@ -2308,7 +2310,7 @@ COPY public.vms_backup (id, enc_json, status_change, created, changed, disk_id, 
 --
 
 COPY public.vms_backupdefine (id, disk_id, name, type, "desc", bwlimit, retention, compression, fsfreeze, node_id, periodic_task_id, vm_id, zpool_id) FROM stdin;
-1	0	weekly	1	weekly backup	\N	4	1	f	11111111-2222-3333-4444-555555555555	\N	99999999-8888-7777-6666-555555555555	1
+1	0	weekly	1	weekly backup	\N	4	1	f	11111111-2222-3333-4444-555555555555	2	99999999-8888-7777-6666-555555555555	1
 \.
 
 
@@ -2403,7 +2405,7 @@ COPY public.vms_iso_dc (id, iso_id, dc_id) FROM stdin;
 --
 
 COPY public.vms_node (enc_json, status_change, created, changed, uuid, hostname, address, status, config, cpu, ram, cpu_coef, ram_coef, cpu_free, ram_free, is_compute, is_backup, is_head, owner_id, note) FROM stdin;
-gASVLgEAAAAAAAB9lCiMB3N5c2luZm+UfZQojApMaXZlIEltYWdllIwQMjAyMTA0MDhUMDAxNDU5WpSMDE1hbnVmYWN0dXJlcpSMClN1cGVybWljcm+UjAdQcm9kdWN0lIwJU1lTLTEwMjhVlIwIQ1BVIFR5cGWUjB9JbnRlbChSKSBYZW9uKFIpIENQVSBFNS0yNjIwIHY0lIwSQ1BVIFBoeXNpY2FsIENvcmVzlEsIjApWTSBDYXBhYmxllIiMDUJoeXZlIENhcGFibGWUiHWMCGRpc2tpbmZvlH2UjAZ6cG9vbHOUfZSMBXpvbmVzlH2UjARzaXpllIoGAAAAAAABc3OMB25pY3RhZ3OUfZSMBWFkbWlulH2UjANtdHWUTdwFc3OMDW92ZXJsYXlfcnVsZXOUfZR1Lg==	\N	2026-12-04 09:23:02.694588+00	2026-12-04 09:23:02.694588+00	11111111-2222-3333-4444-555555555555	preport-node1	10.10.0.11	2		16	32768	1.00	1.00	0	0	t	t	f	1	node registered before the port
+gASV7AEAAAAAAAB9lCiMB3N5c2luZm+UfZQojApMaXZlIEltYWdllIwQMjAyMTA0MDhUMDAxNDU5WpSMDE1hbnVmYWN0dXJlcpSMClN1cGVybWljcm+UjAdQcm9kdWN0lIwJU1lTLTEwMjhVlIwIQ1BVIFR5cGWUjB9JbnRlbChSKSBYZW9uKFIpIENQVSBFNS0yNjIwIHY0lIwSQ1BVIFBoeXNpY2FsIENvcmVzlEsIjApWTSBDYXBhYmxllIiMDUJoeXZlIENhcGFibGWUiIwSTmV0d29yayBJbnRlcmZhY2VzlH2UjARuZ2UwlH2UKIwHaXA0YWRkcpSMCjEwLjEwLjAuMTGUjAtNQUMgQWRkcmVzc5SMETAwOjFiOjIxOmFhOmJiOjAxlIwLTGluayBTdGF0dXOUjAJ1cJSMBVN0YXRllGgXdXOMBVpwb29slIwFem9uZXOUdYwIZGlza2luZm+UfZSMBnpwb29sc5R9lIwFem9uZXOUfZSMBHNpemWUigYAAAAAAAFzc4wHbmljdGFnc5RdlCh9lCiMBG5hbWWUjAVhZG1pbpSMBHR5cGWUjAZub3JtYWyUjANtdHWUTdwFdX2UKGgljAVhZ2dyMJRoJ4wEYWdncpRoKU0oI3VljA1vdmVybGF5X3J1bGVzlH2UdS4=	\N	2026-12-04 09:23:02.694588+00	2026-12-04 09:23:02.694588+00	11111111-2222-3333-4444-555555555555	preport-node1	10.10.0.11	2		16	32768	1.00	1.00	0	0	t	t	f	1	node registered before the port
 \.
 
 
@@ -2421,6 +2423,7 @@ COPY public.vms_nodestorage (id, zpool, node_id, storage_id) FROM stdin;
 --
 
 COPY public.vms_nodestorage_dc (id, nodestorage_id, dc_id) FROM stdin;
+1	1	1
 \.
 
 
@@ -2506,7 +2509,7 @@ COPY public.vms_tasklogentry (id, "time", task, task_type, status, user_id, user
 --
 
 COPY public.vms_vm (enc_json, status_change, created, changed, uuid, hostname, alias, vnc_port, ostype, status, uptime, uptime_changed, enc_json_active, enc_info, slave_vms, dc_id, node_id, owner_id, template_id, note, hvm_type) FROM stdin;
-KGRwMQou\n	\N	2026-12-04 09:23:02.723806+00	2026-12-04 09:23:02.72381+00	99999999-8888-7777-6666-555555555555	preport-vm1	Legacy VM	12345	1	9	123456	0	KGRwMQou\n	KGRwMQou\n		1	11111111-2222-3333-4444-555555555555	1	\N	vm created before the port	1
+gASVUAIAAAAAAAB9lCiMBXZjcHVzlEsCjANyYW2UTQAEjAhjcHVfdHlwZZSMBGhvc3SUjAVicmFuZJSMBWk4NnBjlIwGb3N0eXBllEsBjAhodm1fdHlwZZRLAYwFenBvb2yUjAV6b25lc5SMBG5vZGWUjA1wcmVwb3J0LW5vZGUxlIwFYWxpYXOUjAlMZWdhY3kgVk2UjAh2bmNfcG9ydJRNOTCMBWRpc2tzlF2UfZQojARwYXRolIwcenZvbC96b25lcy9wcmVwb3J0LXZtMS9kaXNrMJSMDnpmc19maWxlc3lzdGVtlIwXem9uZXMvcHJlcG9ydC12bTEvZGlzazCUjARzaXpllE0AKIwFbW9kZWyUjAZ2aXJ0aW+UaAloCowLY29tcHJlc3Npb26UjANvZmaUjA5yZWZyZXNlcnZhdGlvbpRLAIwEYm9vdJSIdWGMBG5pY3OUXZR9lCiMA25ldJSMC3ByZXBvcnQtbmV0lIwCaXCUjAsxMC4xMC4wLjEwMZSMA21hY5SMETAyOjAwOjAwOjAwOjAwOjAxlGgYaBmMB3ByaW1hcnmUiIwMbmV0d29ya191dWlklIwkYmJiYmJiYmItY2NjYy1kZGRkLWVlZWUtZmZmZmZmZmZmZmZmlIwHbmV0bWFza5SMDTI1NS4yNTUuMjU1LjCUjAdnYXRld2F5lIwJMTAuMTAuMC4wlHVhjAlzbmFwc2hvdHOUXZSMEWN1c3RvbWVyX21ldGFkYXRhlH2UjBFpbnRlcm5hbF9tZXRhZGF0YZR9lIwEdGFnc5RdlHUu\n	\N	2026-12-04 09:23:02.723806+00	2026-12-04 09:23:02.72381+00	99999999-8888-7777-6666-555555555555	preport-vm1	Legacy VM	12345	1	9	123456	0	gASV6gEAAAAAAAB9lCiMBXZjcHVzlEsCjANyYW2UTQAEjAhjcHVfdHlwZZSMBGhvc3SUjAVicmFuZJSMBWk4NnBjlIwGb3N0eXBllEsBjAhodm1fdHlwZZRLAYwFenBvb2yUjAV6b25lc5SMBG5vZGWUjA1wcmVwb3J0LW5vZGUxlIwFYWxpYXOUjAlMZWdhY3kgVk2UjAh2bmNfcG9ydJRNOTCMBWRpc2tzlF2UfZQojARwYXRolIwcenZvbC96b25lcy9wcmVwb3J0LXZtMS9kaXNrMJSMDnpmc19maWxlc3lzdGVtlIwXem9uZXMvcHJlcG9ydC12bTEvZGlzazCUjARzaXpllE0AKIwFbW9kZWyUjAZ2aXJ0aW+UaAloCowLY29tcHJlc3Npb26UjANvZmaUjA5yZWZyZXNlcnZhdGlvbpRLAIwEYm9vdJSIdWGMBG5pY3OUXZR9lCiMA25ldJSMC3ByZXBvcnQtbmV0lIwCaXCUjAsxMC4xMC4wLjEwMZSMA21hY5SMETAyOjAwOjAwOjAwOjAwOjAxlGgYaBmMB3ByaW1hcnmUiHVhjAlzbmFwc2hvdHOUXZSMEWN1c3RvbWVyX21ldGFkYXRhlH2UjBFpbnRlcm5hbF9tZXRhZGF0YZR9lIwEdGFnc5RdlHUu\n	gASV6gEAAAAAAAB9lCiMBXZjcHVzlEsCjANyYW2UTQAEjAhjcHVfdHlwZZSMBGhvc3SUjAVicmFuZJSMBWk4NnBjlIwGb3N0eXBllEsBjAhodm1fdHlwZZRLAYwFenBvb2yUjAV6b25lc5SMBG5vZGWUjA1wcmVwb3J0LW5vZGUxlIwFYWxpYXOUjAlMZWdhY3kgVk2UjAh2bmNfcG9ydJRNOTCMBWRpc2tzlF2UfZQojARwYXRolIwcenZvbC96b25lcy9wcmVwb3J0LXZtMS9kaXNrMJSMDnpmc19maWxlc3lzdGVtlIwXem9uZXMvcHJlcG9ydC12bTEvZGlzazCUjARzaXpllE0AKIwFbW9kZWyUjAZ2aXJ0aW+UaAloCowLY29tcHJlc3Npb26UjANvZmaUjA5yZWZyZXNlcnZhdGlvbpRLAIwEYm9vdJSIdWGMBG5pY3OUXZR9lCiMA25ldJSMC3ByZXBvcnQtbmV0lIwCaXCUjAsxMC4xMC4wLjEwMZSMA21hY5SMETAyOjAwOjAwOjAwOjAwOjAxlGgYaBmMB3ByaW1hcnmUiHVhjAlzbmFwc2hvdHOUXZSMEWN1c3RvbWVyX21ldGFkYXRhlH2UjBFpbnRlcm5hbF9tZXRhZGF0YZR9lIwEdGFnc5RdlHUu\n		1	11111111-2222-3333-4444-555555555555	1	\N	vm created before the port	1
 \.
 
 
