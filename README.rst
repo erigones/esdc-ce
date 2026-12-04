@@ -6,6 +6,23 @@ Danube Cloud web management console.
 This is the main repository for the Danube Cloud project.
 
 
+Web interface notes
+===================
+
+The following behaviors are expected and pre-date the Python 3 / Django 5
+port; they are not regressions:
+
+- **Support tickets are e-mail only.** Submitting the support form does not
+  store a ticket in the database. It sends an e-mail to the datacenter's
+  ``SUPPORT_EMAIL`` (and, when enabled, a confirmation to the user) through
+  the configured SMTP relay. Without a working relay the request fails with
+  HTTP 500.
+- **No datacenter detail page.** The GUI has no ``/dc/<name>/`` route. The
+  datacenter list is at ``/dc/``, datacenter settings are at ``/dc/settings/``
+  or ``/dc/switch/<name>/settings/``, and the REST API detail is at
+  ``/api/dc/<name>/``. A GET to ``/dc/<name>/`` returns 404 by design.
+
+
 Links
 =====
 
