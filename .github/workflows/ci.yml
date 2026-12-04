@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [erigonos-2026, py3-port]
+    branches: [erigonos-2026, py3-port, py3-port-upstream]
   pull_request:
 
 jobs:
