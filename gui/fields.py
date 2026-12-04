@@ -1,10 +1,8 @@
-from __future__ import unicode_literals
 import json
 
 from django import forms
-from django.utils import six
-from django.utils.translation import ugettext as _
-from django.utils.encoding import force_text
+from django.utils.translation import gettext as _
+from django.utils.encoding import force_str
 from django.utils.safestring import mark_safe
 
 from taggit.utils import split_strip
@@ -14,8 +12,22 @@ from gui.utils import tags_to_string
 from gui.widgets import ArrayWidget, ArrayAreaWidget, DictWidget
 
 
-SIZE_FIELD_MB_ADDON = mark_safe(' MB <small class="hidden-phone">&nbsp;&nbsp;&nbsp;<b>' + _('Hint') + ':</b> ' +
-                                _('Press "1g" for 1024 MB') + '</b></small>')
+class _LazySafeString(object):
+    """Translate on access, because module-level gettext() runs before the request language is active."""
+
+    def __init__(self, func):
+        self._func = func
+
+    def __str__(self):
+        return str(self._func())
+
+    def __html__(self):
+        return self._func()
+
+
+SIZE_FIELD_MB_ADDON = _LazySafeString(lambda: mark_safe(
+    ' MB <small class="hidden-phone">&nbsp;&nbsp;&nbsp;<b>' + _('Hint') + ':</b> ' +
+    _('Press "1g" for 1024 MB') + '</b></small>'))
 SIZE_FIELD_PERCENT_ADDON = mark_safe(' %')
 
 
@@ -24,7 +36,7 @@ def parse_items(itemstring, sort=False):
     if not itemstring:
         return []
 
-    itemstring = force_text(itemstring)
+    itemstring = force_str(itemstring)
 
     words = []
     buf = []
@@ -34,16 +46,16 @@ def parse_items(itemstring, sort=False):
     i = iter(itemstring)
     try:
         while True:
-            c = six.next(i)
+            c = next(i)
             if c == '"':
                 if buf:
                     to_be_split.append(''.join(buf))
                     buf = []
                 # Find the matching quote
-                c = six.next(i)
+                c = next(i)
                 while c != '"':
                     buf.append(c)
-                    c = six.next(i)
+                    c = next(i)
                 if buf:
                     word = ''.join(buf).strip()
                     if word:
@@ -75,10 +87,10 @@ class ArrayField(forms.CharField):
 
     def __init__(self, *args, **kwargs):
         self.tags = kwargs.pop('tags', False)
-        super(ArrayField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def clean(self, value):
-        value = super(ArrayField, self).clean(value)
+        value = super().clean(value)
 
         try:
             return parse_items(value, sort=self.tags)
@@ -90,7 +102,7 @@ class ArrayAreaField(forms.CharField):
     widget = ArrayAreaWidget
 
     def clean(self, value):
-        value = super(ArrayAreaField, self).clean(value)
+        value = super().clean(value)
 
         if not value:
             return []
@@ -110,7 +122,7 @@ class DictField(forms.CharField):
     widget = DictWidget
 
     def clean(self, value):
-        value = super(DictField, self).clean(value)
+        value = super().clean(value)
 
         if not value:
             return {}
@@ -129,7 +141,7 @@ class DictField(forms.CharField):
 class IntegerArrayField(ArrayField):
     def clean(self, value):
         try:
-            return map(int, super(IntegerArrayField, self).clean(value))
+            return list(map(int, super().clean(value)))
         except ValueError:
             raise forms.ValidationError(_('Please provide a comma-separated list of integers.'))
 
@@ -137,10 +149,10 @@ class IntegerArrayField(ArrayField):
 class TagField(_TagField):
     def __init__(self, *args, **kwargs):
         self.tag_choices = kwargs.pop('tag_choices', ())
-        super(TagField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def clean(self, value):
-        return tags_to_string(super(TagField, self).clean(value))
+        return tags_to_string(super().clean(value))
 
     @property
     def tag_choices(self):

@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from frozendict import frozendict
 
 from api import serializers as s
@@ -41,7 +41,7 @@ class VmReplicaSerializer(s.InstanceSerializer):
         self.reserve_resources_changed = False
         self._detail_dict = {}
 
-        super(VmReplicaSerializer, self).__init__(request, slave_vm, *args, **kwargs)
+        super().__init__(request, slave_vm, *args, **kwargs)
 
         if request.method == 'POST':
             vm = slave_vm.vm
@@ -172,7 +172,7 @@ class VmReplicaSerializer(s.InstanceSerializer):
             raise s.ValidationError(_('Server replica requires re-initialization.'))
 
         if self.request.method == 'POST':
-            total = SlaveVm.objects.filter(master_vm=self.object.master_vm).exclude(name=u'').count()
+            total = SlaveVm.objects.filter(master_vm=self.object.master_vm).exclude(name='').count()
             self.object.rep_id = total + 1
             limit = self.request.dc.settings.VMS_VM_REPLICA_LIMIT
 
@@ -214,7 +214,7 @@ class VmReplicaSerializer(s.InstanceSerializer):
     def detail_dict(self, **kwargs):
         # noinspection PyStatementEffect
         self.data
-        dd = super(VmReplicaSerializer, self).detail_dict(**kwargs)
+        dd = super().detail_dict(**kwargs)
         dd.update(self._detail_dict)
         dd['repname'] = self.object.name
 

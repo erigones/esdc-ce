@@ -51,7 +51,7 @@ def api_login(request):
             token = Token.objects.create(user=user)
 
         auth_logger.info('User %s successfully logged in from %s (%s)',
-                         user, get_client_ip(request), request.META.get('HTTP_USER_AGENT', ''))
+                         user, get_client_ip(request), request.headers.get('user-agent', ''))
 
         request.user = user
         request.dc = Dc.objects.get_by_id(user.current_dc_id)
@@ -64,7 +64,7 @@ def api_login(request):
 
     auth_logger.warning('User %s login failed from %s (%s)',
                         request.data.get('username', None), get_client_ip(request),
-                        request.META.get('HTTP_USER_AGENT', ''))
+                        request.headers.get('user-agent', ''))
 
     try:
         error_message = serializer.errors['non_field_errors'][0]
@@ -101,6 +101,6 @@ def api_logout(request):
         pass
 
     auth_logger.info('User %s successfully logged out from %s (%s)',
-                     user, get_client_ip(request), request.META.get('HTTP_USER_AGENT', ''))
+                     user, get_client_ip(request), request.headers.get('user-agent', ''))
 
     return response

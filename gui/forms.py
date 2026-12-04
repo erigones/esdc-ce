@@ -3,7 +3,6 @@ from logging import getLogger
 from django import forms
 # noinspection PyProtectedMember
 from django.forms.forms import NON_FIELD_ERRORS
-from django.utils.six import iteritems, text_type
 from frozendict import frozendict
 
 from gui.widgets import NumberInput, ByteSizeInput, ArrayWidget, DictWidget
@@ -47,18 +46,18 @@ class SerializerForm(forms.Form):
             kwargs['initial'] = self._initial_data(request, obj)
 
         # Parent constructor
-        super(SerializerForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         # Copy serializer fields
         if self._serializer:
-            for name, field in iteritems(self._serializer.base_fields):
+            for name, field in self._serializer.base_fields.items():
                 field_not_defined = name not in self.fields
                 field_not_excluded = name not in self._exclude_fields
                 if field_not_defined and field_not_excluded:
                     self.fields[name] = self._serializer_field(name, field)
 
         # Set fancy placeholder
-        for key, field in self.fields.items():
+        for key, field in list(self.fields.items()):
             field.widget.attrs['placeholder'] = self._get_placeholder(field, key)
 
     def _get_placeholder(self, field, field_name, default=''):
@@ -75,7 +74,7 @@ class SerializerForm(forms.Form):
             if value is None:
                 return ''
 
-        return text_type(value).replace('\r\n', ' ').replace('\n', ' ')
+        return str(value).replace('\r\n', ' ').replace('\n', ' ')
 
     # noinspection PyMethodMayBeStatic
     def _build_field(self, name, serializer_field, form_field_class, **form_field_options):
@@ -198,7 +197,7 @@ class SerializerForm(forms.Form):
         """Parse _input_data from form and compare with _initial_data from DB and return data that has changed"""
         ret = {}
 
-        for key, val in self._input_data().items():
+        for key, val in list(self._input_data().items()):
             if key in self._read_only_fields:
                 continue
 
@@ -280,7 +279,9 @@ class SerializerForm(forms.Form):
         method = cls._api_method[action]
         logger.info('Calling API view %s %s(%s, data=%s) by user %s in DC %s',
                     method, cls._api_call.__name__, args, data, request.user, request.dc)
-        return call_api_view(request, method, cls._api_call.__func__, *args, data=dict(data), log_response=True)
+        # _api_call may be a plain function or a classmethod; unwrap it before calling
+        api_view = getattr(cls._api_call, '__func__', cls._api_call)
+        return call_api_view(request, method, api_view, *args, data=dict(data), log_response=True)
 
     def save(self, action=None, args=()):
         # For security reasons you can limit action from view

@@ -1,10 +1,11 @@
+from django_redis import get_redis_connection
 from math import log10
 from datetime import datetime
 
 from pytz import utc
 from dateutil.parser import parse as datetime_parse
 # noinspection PyProtectedMember
-from django.core.cache import cache, caches
+from django.core.cache import cache
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import F
@@ -38,9 +39,9 @@ __all__ = (
 
 logger = get_task_logger(__name__)
 
-redis = caches['redis'].master_client
+redis = get_redis_connection('default')
 
-KEY_PREFIX = '%s:%s:' % (cache.key_prefix, cache.version)
+KEY_PREFIX = '{}:{}:'.format(cache.key_prefix, cache.version)
 ERIGONES_TASK_USER = cq.conf.ERIGONES_TASK_USER
 
 
@@ -397,7 +398,7 @@ def vm_status_current_cb(result, task_id, vm_uuid=None, force_change=False):
 
     if rc != 0:
         logger.error('Found nonzero returncode in result from GET vm_status(%s). Error: %s', vm_uuid, stderr)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (rc, stderr))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(rc, stderr))
 
     line = stdout.strip().split(':')
     result['status'] = line[0]
@@ -496,7 +497,7 @@ def vm_status_cb(result, task_id, vm_uuid=None):
         else:
             _vm_status_cb_failed(result, task_id, vm)
 
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
     _save_vm_status(task_id, vm, new_status, change_time=change_time)
     task_log_cb_success(result, task_id, vm=vm, **result['meta'])

@@ -15,7 +15,7 @@ logger = getLogger(__name__)
 Service = namedtuple('Service', ('name', 'desc', 'os_services'))
 
 
-class _ServiceControl(object):
+class _ServiceControl:
     """
     Danube Cloud service control base class.
     """
@@ -154,7 +154,7 @@ class NodeServiceControl(_ServiceControl):
 
     def __init__(self, node, **kwargs):
         self.node = node
-        super(NodeServiceControl, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def _execute_cmd(self, cmd, **kwargs):
         """Run a worker panel command and return the command dict"""
@@ -192,7 +192,7 @@ class SystemReloadThread(Thread):
         self.reason = reason
         self.last_service = self._get_last_service(self.request)
         self.sctrl = ServiceControl()
-        super(SystemReloadThread, self).__init__(name='system-reload-thread')
+        super().__init__(name='system-reload-thread')
 
     @staticmethod
     def _get_last_service(request):

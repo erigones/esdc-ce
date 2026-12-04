@@ -1,6 +1,6 @@
 from django.db import models, connections
 from django.db.models import Q
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from logging import getLogger
@@ -10,7 +10,7 @@ from pdns.models.domainmetadata import TsigKey
 logger = getLogger(__name__)
 
 
-class EmptyDomainOwner(object):
+class EmptyDomainOwner:
     """
     Dummy model used as the owner attribute in case the domain.id is NULL.
     """
@@ -20,9 +20,8 @@ class EmptyDomainOwner(object):
     def __str__(self):
         return ''
 
-    def __nonzero__(self):
+    def __bool__(self):
         return False
-    __bool__ = __nonzero__
 
 
 class Domain(models.Model):
@@ -95,7 +94,7 @@ class Domain(models.Model):
                               help_text='This describes the master nameserver from which this domain should be slaved.')
     last_check = models.IntegerField(_('Last check'), null=True, default=None,
                                      help_text='Last time this domain was checked for freshness.')
-    type = models.CharField(_('Type'), max_length=6, db_index=True, choices=TYPE, help_text='Type of the domain.')
+    type = models.CharField(_('Type'), max_length=10, db_index=True, choices=TYPE, help_text='Type of the domain.')
     notified_serial = models.IntegerField(_('Notified serial'), null=True, default=None,
                                           help_text='The last notified serial of a master domain. '
                                                     'This is updated from the SOA record of the domain.')
@@ -229,9 +228,9 @@ class Domain(models.Model):
     @classmethod
     def send_pg_notify(cls, cursor):
         logger.info('Sending pg_notify() with channel "%s" and payload "%s"' %
-                (cls.pg_notify_channel, cls.pg_notify_payload))
+                    (cls.pg_notify_channel, cls.pg_notify_payload))
         # noinspection SqlDialectInspection,SqlNoDataSourceInspection
-        cursor.execute("select pg_notify('%s', '%s')" % (cls.pg_notify_channel, cls.pg_notify_payload))
+        cursor.execute("select pg_notify('{}', '{}')".format(cls.pg_notify_channel, cls.pg_notify_payload))
 
     # noinspection PyUnusedLocal
     @classmethod

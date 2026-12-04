@@ -29,12 +29,9 @@ Handling of media types, as found in HTTP Content-Type and Accept headers.
 
 See http://www.w3.org/Protocols/rfc2616/rfc2616-sec3.html#sec3.7
 """
-from __future__ import unicode_literals
 
-from django.http.multipartparser import parse_header
-from django.utils.encoding import python_2_unicode_compatible
 
-from api.settings import HTTP_HEADER_ENCODING
+from django.utils.http import parse_header_parameters as parse_header
 
 
 def media_type_matches(lhs, rhs):
@@ -69,18 +66,17 @@ def order_by_precedence(media_type_lst):
     return [media_types for media_types in ret if media_types]
 
 
-@python_2_unicode_compatible
-class MediaType(object):
+class MediaType:
     def __init__(self, media_type_str):
         if media_type_str is None:
             media_type_str = ''
         self.orig = media_type_str
-        self.full_type, self.params = parse_header(media_type_str.encode(HTTP_HEADER_ENCODING))
+        self.full_type, self.params = parse_header(media_type_str)
         self.main_type, sep, self.sub_type = self.full_type.partition('/')
 
     def match(self, other):
         """Return true if this MediaType satisfies the given MediaType."""
-        for key in self.params.keys():
+        for key in list(self.params.keys()):
             if key != 'q' and other.params.get(key, None) != self.params.get(key, None):
                 return False
 
@@ -106,7 +102,7 @@ class MediaType(object):
         return 3
 
     def __str__(self):
-        ret = "%s/%s" % (self.main_type, self.sub_type)
-        for key, val in self.params.items():
-            ret += "; %s=%s" % (key, val)
+        ret = "{}/{}".format(self.main_type, self.sub_type)
+        for key, val in list(self.params.items()):
+            ret += "; {}={}".format(key, val)
         return ret

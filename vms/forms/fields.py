@@ -2,8 +2,7 @@ import uuid
 
 from django.forms.fields import CharField
 from django.core.exceptions import ValidationError
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import text_type, string_types
+from django.utils.translation import gettext_lazy as _
 
 __all__ = ('UUIDField', 'CommaSeparatedUUIDField')
 
@@ -22,7 +21,7 @@ class UUIDField(CharField):
         return value
 
     def to_python(self, value):
-        value = super(UUIDField, self).to_python(value)
+        value = super().to_python(value)
         if value in self.empty_values:
             return None
         if not isinstance(value, uuid.UUID):
@@ -43,16 +42,16 @@ class CommaSeparatedUUIDField(CharField):
 
     def prepare_value(self, value):
         if isinstance(value, (list, tuple)):
-            return ','.join(map(text_type, value))
+            return ','.join(map(str, value))
         return value
 
     def to_python(self, value):
-        value = super(CommaSeparatedUUIDField, self).to_python(value)
+        value = super().to_python(value)
         if value in self.empty_values:
             return []
-        if isinstance(value, string_types):
+        if isinstance(value, str):
             value = value.split(',')
         try:
-            return map(uuid.UUID, value)
+            return list(map(uuid.UUID, value))
         except ValueError:
             raise ValidationError(self.error_messages['invalid'], code='invalid')

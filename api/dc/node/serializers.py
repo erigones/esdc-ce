@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core import validators
 
 from api import serializers as s
@@ -25,7 +25,7 @@ class DcNodeSerializer(s.InstanceSerializer):
     ram_kvm_overhead = s.IntegerField(read_only=True)
 
     def __init__(self, request, instance, *args, **kwargs):
-        super(DcNodeSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
         if not kwargs.get('many', False):
             # Maximum = node resources
             cpu_n, ram_n, disk_n = instance.node.resources
@@ -69,7 +69,7 @@ class DcNodeSerializer(s.InstanceSerializer):
 
     def detail_dict(self, **kwargs):
         # Add dc into detail dict
-        details = super(DcNodeSerializer, self).detail_dict()
+        details = super().detail_dict()
         details['dc'] = self.request.dc
 
         return details

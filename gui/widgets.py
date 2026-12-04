@@ -3,10 +3,9 @@ import phonenumbers
 
 from django import forms
 from django.forms import widgets
-from django.utils import six
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from frozendict import frozendict
 from taggit.forms import TagWidget as _TagWidget
 
@@ -34,7 +33,7 @@ def edit_string_for_items(array, escape_space=True, escape_comma=True, sort=Fals
     """Like taggit.utils.edit_string_for_tags, but with list/tuple as input and without sorting"""
     items = []
     for i in array:
-        if not isinstance(i, six.string_types):
+        if not isinstance(i, str):
             i = str(i)
         if escape_space and ' ' in i:
             items.append('"%s"' % i)
@@ -64,7 +63,7 @@ class _DefaultAttrsWidget(widgets.Widget):
         else:
             defaults = attrs
 
-        super(_DefaultAttrsWidget, self).__init__(attrs=defaults)
+        super().__init__(attrs=defaults)
 
         if self.default_class:
             self.attrs['class'] = (self.default_class + ' ' + self.attrs.get('class', '')).rstrip()
@@ -77,40 +76,40 @@ class ArrayWidget(_DefaultAttrsWidget, widgets.TextInput):
         self.tags = kwargs.pop('tags', False)
         self.escape_space = kwargs.pop('escape_space', True)
         self.escape_comma = kwargs.pop('escape_comma', True)
-        super(ArrayWidget, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def build_attrs(self, *args, **kwargs):
         if self.tag_choices:
             tags = json.dumps(self.tag_choices, indent=None, cls=JSONEncoder)
             kwargs['data-tags-choices'] = mark_safe(conditional_escape(tags))
 
-        return super(ArrayWidget, self).build_attrs(*args, **kwargs)
+        return super().build_attrs(*args, **kwargs)
 
-    def render(self, name, value, attrs=None):
-        if value is not None and not isinstance(value, six.string_types):
+    def render(self, name, value, attrs=None, renderer=None):
+        if value is not None and not isinstance(value, str):
             value = edit_string_for_items(value, escape_space=self.escape_space, escape_comma=self.escape_comma,
                                           sort=self.tags)
-        return super(ArrayWidget, self).render(name, value, attrs=attrs)
+        return super().render(name, value, attrs=attrs, renderer=renderer)
 
 
 class ArrayAreaWidget(_DefaultAttrsWidget, widgets.Textarea):
     default_attrs = frozendict({'rows': 3, 'cols': 40})
     default_class = 'input-array'
 
-    def render(self, name, value, attrs=None):
-        if value is not None and not isinstance(value, six.string_types):
+    def render(self, name, value, attrs=None, renderer=None):
+        if value is not None and not isinstance(value, str):
             value = json.dumps(value, indent=4, ensure_ascii=False)
-        return super(ArrayAreaWidget, self).render(name, value, attrs=attrs)
+        return super().render(name, value, attrs=attrs, renderer=renderer)
 
 
 class DictWidget(_DefaultAttrsWidget, widgets.Textarea):
     default_attrs = frozendict({'rows': 4, 'cols': 40})
     default_class = 'input-mdata'
 
-    def render(self, name, value, attrs=None):
-        if value is not None and not isinstance(value, six.string_types):
+    def render(self, name, value, attrs=None, renderer=None):
+        if value is not None and not isinstance(value, str):
             value = json.dumps(value, indent=4, ensure_ascii=False)
-        return super(DictWidget, self).render(name, value, attrs=attrs)
+        return super().render(name, value, attrs=attrs, renderer=renderer)
 
 
 class NumberInput(_DefaultAttrsWidget, widgets.Input):
@@ -159,10 +158,10 @@ class TelPrefixSelect(widgets.Select):
     """
     # noinspection PyUnusedLocal
     def __init__(self, attrs=None, choices=()):
-        super(TelPrefixSelect, self).__init__(attrs=attrs, choices=UserProfile.PHONE_PREFIXES)
+        super().__init__(attrs=attrs, choices=UserProfile.PHONE_PREFIXES)
 
-    def build_attrs(self, extra_attrs=None, **kwargs):
-        attrs = super(TelPrefixSelect, self).build_attrs(extra_attrs=extra_attrs, **kwargs)
+    def build_attrs(self, base_attrs, extra_attrs=None):
+        attrs = super().build_attrs(base_attrs, extra_attrs)
         attrs['class'] = 'input-select2'
         attrs.pop('maxlength', None)
         return attrs
@@ -182,7 +181,7 @@ class TelPrefixInput(widgets.MultiWidget):
         if attrs:
             self.erase_on_empty_input = attrs.pop('erase_on_empty_input', False)
         multi_widgets = [TelPrefixSelect(attrs=attrs), TelInput(attrs=attrs)]
-        super(TelPrefixInput, self).__init__(multi_widgets, attrs=attrs)
+        super().__init__(multi_widgets, attrs=attrs)
 
     def decompress(self, value):
         if value:
@@ -197,7 +196,7 @@ class TelPrefixInput(widgets.MultiWidget):
         return [None, None]
 
     def value_from_datadict(self, data, files, name):
-        values = super(TelPrefixInput, self).value_from_datadict(data, files, name)
+        values = super().value_from_datadict(data, files, name)
         if self.erase_on_empty_input and not values[1]:
             return ''
         else:
@@ -208,7 +207,7 @@ def clean_international_phonenumber(value):
     """
     Validate phone number taken from TelPrefixInput and return in format suitable for our DB.
     """
-    invalid_number_message = _(u'The phone number entered is not valid.')
+    invalid_number_message = _('The phone number entered is not valid.')
 
     try:
         num = phonenumbers.parse(value)
@@ -229,4 +228,4 @@ class TagWidget(_TagWidget):
             tags = json.dumps(self.tag_choices, indent=None, cls=JSONEncoder)
             kwargs['data-tags-choices'] = mark_safe(conditional_escape(tags))
 
-        return super(TagWidget, self).build_attrs(*args, **kwargs)
+        return super().build_attrs(*args, **kwargs)

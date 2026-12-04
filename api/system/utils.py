@@ -6,7 +6,7 @@ import ipaddress
 def _get_local_netinfo(iface):
     ifconfig = netifaces.ifaddresses(iface)[netifaces.AF_INET][0]
     ifconfig['gateway'] = netifaces.gateways()['default'][netifaces.AF_INET][0]
-    ip = ipaddress.ip_interface(u'%s/%s' % (ifconfig['addr'], ifconfig['netmask']))
+    ip = ipaddress.ip_interface('{}/{}'.format(ifconfig['addr'], ifconfig['netmask']))
     ifconfig['network'] = str(ip.network.network_address)
     ifconfig['iface'] = iface
 

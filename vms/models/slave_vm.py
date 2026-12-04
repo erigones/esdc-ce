@@ -1,5 +1,5 @@
 from django.db import models, transaction
-from django.utils.translation import ugettext_noop, ugettext_lazy as _
+from django.utils.translation import gettext_noop, gettext_lazy as _
 
 # noinspection PyProtectedMember
 from vms.models.base import _JsonPickleModel
@@ -19,16 +19,20 @@ class SlaveVm(_JsonPickleModel):
     ON = 2
 
     SYNC_STATUS = (
-        (DIS, ugettext_noop('disabled')),
-        (OFF, ugettext_noop('paused')),
-        (ON, ugettext_noop('enabled')),
+        (DIS, gettext_noop('disabled')),
+        (OFF, gettext_noop('paused')),
+        (ON, gettext_noop('enabled')),
     )
 
-    vm = models.OneToOneField(Vm)
-    master_vm = models.ForeignKey(Vm, related_name='slave_vm', verbose_name=_('Master server'))
-    name = models.CharField(_('Slave name'), max_length=24, blank=True, default='', db_index=True)
-    sync_status = models.SmallIntegerField(_('Replication status'), choices=SYNC_STATUS, default=DIS)
-    last_sync = models.DateTimeField(_('Last synced'), null=True, blank=True, default=None)
+    vm = models.OneToOneField(Vm, on_delete=models.CASCADE)
+    master_vm = models.ForeignKey(
+        Vm, on_delete=models.CASCADE, related_name='slave_vm', verbose_name=_('Master server'))
+    name = models.CharField(_('Slave name'), max_length=24,
+                            blank=True, default='', db_index=True)
+    sync_status = models.SmallIntegerField(
+        _('Replication status'), choices=SYNC_STATUS, default=DIS)
+    last_sync = models.DateTimeField(
+        _('Last synced'), null=True, blank=True, default=None)
 
     class Meta:
         app_label = 'vms'
@@ -51,14 +55,15 @@ class SlaveVm(_JsonPickleModel):
                     setattr(slave_vm, attname, getattr(master_vm, attname))
 
             # Replace master uuid in json with slave uuid
-            self.json = slave_vm.json.load(slave_vm.json.dump().replace(master_vm.uuid, slave_vm.uuid))
+            self.json = slave_vm.json.load(
+                slave_vm.json.dump().replace(master_vm.uuid, slave_vm.uuid))
 
-            super(SlaveVm, self).__init__(*args, **kwargs)
+            super().__init__(*args, **kwargs)
             self.master_vm = master_vm
             self.vm = slave_vm
             self.vm.status = Vm.NOTCREATED  # otherwise vm.delete() wouldn't work
         else:
-            super(SlaveVm, self).__init__(*args, **kwargs)
+            super().__init__(*args, **kwargs)
 
     def __unicode__(self):
         return '%s' % self.vm
@@ -70,11 +75,11 @@ class SlaveVm(_JsonPickleModel):
                 self.vm.save(**kwargs)
                 self.master_vm.add_slave_vm(self.vm)
                 self.master_vm.save(update_fields=('slave_vms', 'changed'))
-                ret = super(SlaveVm, self).save()
+                ret = super().save()
                 self.vm.lock()
                 return ret
         else:
-            return super(SlaveVm, self).save(**kwargs)
+            return super().save(**kwargs)
 
     # noinspection PyUnusedLocal
     @staticmethod
@@ -178,17 +183,18 @@ class SlaveVm(_JsonPickleModel):
     @classmethod
     def get_rep_hostname(cls, hostname, rep_id):
         """Compose slave VM hostname from replication identifier"""
-        return '%s%s-%s' % (cls.REPLICA_PREFIX, rep_id, hostname)
+        return '{}{}-{}'.format(cls.REPLICA_PREFIX, rep_id, hostname)
 
     def set_rep_hostname(self):
         """Set replication hostname"""
         assert self.rep_id is not None
-        self.hostname = self.get_rep_hostname(self.master_vm.hostname, self.rep_id)
+        self.hostname = self.get_rep_hostname(
+            self.master_vm.hostname, self.rep_id)
 
     @classmethod
     def get_migration_hostname(cls, hostname):
         """Create ghost VM hostname"""
-        return '%s%s' % (cls.MIGRATION_PREFIX, hostname)
+        return '{}{}'.format(cls.MIGRATION_PREFIX, hostname)
 
     def set_migration_hostname(self):
         """Set ghost VM hostname"""
@@ -243,7 +249,8 @@ class SlaveVm(_JsonPickleModel):
 
         new_vm, old_vm = self.vm, self.master_vm  # Save VM objects
         new_vm.info = old_vm.info  # Sync zabbix, node_history and other stuff
-        new_vm.update_node_history(orig_node=old_vm.node)  # Preserve node history (simulate node change)
+        # Preserve node history (simulate node change)
+        new_vm.update_node_history(orig_node=old_vm.node)
         # Exchanged uptime and datetime information
         new_vm.uptime, old_vm.uptime = old_vm.uptime, new_vm.uptime
         new_vm.uptime_changed, old_vm.uptime_changed = old_vm.uptime_changed, new_vm.uptime_changed
@@ -275,7 +282,8 @@ class SlaveVm(_JsonPickleModel):
                 rel_set.update(**{rel.field.name: new_vm})
 
             # Update task log entries
-            TaskLogEntry.objects.filter(object_pk=old_vm.pk).update(object_pk=new_vm.pk)
+            TaskLogEntry.objects.filter(
+                object_pk=old_vm.pk).update(object_pk=new_vm.pk)
 
         # Recalculate node resources after failover
         if not self.reserve_resources:
@@ -290,12 +298,13 @@ class SlaveVm(_JsonPickleModel):
         vm_disk_ns_map = vm.get_node_storages_disk_map()
         res = {}
 
-        for real_disk_id, ns in vm_disk_ns_map.items():
-            res[real_disk_id] = vm.snapshot_set.filter(disk_id=real_disk_id).update(zpool=ns)
+        for real_disk_id, ns in list(vm_disk_ns_map.items()):
+            res[real_disk_id] = vm.snapshot_set.filter(
+                disk_id=real_disk_id).update(zpool=ns)
 
         if res:  # Update node storage snapshot size counters
             nss = set(nss)
-            nss.update(vm_disk_ns_map.values())
+            nss.update(list(vm_disk_ns_map.values()))
 
             for ns in nss:
                 ns.save(update_resources=True, update_dcnode_resources=True, recalculate_vms_size=False,

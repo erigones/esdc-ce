@@ -33,13 +33,12 @@ Simple response classes used mainly by internal api views.
 
 Have a look in to api.task.response for more response classes and wider information about API response convention.
 """
-from __future__ import unicode_literals
+
+
+from http.client import responses
 
 from django.http import HttpResponse
 from django.template.response import SimpleTemplateResponse
-from django.utils import six
-# noinspection PyUnresolvedReferences
-from django.utils.six.moves.http_client import responses
 
 from api import status
 from api.renderers import JSONRenderer
@@ -59,14 +58,14 @@ class Response(SimpleTemplateResponse):
         Setting 'renderer' and 'media_type' will typically be deferred,
         For example being set automatically by the `APIView`.
         """
-        super(Response, self).__init__(None, status=status)
+        super().__init__(None, status=status)
         self.data = data
         self.template_name = template_name
         self.exception = exception
         self.content_type = content_type
 
         if headers:
-            for name, value in six.iteritems(headers):
+            for name, value in headers.items():
                 self[name] = value
 
         if request:
@@ -88,14 +87,14 @@ class Response(SimpleTemplateResponse):
         content_type = self.content_type
 
         if content_type is None and charset is not None:
-            content_type = "{0}; charset={1}".format(media_type, charset)
+            content_type = f"{media_type}; charset={charset}"
         elif content_type is None:
             content_type = media_type
         self['Content-Type'] = content_type
 
         ret = renderer.render(self.data, accepted_media_type, context)
 
-        if isinstance(ret, six.text_type):
+        if isinstance(ret, str):
             assert charset, 'renderer returned unicode, and did not specify a charset value.'
             return bytes(ret.encode(charset))
 
@@ -118,7 +117,7 @@ class Response(SimpleTemplateResponse):
         """
         Remove attributes from the response that shouldn't be cached.
         """
-        state = super(Response, self).__getstate__()
+        state = super().__getstate__()
 
         for key in ('accepted_renderer', 'renderer_context', 'resolver_match', 'client', 'request',
                     'json', 'wsgi_request'):
@@ -143,7 +142,7 @@ class Response(SimpleTemplateResponse):
         except AttributeError:
             pass
 
-        for key, val in headers.items():
+        for key, val in list(headers.items()):
             self[key] = val
 
 
@@ -156,7 +155,7 @@ class BadRequestResponse(Response):
         msg = {'detail': detail}
         if 'status' not in kwargs:
             kwargs['status'] = status.HTTP_400_BAD_REQUEST
-        super(BadRequestResponse, self).__init__(msg, *args, **kwargs)
+        super().__init__(msg, *args, **kwargs)
 
 
 class OKRequestResponse(Response):
@@ -168,7 +167,7 @@ class OKRequestResponse(Response):
         msg = {'detail': detail}
         if 'status' not in kwargs:
             kwargs['status'] = status.HTTP_200_OK
-        super(OKRequestResponse, self).__init__(msg, *args, **kwargs)
+        super().__init__(msg, *args, **kwargs)
 
 
 class JSONResponse(HttpResponse):
@@ -178,4 +177,4 @@ class JSONResponse(HttpResponse):
     def __init__(self, data, **kwargs):
         content = JSONRenderer().render(data)
         kwargs['content_type'] = 'application/json'
-        super(JSONResponse, self).__init__(content, **kwargs)
+        super().__init__(content, **kwargs)

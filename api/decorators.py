@@ -32,7 +32,7 @@ There are also various decorators for setting the API policies on function
 based views, as well as the `@detail_route` and `@list_route` decorators, which are
 used to annotate methods on viewsets that should be included by routers.
 """
-from __future__ import unicode_literals
+
 
 import types
 from time import time, sleep
@@ -41,8 +41,6 @@ from functools import wraps, partial
 
 from django.conf import settings
 from django.http import Http404
-from django.utils import six
-from django.utils.decorators import available_attrs
 from django.core.exceptions import PermissionDenied
 
 from api.views import View
@@ -66,7 +64,7 @@ def api_view(http_method_names=None):
 
         # noinspection PyPep8Naming
         WrappedAPIView = type(
-            six.PY3 and 'WrappedAPIView' or b'WrappedAPIView',
+            'WrappedAPIView',
             (View,),
             {'__doc__': func.__doc__}
         )
@@ -79,7 +77,7 @@ def api_view(http_method_names=None):
         #     WrappedAPIView.__doc__ = func.doc    <--- Not possible to do this
 
         # api_view applied without (method_names)
-        assert not(isinstance(http_method_names, types.FunctionType)), \
+        assert not (isinstance(http_method_names, types.FunctionType)), \
             '@api_view missing list of allowed HTTP methods'
 
         # api_view applied with eg. string instead of list of strings
@@ -272,7 +270,7 @@ def catch_exception(fun):
     Used as decorator to catch all exceptions and log them without breaking the inner function.
     Can be disabled by using the fail_silently keyword argument, which won't be passed to inner function.
     """
-    @wraps(fun, assigned=available_attrs(fun))
+    @wraps(fun)
     def wrap(*args, **kwargs):
         if kwargs.pop('fail_silently', True):
             try:
@@ -292,7 +290,7 @@ def catch_api_exception(fun):
     """
     from api.task.utils import task_log_exception  # circular imports
 
-    @wraps(fun, assigned=available_attrs(fun))
+    @wraps(fun)
     def wrap(*args, **kwargs):
         try:
             return fun(*args, **kwargs)
@@ -319,7 +317,7 @@ def lock(timeout=settings.API_LOCK_TIMEOUT, key_args=(), key_kwargs=(), wait_for
     Ensure that the decorated function does not run in parallel with the same function and arguments.
     """
     def wrap(fun):
-        @wraps(fun, assigned=available_attrs(fun))
+        @wraps(fun)
         def inner(*args, **kwargs):
             if bound:
                 params = args[1:]  # The first parameter is a "self" object

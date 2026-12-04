@@ -9,15 +9,15 @@ View signals are generated when the view function is finishing, just before call
 """
 VIEW_SIGNAL_ARGS = ('request', 'context')
 
-view_vm_details = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_vm_snapshot = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_vm_backup = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_vm_console = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_vm_monitoring = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_vm_tasklog = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_faq = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_node_list = Signal(providing_args=VIEW_SIGNAL_ARGS)
-view_node_details = Signal(providing_args=VIEW_SIGNAL_ARGS)
+view_vm_details = Signal()
+view_vm_snapshot = Signal()
+view_vm_backup = Signal()
+view_vm_console = Signal()
+view_vm_monitoring = Signal()
+view_vm_tasklog = Signal()
+view_faq = Signal()
+view_node_list = Signal()
+view_node_details = Signal()
 
 """
 Partial view signals
@@ -28,12 +28,12 @@ View signals that are generated for particular purpose to update certain functio
 """
 Signal that is called when collect_view_data is called, eg. every template generation.
 """
-view_data_collected = Signal(providing_args=VIEW_SIGNAL_ARGS)
+view_data_collected = Signal()
 
 """
 Signal that is called when generating navigation.
 """
-navigation_initialized = Signal(providing_args=['request', 'nav'])
+navigation_initialized = Signal()
 
 """
 These signals are called after relationship changes among Dc, User and Role models.

@@ -1,6 +1,5 @@
 from logging import CRITICAL, getLevelName
 from functools import wraps
-from django.utils.decorators import available_attrs
 from celery import states
 from celery.utils.log import get_task_logger
 
@@ -15,7 +14,7 @@ class DetailLog(list):
     List-like object for collecting log lines for task log detail.
     """
     def __init__(self, task_id, msg, obj=None):
-        super(DetailLog, self).__init__()
+        super().__init__()
         self.task_id = task_id
         self.msg = msg
         self.obj = obj
@@ -25,7 +24,7 @@ class DetailLog(list):
         return self.append((level, message))
 
     def get_detail(self):
-        return '\n'.join('%s: %s' % (getLevelName(level), message) for level, message in self)
+        return '\n'.join('{}: {}'.format(getLevelName(level), message) for level, message in self)
 
     @catch_exception
     def save(self, status):
@@ -58,7 +57,7 @@ def save_task_log(msg):
     responsible for creating a task log entry after the monitoring task is finished.
     """
     def wrap(fun):
-        @wraps(fun, assigned=available_attrs(fun))
+        @wraps(fun)
         def inner(task_id, sender, **kwargs):
             logger.info('Primary task %s issued a secondary mgmt monitoring task %s', sender, task_id)
             status = None

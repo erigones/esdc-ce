@@ -14,7 +14,7 @@ class Paginator(DjangoPaginator):
     invalid_page_message = 'Invalid page.'
 
     def __init__(self, request, object_list, per_page, **kwargs):
-        super(Paginator, self).__init__(object_list, per_page, **kwargs)
+        super().__init__(object_list, per_page, **kwargs)
         self._page = None
         self.request = request
 

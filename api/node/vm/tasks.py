@@ -40,7 +40,7 @@ def harvest_vm_cb(result, task_id, node_uuid=None):
 
     if result.pop('returncode', None) != 0 or err:
         logger.error('Found nonzero returncode in result from harvest_vm(%s). Error: %s', node, err)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], err))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], err))
 
     for json in result.pop('stdout', '').split('||||'):
         json = json.strip()
@@ -68,7 +68,7 @@ def harvest_vm_cb(result, task_id, node_uuid=None):
         except Exception as e:
             logger.exception(e)
             logger.error('Could not load VM from json:\n"""%s"""', json)
-            err_msg = 'Could not load server %s. Error: %s' % (vm_uuid, e)
+            err_msg = 'Could not load server {}. Error: {}'.format(vm_uuid, e)
             task_log_cb_error({'message': err_msg}, task_id, obj=node, **result['meta'])
             vms_err.append(vm_uuid)
         else:
@@ -84,7 +84,7 @@ def harvest_vm_cb(result, task_id, node_uuid=None):
 
     if vms or not vms_err:
         if vms:
-            result['message'] = 'Successfully harvested %s server(s) (%s)' % (len(vms), ','.join(vms))
+            result['message'] = 'Successfully harvested {} server(s) ({})'.format(len(vms), ','.join(vms))
         else:
             result['message'] = 'No new server found'
 

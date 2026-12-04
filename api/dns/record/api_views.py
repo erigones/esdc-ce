@@ -1,6 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.status import HTTP_201_CREATED
 from api.api_views import APIView
@@ -27,7 +27,7 @@ class RecordView(APIView):
     order_by_field_map = {'changed': 'change_date'}
 
     def __init__(self, request, domain_name, record_id, data, record=None, task_id=None, related_obj=None):
-        super(RecordView, self).__init__(request)
+        super().__init__(request)
         self.domain_name = domain_name
         self.record_id = record_id
         self.data = data

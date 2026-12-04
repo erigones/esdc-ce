@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from django.db import models
 from django.core.cache import cache
@@ -87,7 +87,7 @@ class Dc(_AclMixin, _VirtModel, _JsonPickleModel, _CacheModel, _UserTasksModel):
 
     def get_user_permissions(self, user):
         """Return set of user permissions in this DC"""
-        if not user.is_authenticated():
+        if not user.is_authenticated:
             return frozenset()
         return user.get_dc_permissions(self)
 
@@ -152,7 +152,7 @@ class DomainDc(models.Model):
     M2N table for DCs and Domains, because both models are in separate databases.
     This relationship should be in pdns.models.Domain, but the public DNS project does not need it.
     """
-    dc = models.ForeignKey(Dc)
+    dc = models.ForeignKey(Dc, on_delete=models.CASCADE)
     domain_id = models.IntegerField(db_index=True)
 
     class Meta:

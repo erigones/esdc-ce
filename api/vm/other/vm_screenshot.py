@@ -14,7 +14,7 @@ class VmScreenshot(APIView):
     api.vm.other.views.vm_screenshot
     """
     def __init__(self, request, hostname_or_uuid, data):
-        super(VmScreenshot, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.data = data
         self.vm = get_vm(request, hostname_or_uuid, exists_ok=True, noexists_fail=True)
@@ -42,8 +42,8 @@ class VmScreenshot(APIView):
             raise VmIsNotOperational
 
         apiview = {'view': 'vm_screenshot', 'method': request.method, 'hostname': vm.hostname}
-        cmd = 'vmadm sysrq %s nmi >&2 && sleep 0.5 && vmadm sysrq %s screenshot >&2 && \
-cat /%s/%s/root/tmp/vm.ppm' % (vm.uuid, vm.uuid, vm.zpool, vm.uuid)
+        cmd = 'vmadm sysrq {} nmi >&2 && sleep 0.5 && vmadm sysrq {} screenshot >&2 && \
+cat /{}/{}/root/tmp/vm.ppm'.format(vm.uuid, vm.uuid, vm.zpool, vm.uuid)
         lock = 'vm_screenshot vm:%s' % vm.uuid
         meta = {'output': {'returncode': 'returncode', 'stderr': 'message', 'stdout': 'image'},
                 'replace_stderr': ((vm.uuid, vm.hostname),),

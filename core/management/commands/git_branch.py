@@ -21,7 +21,7 @@ class Command(DanubeCloudCommand):
         with lcd(app_path):
             self.local('git pull && git checkout %s' % branch)
 
-        self.display('%s has been successfully switched to tag/branch %s.' % (app, branch), color='green')
+        self.display('{} has been successfully switched to tag/branch {}.'.format(app, branch), color='green')
 
     def switch_branch(self, branch):
         try:

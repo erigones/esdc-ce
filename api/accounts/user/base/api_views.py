@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from django.db.models import Q
 from django.db import connection
@@ -24,7 +24,7 @@ class UserView(APIView):
     order_by_field_map = {'created': 'id'}
 
     def __init__(self, request, username, data, many=False):
-        super(UserView, self).__init__(request)
+        super().__init__(request)
         self.username = username
         self.data = data
         self.many = many

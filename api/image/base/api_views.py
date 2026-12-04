@@ -1,6 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 from django.core.exceptions import ObjectDoesNotExist
 
 from api.api_views import TaskAPIView
@@ -34,7 +34,7 @@ class ImageView(TaskAPIView):
     img_server = None
 
     def __init__(self, request, name, data):
-        super(ImageView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
 
@@ -148,7 +148,7 @@ class ImageView(TaskAPIView):
             img.delete()
         else:
             if recover_on_error:
-                for attr, value in img.backup.items():
+                for attr, value in list(img.backup.items()):
                     setattr(img, attr, value)
 
                 img.backup = {}  # Remove backup
@@ -209,8 +209,8 @@ class ImageView(TaskAPIView):
         # Set snapshot status to PENDING
         snap.save_status(snap.PENDING)
         # Build command
-        cmd_add = ' ; e=$?; cat %s/%s/manifest 2>&1; exit $e' % (self.img_server.datasets_dir, img.uuid)
-        cmd = 'esimg create -s %s@%s' % (snap.zfs_filesystem, snap.zfs_name)
+        cmd_add = ' ; e=$?; cat {}/{}/manifest 2>&1; exit $e'.format(self.img_server.datasets_dir, img.uuid)
+        cmd = 'esimg create -s {}@{}'.format(snap.zfs_filesystem, snap.zfs_name)
 
         if self.img_server.node != vm.node:
             cmd += ' -H %s' % vm.node.address

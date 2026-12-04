@@ -8,7 +8,7 @@
 #   Disable Housekeeper in zabbix_server.conf (HousekeepingFrequency=0)
 #
 
-from __future__ import print_function
+
 from datetime import datetime, timedelta
 import sys
 import psycopg2
@@ -64,17 +64,17 @@ db_connection = psycopg2.connect(database=db_name, user=db_user, password=db_pw,
 db_cursor = db_connection.cursor()
 
 # Create partitions
-for table_name, options in tables.items():
+for table_name, options in list(tables.items()):
     execute_sql('''SELECT zbx_provision_partitions(%s, %s, %s)''', (table_name, options[0], options[1]))
 
 if init:
     # Enable trigger
-    for table_name, options in tables.items():
+    for table_name, options in list(tables.items()):
         execute_sql('''SELECT zbx_enable_partitions(%s, %s)''', (table_name, options[0]))
 else:
     now = datetime.now()
     # Cleanup old partitions
-    for table_name, options in tables.items():
+    for table_name, options in list(tables.items()):
         cutoff = now - timedelta(days=get_days(options[0]) * options[1])
         execute_sql('''SELECT zbx_drop_old_partitions(%s, %s)''', (table_name, cutoff))
 

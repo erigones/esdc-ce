@@ -1,12 +1,9 @@
-from __future__ import absolute_import
-
 from logging import getLogger
 from time import sleep
-from six import iteritems
 
 try:
     # noinspection PyPep8Naming
-    import cPickle as pickle
+    import pickle as pickle
 except ImportError:
     import pickle
 
@@ -20,7 +17,7 @@ CHECK_TIMEOUT = cq.conf.ERIGONES_CHECK_USER_TASK_TIMEOUT
 logger = getLogger(__name__)
 
 
-class UserTasks(object):
+class UserTasks:
     """
     User tasks dict (with task_id as keys) stored in cache.
     """
@@ -36,7 +33,7 @@ class UserTasks(object):
         self.data = {}
 
     def __repr__(self):
-        return '<User: %s, Tasks: %s>' % (self.user_id, self.data.keys())
+        return '<User: {}, Tasks: {}>'.format(self.user_id, list(self.data.keys()))
 
     @classmethod
     def exists(cls, task_id):
@@ -83,7 +80,7 @@ class UserTasks(object):
         """Load pending user tasks from cache."""
         self.data.clear()
 
-        for task_id, task_info in iteritems(self.redis.hgetall(self.key)):
+        for task_id, task_info in self.redis.hgetall(self.key).items():
             self.data[task_id] = pickle.loads(task_info)
 
         return self.data

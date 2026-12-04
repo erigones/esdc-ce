@@ -31,7 +31,7 @@ class MonBaseView(APIView):
     mgmt_task_list = NotImplemented
 
     def __init__(self, request, name, data, dc_bound=True):
-        super(MonBaseView, self).__init__(request)
+        super().__init__(request)
         self.name = name
         self.data = data
         self.dc_bound = dc_bound
@@ -105,7 +105,7 @@ class MonBaseView(APIView):
 
     @classmethod
     def generate_cache_key_base(cls, dc_name, dc_bound, full=False, extended=False):
-        return '%s:%s:%s:full=%s:extended=%s' % (cls.api_view_name_list, dc_name, dc_bound, full, extended)
+        return '{}:{}:{}:full={}:extended={}'.format(cls.api_view_name_list, dc_name, dc_bound, full, extended)
 
     @classmethod
     def clear_cache(cls, dc_name, dc_bound, full=False, extended=False):

@@ -27,7 +27,7 @@ def node_vm_snapshot_sync_cb(result, task_id, nodestorage_id=None):
         msg = result.get('message', '') or data
         logger.error('Found nonzero returncode in result from PUT node_vm_snapshot_list(%s@%s). Error: %s',
                      ns.zpool, node.hostname, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
     node_snaps = parse_node_snaps(data)
     logger.info('Found %d snapshots on node storage %s@%s', len(node_snaps), ns.zpool, node.hostname)
@@ -50,7 +50,7 @@ def node_vm_snapshot_sync_cb(result, task_id, nodestorage_id=None):
 
     logger.info('Node storage %s@%s has %s bytes of replicated snapshots', ns.zpool, node.hostname, rep_snaps_size)
     logger.info('Node storage %s@%s has following internal/service snapshots: %s',
-                ns.zpool, node.hostname, node_snaps.keys())
+                ns.zpool, node.hostname, list(node_snaps.keys()))
     # Recalculate snapshot counters for all DCs
     ns.save(update_resources=True, update_dcnode_resources=True, recalculate_vms_size=False,
             recalculate_snapshots_size=True, recalculate_images_size=False, recalculate_backups_size=False,

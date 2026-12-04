@@ -6,17 +6,15 @@ Support for database lookups is missing.
 import uuid
 
 from django.core.exceptions import ValidationError
-from django.db.models import SubfieldBase
 from django.db.models.fields import Field, TextField
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import text_type, string_types, with_metaclass
+from django.utils.translation import gettext_lazy as _
 
 from vms.forms import fields as form_fields
 
 __all__ = ('UUIDField', 'CommaSeparatedUUIDField')
 
 
-class UUIDField(with_metaclass(SubfieldBase, Field)):
+class UUIDField(Field):
     """
     Django 1.8 UUID DB field (without support for native uuid column).
     """
@@ -28,7 +26,7 @@ class UUIDField(with_metaclass(SubfieldBase, Field)):
 
     def __init__(self, *args, **kwargs):
         kwargs['max_length'] = 32
-        super(UUIDField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def get_prep_value(self, value):
         if value is None:
@@ -48,21 +46,24 @@ class UUIDField(with_metaclass(SubfieldBase, Field)):
                 raise ValidationError(self.error_messages['invalid'], code='invalid', params={'value': value})
         return value
 
+    def from_db_value(self, value, expression, connection):
+        return self.to_python(value)
+
     def value_to_string(self, obj):
-        val = self._get_val_from_obj(obj)
+        val = getattr(obj, self.attname)
         if not val:
             return ''
-        return text_type(val)
+        return str(val)
 
     def formfield(self, **kwargs):
         defaults = {
             'form_class': form_fields.UUIDField,
         }
         defaults.update(kwargs)
-        return super(UUIDField, self).formfield(**defaults)
+        return super().formfield(**defaults)
 
 
-class CommaSeparatedUUIDField(with_metaclass(SubfieldBase, TextField)):
+class CommaSeparatedUUIDField(TextField):
     """
     Comma-separated UUID field.
     """
@@ -76,19 +77,22 @@ class CommaSeparatedUUIDField(with_metaclass(SubfieldBase, TextField)):
     def to_python(self, value):
         if not value:
             return []
-        if isinstance(value, string_types):
+        if isinstance(value, str):
             value = value.split(',')
-        return map(self._uuid_field.to_python, value)
+        return list(map(self._uuid_field.to_python, value))
+
+    def from_db_value(self, value, expression, connection):
+        return self.to_python(value)
 
     def value_to_string(self, obj):
-        val = self._get_val_from_obj(obj)
+        val = getattr(obj, self.attname)
         if not val:
             return ''
-        return ','.join(map(text_type, val))
+        return ','.join(map(str, val))
 
     def formfield(self, **kwargs):
         defaults = {
             'form_class': form_fields.CommaSeparatedUUIDField,
         }
         defaults.update(kwargs)
-        return super(CommaSeparatedUUIDField, self).formfield(**defaults)
+        return super().formfield(**defaults)

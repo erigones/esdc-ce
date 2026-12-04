@@ -3,8 +3,7 @@
 # GNU General Public License v3.0+ (see LICENSE-GPLv3.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
 # Apache License v2.0 (see LICENSE-APACHE2.txt or http://www.apache.org/licenses/LICENSE-2.0)
 
-from __future__ import absolute_import, division, print_function
-__metaclass__ = type
+
 
 ANSIBLE_METADATA = {
     'metadata_version': '1.1',
@@ -163,7 +162,7 @@ def run_module():
         detected_node_list_set = set()
         if corosync_conf_exists:
             try:
-                corosync_conf = open('/etc/corosync/corosync.conf', 'r')
+                corosync_conf = open('/etc/corosync/corosync.conf')
                 nodes = re.compile(r"node\s*\{([^}]+)\}", re.M + re.S)
                 re_nodes_list = nodes.findall(corosync_conf.read())
                 re_node_list_set = set()
@@ -176,7 +175,7 @@ def run_module():
                             re_node_list_set.add(','.join(rings))
 
                 detected_node_list_set = re_node_list_set
-            except IOError as e:
+            except OSError as e:
                 detected_node_list_set = set()
 
         # if there is no cluster configuration and cluster should be created do 'pcs cluster setup'

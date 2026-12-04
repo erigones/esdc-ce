@@ -1,11 +1,11 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core import validators
 
 from vms.models import BackupDefine, Backup, Node, NodeStorage
 from api import serializers as s
 from api.vm.utils import get_nodes, get_zpools
 # noinspection PyProtectedMember
-from api.vm.snapshot.serializers import DISK_ID_MIN, DISK_ID_MAX, DISK_ID_MAX_BHYVE, RETENTION_MAX, RETENTION_MIN, \
+from api.vm.snapshot.serializers import DISK_ID_MIN, DISK_ID_MAX_BHYVE, RETENTION_MAX, RETENTION_MIN, \
     _HideNodeSerializer
 
 
@@ -37,7 +37,7 @@ class BackupDefineSerializer(_HideNodeSerializer):
     def __init__(self, request, instance, *args, **kwargs):
         vm_template = kwargs.pop('vm_template', False)
         self._update_fields_ = list(self._update_fields_)
-        super(BackupDefineSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
 
         if not kwargs.get('many', False):
             dc_settings = request.dc.settings
@@ -133,7 +133,7 @@ class BackupSerializer(_HideNodeSerializer):
     note = s.SafeCharField(max_length=128, required=False)
 
     def __init__(self, request, instance, node_view=False, *args, **kwargs):
-        super(BackupSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
         if not node_view:
             del self.fields['dc']
 

@@ -28,7 +28,7 @@ class CallbackSerializer(serializers.Serializer):
     cb_method = serializers.ChoiceField(choices=REQUEST_METHODS, default='POST')
 
 
-class UserCallback(object):
+class UserCallback:
     """
     User callback associated with task ID.
     The callback is a dict with cb_method and cb_url keys (+optionally cb_log).

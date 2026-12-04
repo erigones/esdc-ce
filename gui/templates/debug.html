@@ -1,9 +1,9 @@
 <div id="debug">
   <p>
     {{ DEBUG.sql_queries|length }} Quer{{ DEBUG.sql_queries|pluralize:"y,ies" }}
-    {% ifnotequal DEBUG.sql_queries|length 0 %}
+    {% if DEBUG.sql_queries|length != 0 %}
     (<span style="cursor: pointer;" onclick="var s=document.getElementById('debug-query-table').style;s.display=s.display=='none'?'':'none';this.innerHTML=this.innerHTML=='Show'?'Hide':'Show';">Show</span>)
-    {% endifnotequal %}
+    {% endif %}
   </p>
   <table id="debug-query-table" style="display: none;" class="table table-bordered table-condensed">
     <thead>

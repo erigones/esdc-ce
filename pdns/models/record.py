@@ -4,8 +4,7 @@ from logging import getLogger
 from re import match
 
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import text_type
+from django.utils.translation import gettext_lazy as _
 from dns import reversename, exception
 
 from pdns.models.domain import Domain
@@ -107,10 +106,12 @@ class Record(models.Model):
 
     id = models.AutoField(primary_key=True, help_text='This field is used to easily manage the records with this '
                                                       'number as an unique handle.')
-    domain = models.ForeignKey(Domain, null=True, default=None, db_column='domain_id', to_field='id',  # Altered in SQL
-                               db_constraint=False,
-                               help_text='This field binds the current record to the unique handle(the id-field) in '
-                                         'the domains-table.')
+    domain = models.ForeignKey(
+        Domain, on_delete=models.CASCADE, null=True, default=None, db_column='domain_id',
+        to_field='id',  # Altered in SQL
+        db_constraint=False,
+        help_text='This field binds the current record to the unique handle(the id-field) in '
+                  'the domains-table.')
     name = models.CharField(_('Name'), max_length=255, null=True, default=None, db_index=True,
                             help_text='What URI the dns-server should pick up on. For example www.test.com.')
     type = models.CharField(_('Type'), max_length=6, null=True, default=None, choices=TYPE,
@@ -127,7 +128,8 @@ class Record(models.Model):
     disabled = models.BooleanField(_('Disabled?'), default=False,
                                    help_text='If set to true, this record is hidden from DNS clients, '
                                              'but can still be modified from the REST API.')
-    ordername = models.CharField(_('Ordername'), max_length=255, null=True, default=None)
+    ordername = models.CharField(
+        _('Ordername'), max_length=255, null=True, default=None)
     auth = models.BooleanField(_('Auth'), default=True)
 
     class Meta:
@@ -135,21 +137,21 @@ class Record(models.Model):
         verbose_name = _('Record')
         verbose_name_plural = _('Records')
         db_table = 'records'
-        index_together = (('name', 'type'),)
+        indexes = [models.Index(fields=("name", "type"))]
 
     def __unicode__(self):
-        return '%s (%s: %s)' % (self.id, self.type, self.name)
+        return '{} ({}: {})'.format(self.id, self.type, self.name)
 
     def save(self, *args, **kwargs):
         logger.info('Saving %s record "%s" with content "%s" on domain "%s"',
                     self.type, self.name, self.content, self.domain)
         self.change_date = epoch()
-        return super(Record, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         logger.info('Deleting %s record "%s" with content "%s" on domain "%s"',
                     self.type, self.name, self.content, self.domain)
-        return super(Record, self).delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)
 
     # noinspection PyShadowingBuiltins
     @classmethod
@@ -166,7 +168,8 @@ class Record(models.Model):
         name = name.lower()  # DB constraint c_lowercase_name
         logger.info('Deleting %s record "%s" on domain "%s"',
                     type, name, domain)
-        rec = cls.objects.get(name=name, type=type, domain_id=Domain.get_domain_id(domain))
+        rec = cls.objects.get(name=name, type=type,
+                              domain_id=Domain.get_domain_id(domain))
         return rec.delete()
 
     # noinspection PyShadowingBuiltins
@@ -175,7 +178,8 @@ class Record(models.Model):
         name = name.lower()  # DB constraint c_lowercase_name
         logger.info('Updating %s record "%s" with content "%s" on domain "%s"',
                     type, name, content, domain)
-        rec = cls.objects.get(name=name, type=type, domain_id=Domain.get_domain_id(domain))
+        rec = cls.objects.get(name=name, type=type,
+                              domain_id=Domain.get_domain_id(domain))
 
         if content is not None:
             rec.content = content
@@ -197,7 +201,8 @@ class Record(models.Model):
         except cls.DoesNotExist:
             logger.info('Adding %s record "%s" with content "%s" on domain "%s"',
                         type, name, content, domain)
-            rec = cls(domain_id=domain_id, name=name, type=type, content=content)
+            rec = cls(domain_id=domain_id, name=name,
+                      type=type, content=content)
 
             if ttl is None:
                 ttl = cls.TTL
@@ -224,10 +229,10 @@ class Record(models.Model):
             try:
                 ptr_cidr = domain.split('.', 1)[0]
                 rev_split = rev.split('.', 1)
-                return '%s.%s.%s' % (rev_split[0], ptr_cidr, rev_split[1])
+                return '{}.{}.{}'.format(rev_split[0], ptr_cidr, rev_split[1])
             except Exception as exc:
                 logger.error("Failed to compute classless delegated reverse domain entry (domain: %s; IP: %s). "
-                             "Falling back to normal reverse." %(domain, ipaddr))
+                             "Falling back to normal reverse." % (domain, ipaddr))
                 logger.exception(exc)
 
         # normal PTR domain
@@ -270,11 +275,11 @@ class Record(models.Model):
     @property
     def desc(self):
         """Return record description used in web templates"""
-        return text_type(self)
+        return str(self)
 
     @property
     def web_desc(self):
-        return '%s: %s' % (self.type, self.name)
+        return '{}: {}'.format(self.type, self.name)
 
     @property
     def changed(self):
@@ -291,7 +296,7 @@ class Record(models.Model):
     def full_content(self):
         """Nicer record content used in web templates"""
         if self.type in (self.MX, self.SRV) and self.content:
-            return '%s %s' % (self.prio, self.content)
+            return '{} {}'.format(self.prio, self.content)
         else:
             return self.content
 
@@ -303,12 +308,15 @@ class Record(models.Model):
             return
 
         try:
-            soa_rec = cls.objects.get(type=cls.SOA, domain_id=instance.domain.id)
+            soa_rec = cls.objects.get(
+                type=cls.SOA, domain_id=instance.domain.id)
         except cls.DoesNotExist:
-            logger.warning('SOA record does not exist! Not doing SOA increment.')
+            logger.warning(
+                'SOA record does not exist! Not doing SOA increment.')
             return
         except Domain.DoesNotExist:
-            logger.info('increment_SOA_serial: Domain does not exist. Ignoring SOA increment.')
+            logger.info(
+                'increment_SOA_serial: Domain does not exist. Ignoring SOA increment.')
             return
 
         soa_rec_content = soa_rec.content.split()

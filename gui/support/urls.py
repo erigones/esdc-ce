@@ -1,8 +1,9 @@
-from django.conf.urls import patterns, url
+from core.urlcompat import path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'gui.support.views',
 
-    url(r'^add_ticket/$', 'add_ticket', name='add_ticket'),
-    url(r'^add_ticket/submit/$', 'add_ticket_submit', name='add_ticket_submit'),
+    path('add_ticket/', 'add_ticket', name='add_ticket'),
+    path('add_ticket/submit/', 'add_ticket_submit', name='add_ticket_submit'),
 )

@@ -48,7 +48,7 @@ class VmStatus(APIView):
     )
 
     def __init__(self, request, hostname_or_uuid, action, data):
-        super(VmStatus, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.action = action
         self.data = data
@@ -62,7 +62,7 @@ class VmStatus(APIView):
     def zonecfg(self):
         """SmartOS VM zone configuration. Called after VM is created."""
         cfg = 'add fs;set dir=%s;set special=/iso;set type=lofs;add options [ro,nodevices];end' % settings.VMS_ISO_DIR
-        return "zonecfg -z %s '%s' >/dev/null 2>/dev/null" % (self.vm.uuid, cfg)
+        return "zonecfg -z {} '{}' >/dev/null 2>/dev/null".format(self.vm.uuid, cfg)
 
     @property
     def apiview(self):
@@ -84,7 +84,7 @@ class VmStatus(APIView):
 
         stdin = json_update.dump()
         logger.info('VM % is going to be updated with json """%s"""', vm, stdin)
-        update_cmd = 'vmadm update %s >&2; e=$?; vmadm get %s 2>/dev/null; ' % (vm.uuid, vm.uuid)
+        update_cmd = 'vmadm update {} >&2; e=$?; vmadm get {} 2>/dev/null; '.format(vm.uuid, vm.uuid)
         cmd = os_cmd + update_cmd + orig_cmd + '; exit $e'
 
         if pre_cmd:
@@ -93,11 +93,18 @@ class VmStatus(APIView):
         return cmd, stdin
 
     def _action_cmd(self, action, force=False, timeout=None):
-        cmd = 'vmadm %s %s' % (action, self.vm.uuid)
+        cmd = 'vmadm {} {}'.format(action, self.vm.uuid)
         if force:
             cmd += ' -F'
         elif timeout:
             cmd += ' -t %s' % timeout
+
+        if action in ('start', 'reboot'):
+            rshyve_cmd = self.vm.rshyve_cmd()
+            if rshyve_cmd:
+                # A reboot reopens /bhyve.zone, so refresh (or remove) the override first
+                cmd = rshyve_cmd + '; ' + cmd
+
         return cmd
 
     def _start_cmd(self, iso=None, iso2=None, once=False):
@@ -108,7 +115,7 @@ class VmStatus(APIView):
             self.detail = 'cdimage=%s' % iso.name
             cmd_dict = {
                 'uuid': vm.uuid,
-                'iso_path': '/%s/%s/root/iso' % (vm.zpool, vm.uuid),
+                'iso_path': '/{}/{}/root/iso'.format(vm.zpool, vm.uuid),
                 'iso_dir': settings.VMS_ISO_DIR,
                 'iso_name': iso.name,
                 'zonecfg': self.zonecfg,
@@ -157,7 +164,14 @@ class VmStatus(APIView):
             cmd.append('order=c')
             vm.last_cdimage = None
 
-        return ' '.join(cmd) % cmd_dict
+        cmd_str = ' '.join(cmd) % cmd_dict
+        rshyve_cmd = vm.rshyve_cmd()
+
+        if rshyve_cmd:
+            # Refresh the experimental rshyve override before the zone starts
+            cmd_str = rshyve_cmd + '; ' + cmd_str
+
+        return cmd_str
 
     def get_current_status(self, force_change=False):
         """Get current VM status"""

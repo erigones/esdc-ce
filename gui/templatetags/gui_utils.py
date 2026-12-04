@@ -113,7 +113,7 @@ def uptime(boottime):
 
 
 def _iconify(icon, text):
-    return '<span class="icontext"><i class="icon-%s"></i> %s</span>' % (icon, conditional_escape(text))
+    return '<span class="icontext"><i class="icon-{}"></i> {}</span>'.format(icon, conditional_escape(text))
 
 
 def _iconify_list(icon, items):
@@ -215,7 +215,7 @@ def append(value, item):
     return ''
 
 
-@register.assignment_tag
+@register.simple_tag
 def empty_list():
     return []
 
@@ -230,7 +230,7 @@ def urlfy(value):
     return value.replace('.', '-').lower()
 
 
-@register.assignment_tag
+@register.simple_tag
 def settings(option):
     return getattr(_settings, option, '')
 
@@ -238,10 +238,10 @@ def settings(option):
 @register.filter
 def cidr(ipaddr, netmask):
     try:
-        ip = ipaddress.ip_interface(u'%s/%s' % (ipaddr, netmask))
+        ip = ipaddress.ip_interface('{}/{}'.format(ipaddr, netmask))
         return str(ip).replace('/', ' / ')
-    except ValueError:
-        return ipaddr + ' / ' + netmask
+    except (TypeError, ValueError):
+        return '%s / %s' % (ipaddr or '', netmask or '')
 
 
 @register.inclusion_tag('gui/paginator.html', takes_context=True)
@@ -315,7 +315,7 @@ def local_schedule(schedule_or_webdata, tz_name):
     return new_schedule
 
 
-@register.assignment_tag(takes_context=True)
+@register.simple_tag(takes_context=True)
 def is_admin(context, user, dc=None):
     """Check if user is DC admin"""
     return user.is_admin(context['request'], dc=dc)

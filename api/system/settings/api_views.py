@@ -22,7 +22,7 @@ class SystemSettingsView(APIView):
     dc_bound = False
 
     def __init__(self, request, data):
-        super(SystemSettingsView, self).__init__(request)
+        super().__init__(request)
         self.data = data
 
     def ssl_certificate(self):

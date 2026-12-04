@@ -1,11 +1,13 @@
-from django.conf.urls import patterns, url, include
+from django.urls import include
+from core.urlcompat import path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'api.mon.views',
 
-    url(r'^vm/', include('api.mon.vm.urls')),
-    url(r'^node/', include('api.mon.node.urls')),
-    url(r'^alert/', include('api.mon.alerting.urls')),
-    url(r'^action/', include('api.mon.alerting.action.urls')),
-    url(r'^', include('api.mon.base.urls')),
+    path('vm/', include('api.mon.vm.urls')),
+    path('node/', include('api.mon.node.urls')),
+    path('alert/', include('api.mon.alerting.urls')),
+    path('action/', include('api.mon.alerting.action.urls')),
+    path('', include('api.mon.base.urls')),
 )

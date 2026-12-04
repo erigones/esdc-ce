@@ -38,7 +38,7 @@ class VmReplicaBaseView(APIView):
     _check_node_status = ('POST', 'PUT', 'DELETE')
 
     def __init__(self, request, hostname_or_uuid, repname, data):
-        super(VmReplicaBaseView, self).__init__(request)
+        super().__init__(request)
         self.repname = repname
         self.data = data
         self._success = False
@@ -47,7 +47,7 @@ class VmReplicaBaseView(APIView):
 
         if repname is None:  # Exclude migration ghost VMs
             self.slave_vm = SlaveVm.objects.select_related('vm', 'master_vm', 'vm__node')\
-                                           .filter(master_vm=vm).exclude(name=u'').order_by('name')
+                                           .filter(master_vm=vm).exclude(name='').order_by('name')
         else:
             self.slave_vm = get_object(request, SlaveVm, {'master_vm': vm, 'name': repname},
                                        sr=('vm', 'master_vm', 'vm__node'),

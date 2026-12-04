@@ -15,7 +15,7 @@ class UserSshkeyView(APIView):
     order_by_default = order_by_fields = ('title',)
 
     def __init__(self, request, username, title, data, many=False):
-        super(UserSshkeyView, self).__init__(request)
+        super().__init__(request)
         self.username = username
         self.data = data
         self.many = many

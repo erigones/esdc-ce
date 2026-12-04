@@ -13,7 +13,7 @@ class TaskException(Exception):
         self.result = result
         self.msg = msg
         self.__dict__.update(kwargs)
-        super(TaskException, self).__init__(result)
+        super().__init__(result)
 
 
 class MgmtTaskException(Exception):
@@ -22,7 +22,7 @@ class MgmtTaskException(Exception):
         self.result = {'detail': msg}
         self.msg = msg
         self.__dict__.update(kwargs)
-        super(MgmtTaskException, self).__init__(self.result)
+        super().__init__(self.result)
 
 
 class TaskRetry(Exception):

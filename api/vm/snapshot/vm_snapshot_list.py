@@ -21,7 +21,7 @@ class VmSnapshotList(APIView):
     LOCK = 'vm_snapshot vm:%s disk:%s'
 
     def __init__(self, request, hostname_or_uuid, data):
-        super(VmSnapshotList, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.vm = get_vm(request, hostname_or_uuid, exists_ok=True, noexists_fail=True)
 
@@ -71,7 +71,7 @@ class VmSnapshotList(APIView):
 
         if snaps_lost:
             _result = {'message': 'Snapshots successfully deleted from DB'}
-            _detail = "snapnames='%s', disk_id=%s" % (','.join(i.name for i in snaps_lost), disk_id)
+            _detail = "snapnames='{}', disk_id={}".format(','.join(i.name for i in snaps_lost), disk_id)
             snaps_lost.delete()
             res = SuccessTaskResponse(request, _result, msg=msg, vm=vm, detail=_detail)
             snaps = snaps.filter(status=Snapshot.OK)  # Work with OK snapshots from now on
@@ -91,12 +91,12 @@ class VmSnapshotList(APIView):
         snapnames = [i.name for i in snaps]
         _apiview_ = {'view': 'vm_snapshot_list', 'method': request.method,
                      'hostname': vm.hostname, 'disk_id': disk_id, 'snapnames': snapnames}
-        _detail_ = "snapnames='%s', disk_id=%s" % (','.join(snapnames), disk_id)
+        _detail_ = "snapnames='{}', disk_id={}".format(','.join(snapnames), disk_id)
 
         snap_ids = [snap.id for snap in snaps]
         zfs_names = ','.join([snap.zfs_name for snap in snaps])
         lock = self.LOCK % (vm.uuid, real_disk_id)
-        cmd = 'esnapshot destroy "%s@%s" 2>&1' % (zfs_filesystem, zfs_names)
+        cmd = 'esnapshot destroy "{}@{}" 2>&1'.format(zfs_filesystem, zfs_names)
         callback = ('api.vm.snapshot.tasks.vm_snapshot_list_cb', {'vm_uuid': vm.uuid, 'snap_ids': snap_ids})
 
         tid, err = execute(request, vm.owner.id, cmd, meta=snap_meta(vm, msg, _apiview_, _detail_), lock=lock,

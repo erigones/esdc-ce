@@ -20,7 +20,7 @@ class VmBackupList(TaskAPIView):
     LOCK = 'vm_backup vm:%s disk:%s'
 
     def __init__(self, request, hostname_or_uuid, data, node=None):
-        super(VmBackupList, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.data = data
         self.node = node
@@ -128,11 +128,11 @@ class VmBackupList(TaskAPIView):
 
     def _detail(self, bkpnames=None):
         bkpnames = bkpnames or self.bkpnames
-        return "hostname='%s', bkpnames='%s', disk_id=%s" % (self.bkp.vm_hostname, ','.join(bkpnames), self.disk_id)
+        return "hostname='{}', bkpnames='{}', disk_id={}".format(self.bkp.vm_hostname, ','.join(bkpnames), self.disk_id)
 
     def execute(self, cmd, **kwargs):
-        super(VmBackupList, self).execute(cmd, meta=self._meta(), callback=self._callback(), tt=self.tt,
-                                          queue=self.bkp.node.backup_queue, expires=BACKUP_TASK_EXPIRES, **kwargs)
+        super().execute(cmd, meta=self._meta(), callback=self._callback(), tt=self.tt,
+                        queue=self.bkp.node.backup_queue, expires=BACKUP_TASK_EXPIRES, **kwargs)
         return not bool(self.error)
 
     # noinspection PyAttributeOutsideInit

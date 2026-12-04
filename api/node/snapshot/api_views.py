@@ -25,7 +25,7 @@ class NodeVmSnapshotList(APIView):
     order_by_field_map = {'created': 'id', 'hostname': 'vm__hostname'}
 
     def __init__(self, request, ns, data):
-        super(NodeVmSnapshotList, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.ns = ns
 

@@ -9,10 +9,10 @@ class Command(DanubeCloudCommand):
 
     def git_tag(self, app, git_path):
         with lcd(git_path):
-            self.local('git tag -a %s -s -m \'%s\'' % (self.name, self.desc))
+            self.local('git tag -a {} -s -m \'{}\''.format(self.name, self.desc))
             self.local('git push --tags')
 
-        self.display('%s has been successfully tagged (%s).\n\n' % (app, self.name), color='green')
+        self.display('{} has been successfully tagged ({}).\n\n'.format(app, self.name), color='green')
 
     def handle(self, name, *args, **options):
         self.name = name

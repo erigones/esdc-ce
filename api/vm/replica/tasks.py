@@ -8,7 +8,7 @@ from pytz import utc
 
 try:
     # noinspection PyPep8Naming
-    import cPickle as pickle
+    import pickle as pickle
 except ImportError:
     import pickle
 
@@ -69,7 +69,7 @@ def _vm_replica_cb_detail(repname, action, jsons, key_json_idx=None):
         except (IndexError, KeyError):
             pass
 
-    return ', '.join(['%s=%s' % (k, to_string(v)) for k, v in res.items()])
+    return ', '.join(['{}={}'.format(k, to_string(v)) for k, v in list(res.items())])
 
 
 def _load_jsons(string):
@@ -152,7 +152,7 @@ def _update_task_result_failure(result, detail):
     msg = 'Got bad return code (%s)' % result['returncode']
     result['message'] = msg
 
-    return '%s. Error: %s' % (msg, detail)
+    return '{}. Error: {}'.format(msg, detail)
 
 
 def _delete_tasks(vm, tasks):
@@ -240,7 +240,7 @@ def vm_replica_cb(result, task_id, vm_uuid=None, slave_vm_uuid=None):
             esrep_init = jsons[0]
             # New slave VM was successfully created on target node
             # noinspection PyTypeChecker
-            json_active = pickle.loads(base64.decodestring(esrep_init.pop('slave_json')))
+            json_active = pickle.loads(base64.decodebytes(esrep_init.pop('slave_json')))
             slave_vm.vm.json = slave_vm.vm.json_active = json_active
             slave_vm.vm.status = Vm.STOPPED
             slave_vm.vm.save(update_fields=('status', 'status_change', 'enc_json', 'enc_json_active', 'changed'))

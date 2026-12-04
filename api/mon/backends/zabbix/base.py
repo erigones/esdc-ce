@@ -5,7 +5,6 @@ from operator import itemgetter
 from datetime import datetime
 from subprocess import call
 
-from django.utils.six import iteritems, text_type
 from zabbix_api import ZabbixAPI, ZabbixAPIException
 
 from que.tasks import get_task_logger
@@ -50,7 +49,7 @@ def cache_result(f):
     return wrap
 
 
-class ZabbixBase(object):
+class ZabbixBase:
     """
     Danube Cloud methods for working with Zabbix. #219
     """
@@ -89,7 +88,7 @@ class ZabbixBase(object):
         self.__cache__ = {}
         self.settings = dc.settings
         self.zapi = zapi
-        self._log_prefix = '[%s:%s] ' % (self.__class__.__name__, dc.name)
+        self._log_prefix = '[{}:{}] '.format(self.__class__.__name__, dc.name)
 
         if self.settings.MON_ZABBIX_ENABLED:
             self.enabled = True
@@ -429,7 +428,7 @@ class ZabbixBase(object):
         log = log or self.log
         tids = set()
 
-        for real_nic_id, array_nic_id in vm.json_active_get_nics_map().items():
+        for real_nic_id, array_nic_id in list(vm.json_active_get_nics_map().items()):
             nic = {'net': real_nic_id, 'nic_id': array_nic_id}
             nic.update(vm_kwargs)
 
@@ -462,7 +461,7 @@ class ZabbixBase(object):
         log = log or self.log
         tids = set()
 
-        for real_disk_id, array_disk_id in vm.json_active_get_disks_map().items():
+        for real_disk_id, array_disk_id in list(vm.json_active_get_disks_map().items()):
             disk = {'disk': real_disk_id, 'disk_id': array_disk_id}
             disk.update(vm_kwargs)
 
@@ -575,7 +574,7 @@ class ZabbixBase(object):
     @staticmethod
     def _parse_host_groups(host):
         """Return set of group IDs from zabbix host dict"""
-        return set([int(i['groupid']) for i in host.get('groups', ())])
+        return {int(i['groupid']) for i in host.get('groups', ())}
 
     @staticmethod
     def _gen_host_templates(templates):
@@ -585,19 +584,19 @@ class ZabbixBase(object):
     @staticmethod
     def _parse_host_templates(host):
         """Return set of template IDs from zabbix host dict"""
-        return set([int(i['templateid']) for i in host.get('parentTemplates', ())])
+        return {int(i['templateid']) for i in host.get('parentTemplates', ())}
 
     @staticmethod
     def _gen_host_macros(macros):
         """Return array of macros suitable for host create/update api call"""
-        return [{'macro': k, 'value': v} for k, v in iteritems(macros)]
+        return [{'macro': k, 'value': v} for k, v in macros.items()]
 
     @staticmethod
     def _parse_host_macros(host):
         """Return dict of macro name : value from zabbix host dict"""
         macros = host.get('macros', ())
         if isinstance(macros, dict):
-            macros = macros.values()
+            macros = list(macros.values())
         # noinspection PyTypeChecker
         return {str(i['macro']): str(i['value']) for i in macros}
 
@@ -606,7 +605,7 @@ class ZabbixBase(object):
         """Return list of host interfaces"""
         interfaces = host.get('interfaces', ())  # Zabbix 2.2 changed interfaces to list
         if isinstance(interfaces, dict):  # In zabbix <= 2.0 the interfaces was a object/dict
-            interfaces = interfaces.values()
+            interfaces = list(interfaces.values())
         return interfaces
 
     def _create_host(self, obj, interface, groups=(), templates=(), macros=None, status=HOST_MONITORED,
@@ -795,7 +794,7 @@ class ZabbixBase(object):
             res = self.zapi.service.create(params)
         except ZabbixAPIException as e:
             logger.exception(e)
-            raise InternalMonitoringError(text_type(e))
+            raise InternalMonitoringError(str(e))
 
         return parse_zabbix_result(res, 'serviceids', from_get_request=False)
 
@@ -807,7 +806,7 @@ class ZabbixBase(object):
             res = self.zapi.service.update(params)
         except ZabbixAPIException as e:
             logger.exception(e)
-            raise InternalMonitoringError(text_type(e))
+            raise InternalMonitoringError(str(e))
 
         return parse_zabbix_result(res, 'serviceids', from_get_request=False)
 
@@ -1011,7 +1010,7 @@ class ZabbixBase(object):
                 'eventid': eventid,
                 'priority': int(trigger['priority']),
                 'hostname': hostname,
-                'desc': text_type(trigger['description']),
+                'desc': str(trigger['description']),
                 'acknowledged': ack,
                 'last_change': int(trigger['lastchange']),
                 'events': list(trigger_events),

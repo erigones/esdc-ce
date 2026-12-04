@@ -1,11 +1,13 @@
 from logging import getLogger
 
+from django.utils.deprecation import MiddlewareMixin
+
 from vms.models import Dc, DummyDc
 
 logger = getLogger(__name__)
 
 
-class DcMiddleware(object):
+class DcMiddleware(MiddlewareMixin):
     """
     Attach dc attribute to each request.
     """
@@ -17,7 +19,7 @@ class DcMiddleware(object):
             if request.path.startswith('/api/'):
                 return  # Managed by ExpireTokenAuthentication and request_data decorator
 
-            if request.user.is_authenticated():
+            if request.user.is_authenticated:
                 # Set request.dc for logged in user
                 request.dc = Dc.objects.get_by_id(request.user.current_dc_id)
                 # Whenever we set a DC we have to set request.dc_user_permissions right after request.dc is available
@@ -28,7 +30,7 @@ class DcMiddleware(object):
             else:
                 try:
                     # This will get DC also for external views to login and registration pages according to URL
-                    request.dc = Dc.objects.get_by_site(request.META['HTTP_HOST'])
+                    request.dc = Dc.objects.get_by_site(request.headers['host'])
                 except (KeyError, Dc.DoesNotExist):
                     request.dc = DummyDc()
 

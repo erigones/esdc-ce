@@ -1,9 +1,10 @@
-from django.conf.urls import patterns, url
+from core.urlcompat import path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'gui.docs.views',
 
-    url(r'^faq/$', 'faq', name='faq'),
-    url(r'^api/$', 'api', name='api_docs'),
-    url(r'^user-guide/$', 'user_guide', name='user_guide'),
+    path('faq/', 'faq', name='faq'),
+    path('api/', 'api', name='api_docs'),
+    path('user-guide/', 'user_guide', name='user_guide'),
 )

@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.validators import validate_owner, validate_alias
@@ -30,14 +30,14 @@ class NodeStorageSerializer(s.InstanceSerializer):
 
     def __init__(self, request, instance, *args, **kwargs):
         self._update_fields_ = ['alias', 'owner', 'access', 'desc', 'type', 'size_coef']
-        super(NodeStorageSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
 
         if not kwargs.get('many', False):
             self._size_coef = instance.storage.size_coef
             self.fields['owner'].queryset = get_owners(request)
 
             if request.method == 'POST':
-                self.fields['zpool'].choices = [(i, i) for i in instance.node.zpools.keys()]
+                self.fields['zpool'].choices = [(i, i) for i in list(instance.node.zpools.keys())]
                 self._update_fields_.append('zpool')
             else:
                 self.fields['zpool'].read_only = True
@@ -71,7 +71,7 @@ class NodeStorageSerializer(s.InstanceSerializer):
     @property
     def update_storage_resources(self):
         """True if size_coef changed"""
-        return not(self.object.storage.size_coef == self._size_coef)
+        return not (self.object.storage.size_coef == self._size_coef)
 
 
 class ExtendedNodeStorageSerializer(NodeStorageSerializer):

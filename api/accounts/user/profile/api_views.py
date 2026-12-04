@@ -16,7 +16,7 @@ class UserProfileView(APIView):
     order_by_field_map = {'created': 'user_id', 'username': 'user__username'}
 
     def __init__(self, request, username, data, many=False):
-        super(UserProfileView, self).__init__(request)
+        super().__init__(request)
         self.username = username
         self.data = data
         self.many = many

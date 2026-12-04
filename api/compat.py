@@ -25,28 +25,20 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *******************************************************************************
 
-The `compat` module provides support for backwards compatibility with older
-versions of Django/Python, and compatibility wrappers around optional packages.
+The `compat` module provides small helpers and wrappers around optional
+packages that are shared by the API modules.
 """
+from urllib import parse as urlparse  # noqa: F401
+
 from django.db import connection, transaction
-from django.utils import six
-# Handle lazy strings across Py2/Py3
+# Handle lazy strings from Django
 from django.utils.functional import Promise
 
-# urlparse compat import (Required because it changed in python 3.x)
-try:
-    from urllib import parse as urlparse  # noqa: F401
-except ImportError:
-    import urlparse  # noqa: F401
-
-# Try to import PIL in either of the two ways it can end up installed.
+# Pillow is an optional dependency; ImageField checks for it at runtime.
 try:
     from PIL import Image
 except ImportError:
-    try:
-        import Image
-    except ImportError:
-        Image = None
+    Image = None
 
 
 # Markdown is optional
@@ -54,7 +46,7 @@ try:
     # noinspection PyUnresolvedReferences
     import markdown
 
-    if markdown.version <= '2.2':
+    if markdown.__version__ <= '2.2':
         HEADERID_EXT_PATH = 'headerid'
     else:
         HEADERID_EXT_PATH = 'markdown.extensions.headerid'
@@ -78,57 +70,31 @@ except ImportError:
     apply_markdown = None
 
 
-# `separators` argument to `json.dumps()` differs between 2.x and 3.x
-# See: http://bugs.python.org/issue22767
-if six.PY3:
-    SHORT_SEPARATORS = (',', ':')
-    LONG_SEPARATORS = (', ', ': ')
-    INDENT_SEPARATORS = (',', ': ')
-else:
-    SHORT_SEPARATORS = (b',', b':')
-    LONG_SEPARATORS = (b', ', b': ')
-    INDENT_SEPARATORS = (b',', b': ')
+# Separator tuples used by the JSON renderer
+SHORT_SEPARATORS = (',', ':')
+LONG_SEPARATORS = (', ', ': ')
+INDENT_SEPARATORS = (',', ': ')
 
 
-if six.PY3:
-    def is_non_str_iterable(obj):
-        # noinspection PyProtectedMember
-        if isinstance(obj, str) or (isinstance(obj, Promise) and obj._delegate_text):
-            return False
-        return hasattr(obj, '__iter__')
-else:
-    def is_non_str_iterable(obj):
-        return hasattr(obj, '__iter__')
+def is_non_str_iterable(obj):
+    # Lazy strings are Promise instances and must be treated as strings, not iterables
+    if isinstance(obj, (str, Promise)):
+        return False
+    return hasattr(obj, '__iter__')
 
 
 def total_seconds(timedelta):
-    # TimeDelta.total_seconds() is only available in Python 2.7
-    if hasattr(timedelta, 'total_seconds'):
-        return timedelta.total_seconds()
-    else:
-        return (timedelta.days * 86400.0) + float(timedelta.seconds) + (timedelta.microseconds / 1000000.0)
+    return timedelta.total_seconds()
 
 
 # noinspection PyUnresolvedReferences
 def set_rollback():
-    if hasattr(transaction, 'set_rollback'):
-        if connection.settings_dict.get('ATOMIC_REQUESTS', False):
-            # If running in >=1.6 then mark a rollback as required,
-            # and allow it to be handled by Django.
-            if connection.in_atomic_block:
-                transaction.set_rollback(True)
-    elif transaction.is_managed():
-        # Otherwise handle it explicitly if in managed mode.
-        if transaction.is_dirty():
-            transaction.rollback()
-        transaction.leave_transaction_management()
-    else:
-        # transaction not managed
-        pass
+    if connection.settings_dict.get('ATOMIC_REQUESTS', False) and connection.in_atomic_block:
+        transaction.set_rollback(True)
 
 
 def unicode_http_header(value):
     # Coerce HTTP header value to unicode.
-    if isinstance(value, six.binary_type):
+    if isinstance(value, bytes):
         return value.decode('iso-8859-1')
     return value

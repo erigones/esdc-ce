@@ -3,10 +3,9 @@ from functools import reduce
 from django import forms
 from django.core.validators import RegexValidator
 from django.db.models import Q, Count
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.template.defaultfilters import filesizeformat
 from django.http import Http404
-from django.utils.six import PY3
 from gui.node.utils import get_dc1_settings
 
 from api.mon import MonitoringBackend
@@ -20,10 +19,7 @@ from gui.widgets import ArrayWidget
 from gui.vm.forms import UpdateBackupForm as _UpdateBackupForm
 from vms.models import Node, Storage, Backup, Image, Vm
 
-if PY3:
-    t_long = int
-else:
-    t_long = long  # noqa: F821
+t_long = int
 
 
 class NodeStatusForm(SerializerForm):
@@ -34,17 +30,19 @@ class NodeStatusForm(SerializerForm):
     _node_hostname = None
     _new_status = None
 
-    hostnames = ArrayField(required=True, widget=forms.HiddenInput(attrs={'class': 'hide'}))
+    hostnames = ArrayField(
+        required=True, widget=forms.HiddenInput(attrs={'class': 'hide'}))
     status = forms.TypedChoiceField(label=_('Status'), choices=Node.STATUS, coerce=int,
                                     widget=forms.Select(attrs={'class': 'narrow input-select2'}))
 
     def _add_error(self, field_name, error):
         if self._node_hostname:
             if isinstance(error, (list, tuple)):
-                error = ['%s: %s' % (self._node_hostname, err) for err in error]
+                error = ['{}: {}'.format(self._node_hostname, err)
+                         for err in error]
             else:
-                error = '%s: %s' % (self._node_hostname, error)
-        return super(NodeStatusForm, self)._add_error(field_name, error)
+                error = '{}: {}'.format(self._node_hostname, error)
+        return super()._add_error(field_name, error)
 
     def _final_data(self, data=None):
         # Save target status from cleaned form data.
@@ -90,23 +88,27 @@ class NodeForm(SerializerForm):
                                 widget=forms.Select(attrs={'class': 'narrow input-select2'}))
 
     cpu_coef = forms.DecimalField(label=_('CPUs coefficient'), max_digits=4, decimal_places=2,
-                                  help_text=_('Coefficient for calculating the the total number of virtual CPUs.'),
+                                  help_text=_(
+                                      'Coefficient for calculating the the total number of virtual CPUs.'),
                                   widget=forms.TextInput(attrs={'class': 'input-transparent narrow',
                                                                 'required': 'required'}))
     ram_coef = forms.DecimalField(label=_('RAM coefficient'), max_digits=4, decimal_places=2,
                                   help_text=_('Coefficient for calculating the maximum amount of memory '
-                                              'for virtual machines. Keep it under 1 unless you really know what you are doing.'),
+                                              'for virtual machines. Keep it under 1 unless you really know '
+                                              'what you are doing.'),
                                   widget=forms.TextInput(attrs={'class': 'input-transparent narrow',
                                                                 'required': 'required'}))
 
     monitoring_templates = ArrayField(label=_('Monitoring templates'), required=False, tags=True,
-                                      help_text=_('Comma-separated list of custom monitoring templates.'),
+                                      help_text=_(
+                                          'Comma-separated list of custom monitoring templates.'),
                                       widget=ArrayWidget(tags=True, escape_space=False,
                                                          attrs={'class': 'tags-select2 narrow',
                                                                 'data-tags-type': 'mon_templates',
                                                                 'data-tags-api-call': 'mon_node_template_list'}))
     monitoring_hostgroups = ArrayField(label=_('Monitoring hostgroups'), required=False, tags=True,
-                                       help_text=_('Comma-separated list of custom monitoring hostgroups.'),
+                                       help_text=_(
+                                           'Comma-separated list of custom monitoring hostgroups.'),
                                        validators=[
                                            RegexValidator(regex=MonitoringBackend.RE_MONITORING_HOSTGROUPS)],
                                        widget=ArrayWidget(tags=True, escape_space=False,
@@ -115,8 +117,9 @@ class NodeForm(SerializerForm):
                                                                  'data-tags-api-call': 'mon_node_hostgroup_list'}))
 
     def __init__(self, request, node, *args, **kwargs):
-        super(NodeForm, self).__init__(request, node, *args, **kwargs)
-        self.fields['owner'].choices = get_owners(request).values_list('username', 'username')
+        super().__init__(request, node, *args, **kwargs)
+        self.fields['owner'].choices = get_owners(
+            request).values_list('username', 'username')
         self.fields['address'].choices = [(ip, ip) for ip in node.ips]
         dc1_settings = get_dc1_settings(request)
 
@@ -163,13 +166,15 @@ class NodeStorageForm(SerializerForm):
                                                                  'required': 'required'}))
 
     def __init__(self, request, node, ns, *args, **kwargs):
-        super(NodeStorageForm, self).__init__(request, ns, *args, **kwargs)
-        self.fields['owner'].choices = get_owners(request).values_list('username', 'username')
+        super().__init__(request, ns, *args, **kwargs)
+        self.fields['owner'].choices = get_owners(
+            request).values_list('username', 'username')
         node_zpools = node.zpools
-        zpools = [(k, '%s (%s)' % (k, filesizeformat(int(v['size']) * 1048576))) for k, v in node_zpools.items()]
+        zpools = [(k, '{} ({})'.format(k, filesizeformat(int(v['size']) * 1048576)))
+                  for k, v in list(node_zpools.items())]
 
         # Add zpools for NodeStorage objects that have vanished from compute node (Issue #chili-27)
-        for zpool in node.nodestorage_set.exclude(zpool__in=node_zpools.keys()).values_list('zpool', flat=True):
+        for zpool in node.nodestorage_set.exclude(zpool__in=list(node_zpools.keys())).values_list('zpool', flat=True):
             zpools.append((zpool, '%s (???)' % zpool))
 
         self.fields['zpool'].choices = zpools
@@ -206,7 +211,7 @@ class NodeStorageImageForm(forms.Form):
                              widget=forms.Select(attrs={'class': 'narrow input-select2 disable_created2'}))
 
     def __init__(self, ns, *args, **kwargs):
-        super(NodeStorageImageForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['zpool'].choices = [(ns.zpool, ns.alias)]
         self.fields['name'].choices = [(i.name, i.alias_version)
                                        for i in Image.objects.only('name', 'alias', 'version').all()]
@@ -242,7 +247,7 @@ class BackupFilterForm(forms.Form):
                                                                   'input-date'}))
 
     def __init__(self, request, node, data, **kwargs):
-        super(BackupFilterForm, self).__init__(data, **kwargs)
+        super().__init__(data, **kwargs)
 
         vms = list(node.backup_set.values('vm__hostname', 'vm__alias')
                                   .annotate(bkps=Count('id')).order_by('vm__hostname'))
@@ -257,9 +262,10 @@ class BackupFilterForm(forms.Form):
         self.vm = None
         self.no_vm = False
         self.all_vm = True
-        self.fields['dc'].choices = [('', _('Datacenter (all)'))] + list(get_dcs(request).values_list('name', 'alias'))
-        self.fields['hostname'].choices = vms_list + [(vm['vm__hostname'], '%s (%s)' % (vm['vm__hostname'], vm['bkps']))
-                                                      for vm in vms]
+        self.fields['dc'].choices = [
+            ('', _('Datacenter (all)'))] + list(get_dcs(request).values_list('name', 'alias'))
+        self.fields['hostname'].choices = vms_list + [
+            (vm['vm__hostname'], '{} ({})'.format(vm['vm__hostname'], vm['bkps'])) for vm in vms]
 
     def get_filters(self):
         data = self.cleaned_data
@@ -274,7 +280,8 @@ class BackupFilterForm(forms.Form):
                 query.append(Q(vm__isnull=True))
             else:
                 try:
-                    self.vm = Vm.objects.select_related('dc').get(hostname=hostname)
+                    self.vm = Vm.objects.select_related(
+                        'dc').get(hostname=hostname)
                 except Vm.DoesNotExist:
                     raise Http404
                 else:

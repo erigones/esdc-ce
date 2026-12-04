@@ -2,8 +2,6 @@ import json
 import re
 import collections
 
-from django.utils.datastructures import SortedDict
-from django.utils.six import iteritems
 from frozendict import frozendict
 
 # shameless copy paste from json/decoder.py
@@ -32,20 +30,20 @@ class DefAttrDict(AttrDict):
     AttrDict with support for default values, which must be a AttrDict.
     """
     def __init__(self, data, defaults=None):
-        super(DefAttrDict, self).__init__(data)
+        super().__init__(data)
         if defaults is None:
             defaults = AttrDict()
         self.__defaults__ = defaults
 
     def __getattr__(self, key):
         try:
-            return super(DefAttrDict, self).__getattr__(key)
+            return super().__getattr__(key)
         except KeyError:
             return getattr(self.__defaults__, key)
 
     def __getitem__(self, key):
         try:
-            return super(DefAttrDict, self).__getitem__(key)
+            return super().__getitem__(key)
         except KeyError:
             return getattr(self.__defaults__, key)
 
@@ -89,8 +87,8 @@ class PickleDict(dict):
         Recursive dict.update() - http://stackoverflow.com/a/3233356
         """
         def update(d, u):
-            for k, v in iteritems(u):
-                if isinstance(v, collections.Mapping):
+            for k, v in u.items():
+                if isinstance(v, collections.abc.Mapping):
                     r = update(d.get(k, {}), v)
                     d[k] = r
                 else:
@@ -104,7 +102,7 @@ class PickleDict(dict):
         return None
 
 
-class SortedPickleDict(SortedDict, PickleDict):
+class SortedPickleDict(collections.OrderedDict, PickleDict):
     pass
 
 
@@ -125,7 +123,7 @@ class ConcatJSONDecoder(json.JSONDecoder):
         return objs
 
 
-class _RWMethods(object):
+class _RWMethods:
     methods = frozenset(['POST', 'PUT', 'DELETE'])
 
     def __eq__(self, other):

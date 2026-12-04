@@ -9,7 +9,7 @@ class VmStatusChanged(Event):
 
     def __init__(self, task_id, vm):
         status_display = vm.status_display(pending=False)
-        super(VmStatusChanged, self).__init__(
+        super().__init__(
             task_id,
             vm_hostname=vm.hostname,
             alias=vm.alias,

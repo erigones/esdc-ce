@@ -2,7 +2,7 @@ from os import path
 
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from frozendict import frozendict
 
 # noinspection PyProtectedMember
@@ -43,10 +43,10 @@ class BackupDefine(_VmDiskModel, _ScheduleModel):
     })
 
     # id (implicit), Inherited: disk_id, schedule (property), active (property)
-    vm = models.ForeignKey(Vm, verbose_name=_('Server'))
+    vm = models.ForeignKey(Vm, on_delete=models.CASCADE, verbose_name=_('Server'))
     name = models.CharField(_('Name'), max_length=16)  # User ID
-    node = models.ForeignKey(Node, verbose_name=_('Node'))  # Where?
-    zpool = models.ForeignKey(NodeStorage, verbose_name=_('Zpool'))  # Where?
+    node = models.ForeignKey(Node, on_delete=models.CASCADE, verbose_name=_('Node'))  # Where?
+    zpool = models.ForeignKey(NodeStorage, on_delete=models.CASCADE, verbose_name=_('Zpool'))  # Where?
     type = models.SmallIntegerField(_('Type'), choices=TYPE, default=DATASET)
     desc = models.CharField(_('Description'), max_length=128, blank=True)
     bwlimit = models.IntegerField(_('Bandwidth limit'), blank=True, null=True)  # bytes
@@ -61,7 +61,7 @@ class BackupDefine(_VmDiskModel, _ScheduleModel):
         unique_together = (('vm', 'disk_id', 'name'),)
 
     def __unicode__(self):
-        return '%s-disk%s %s/%s' % (self.vm_id, self.disk_id, self.name, self.retention)
+        return '{}-disk{} {}/{}'.format(self.vm_id, self.disk_id, self.name, self.retention)
 
     @property
     def web_data(self):
@@ -83,13 +83,13 @@ class BackupDefine(_VmDiskModel, _ScheduleModel):
 
     def _new_periodic_task(self):
         """Return new instance of PeriodicTask"""
-        return self.PT(name='backup-%s-%s-disk%s' % (self.name, self.vm_id, self.disk_id),
+        return self.PT(name='backup-{}-{}-disk{}'.format(self.name, self.vm_id, self.disk_id),
                        task='api.vm.backup.tasks.vm_backup_beat', args='[%d]' % self.id,
                        queue='mgmt', expires=None)  # expires bug: https://github.com/celery/django-celery/pull/271
 
     def generate_backup_name(self):
         """Create name for new backup"""
-        return '%s-%s' % (self.name, timezone.now().strftime('%Y%m%d_%H%M%S'))
+        return '{}-{}'.format(self.name, timezone.now().strftime('%Y%m%d_%H%M%S'))
 
 
 class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
@@ -122,7 +122,7 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
     LOCKED = frozenset([PENDING, RESTORE])
 
     # id (implicit), Inherited: status_change, created, changed, json, disk_id
-    dc = models.ForeignKey(Dc, verbose_name=_('Datacenter'))
+    dc = models.ForeignKey(Dc, on_delete=models.CASCADE, verbose_name=_('Datacenter'))
     vm = models.ForeignKey(Vm, verbose_name=_('Server'), null=True, blank=True, on_delete=models.SET_NULL)
     vm_hostname = models.CharField(_('Server hostname'), max_length=128)  # original hostname
     vm_disk_id = models.SmallIntegerField('Array disk ID')  # json disk_id
@@ -133,8 +133,8 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
     file_path = models.CharField(_('File path'), max_length=255, blank=True)
     manifest_path = models.CharField(_('Manifest path'), max_length=255, blank=True)
     checksum = models.CharField(_('Checksum'), max_length=40, blank=True)
-    node = models.ForeignKey(Node, verbose_name=_('Node'))
-    zpool = models.ForeignKey(NodeStorage, verbose_name=_('Zpool'))
+    node = models.ForeignKey(Node, on_delete=models.CASCADE, verbose_name=_('Node'))
+    zpool = models.ForeignKey(NodeStorage, on_delete=models.CASCADE, verbose_name=_('Zpool'))
     type = models.SmallIntegerField(_('Type'), choices=TYPE)
     size = models.BigIntegerField(_('Size'), null=True, blank=True)  # bytes
     time = models.IntegerField(_('Duration'), null=True, blank=True)  # seconds
@@ -150,7 +150,7 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
         # index_together = (('created',),)
 
     def __unicode__(self):
-        return '%s-disk%s@%s' % (self.vm_hostname, self.disk_id, self.name)
+        return '{}-disk{}@{}'.format(self.vm_hostname, self.disk_id, self.name)
 
     def get_disk_map(self):  # See _VmDiskModel
         """Return real_disk_id -> disk_id mapping"""
@@ -219,7 +219,7 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
 
     @property  # Gui helper
     def bkpid(self):
-        return '%s_%s' % (self.array_disk_id, self.name)
+        return '{}_{}'.format(self.array_disk_id, self.name)
 
     @property
     def snap_name(self):
@@ -231,7 +231,7 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
         """Return backup file name"""
         assert self.name
         define = self.define
-        return '%s-full.%s' % (self.name, define.FILE_SUFFIX[define.compression])
+        return '{}-full.{}'.format(self.name, define.FILE_SUFFIX[define.compression])
 
     def create_file_path(self):
         """Return backup file path"""
@@ -243,7 +243,7 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
         """Return backup dataset"""
         # zones/backups/ds/<uuid>-disk0
         return path.join(self.zpool.zpool, self.dc.settings.VMS_VM_BACKUP_DS_DIR,
-                         '%s-disk%s' % (self.vm_uuid, self.disk_id))
+                         '{}-disk{}'.format(self.vm_uuid, self.disk_id))
 
     def create_file_manifest_path(self):
         """Return backup file manifest path"""
@@ -255,7 +255,7 @@ class Backup(_VmDiskModel, _StatusModel, _JsonPickleModel):
         """Return backup dataset manifest path"""
         # zones/backups/manifests/ds/<uuid>-disk0/<snap_name>.json
         return path.join('/', self.zpool.zpool, self.dc.settings.VMS_VM_BACKUP_MANIFESTS_DS_DIR,
-                         '%s-disk%s' % (self.vm_uuid, self.disk_id), '%s.json' % self.snap_name)
+                         '{}-disk{}'.format(self.vm_uuid, self.disk_id), '%s.json' % self.snap_name)
 
     @classmethod
     def get_total_dc_size(cls, dc):

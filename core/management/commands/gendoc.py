@@ -28,13 +28,14 @@ class Command(DanubeCloudCommand):
                 self.local('make esdc-clean; make esdc ESDOCDIR="%s"' % doc_dst)
 
             # Create es script suitable for download
+            os.makedirs(bin_dst, exist_ok=True)
             es_src = self._path(self.PROJECT_DIR, 'bin', 'es')
             es_dst = self._path(bin_dst, 'es')
             es_current = os.path.join(self.settings.PROJECT_DIR, 'var', 'www', 'static', 'api', 'bin', 'es')
             api_url = "API_URL = '%s'" % (self.settings.SITE_LINK + '/api')
 
             if os.path.isfile(es_current):
-                with open(es_current, 'r') as es0:
+                with open(es_current) as es0:
                     for line in es0:
                         if line.startswith("API_URL = '"):
                             api_url = line
@@ -46,7 +47,7 @@ class Command(DanubeCloudCommand):
 
             # Copy es_bash_completion.sh to download location
             es_bc_src = self._path(doc_dir, 'es_bash_completion.sh')
-            self.local('cp %s %s' % (es_bc_src, bin_dst))
+            self.local('cp {} {}'.format(es_bc_src, bin_dst))
 
         self.display('API documentation built successfully.', color='green')
 
@@ -66,7 +67,7 @@ class Command(DanubeCloudCommand):
 
         if self._path_exists(self.DOC_TMP_DIR, 'user-guide', 'conf.py'):
             existing_repo = True
-            self.display('%s already exists in %s' % (self.DOC_REPO, self.DOC_TMP_DIR), color='yellow')
+            self.display('{} already exists in {}'.format(self.DOC_REPO, self.DOC_TMP_DIR), color='yellow')
             with lcd(self.DOC_TMP_DIR):
                 self.local('git fetch')
             self.display('%s has been successfully updated.' % self.DOC_REPO, color='green')
@@ -76,7 +77,7 @@ class Command(DanubeCloudCommand):
                 shutil.rmtree(self.DOC_TMP_DIR)
 
             existing_repo = False
-            self.local('git clone %s %s' % (self.DOC_REPO, self.DOC_TMP_DIR))
+            self.local('git clone {} {}'.format(self.DOC_REPO, self.DOC_TMP_DIR))
             self.display('%s has been successfully cloned.' % self.DOC_TMP_DIR, color='green')
 
         with lcd(self.DOC_TMP_DIR):

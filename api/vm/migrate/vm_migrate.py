@@ -12,7 +12,7 @@ class VmMigrate(APIView):
     api.vm.migrate.views.vm_migrate
     """
     def __init__(self, request, hostname_or_uuid, data):
-        super(VmMigrate, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.data = data
         self.vm = get_vm(request, hostname_or_uuid, exists_ok=True, noexists_fail=True)

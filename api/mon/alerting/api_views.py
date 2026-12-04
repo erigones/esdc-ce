@@ -51,11 +51,11 @@ class MonAlertView(APIView):
             'node_uuids': ser.nodes,
         }
 
-        for key, val in ser.data.items():
+        for key, val in list(ser.data.items()):
             _apiview_[key] = val
             if not (key.startswith('vm_') or key.startswith('node_')):
                 task_kwargs[key] = val
-                _tidlock.append('%s=%s' % (key, to_string(val)))
+                _tidlock.append('{}={}'.format(key, to_string(val)))
 
         tidlock = ':'.join(_tidlock)
         ter = mon_alert_list.call(request, None, (request.dc.id,), kwargs=task_kwargs, meta={'apiview': _apiview_},

@@ -21,7 +21,7 @@
     {% for bd in bkpdefs %}{% with vm=bd.vm disk_id=bd.array_disk_id  %}
     <tr>
       <td>
-        <a href="{% url 'dc_vm_backup' vm.dc vm.hostname %}" class="btn-link" title="{% trans "Edit backup definitions for this server" %}" data-toggle="tooltip" data-placement="bottom">{{ bd.name }}</a>
+        <a href="{% url 'dc_vm_backup' vm.dc.name vm.hostname %}" class="btn-link" title="{% trans "Edit backup definitions for this server" %}" data-toggle="tooltip" data-placement="bottom">{{ bd.name }}</a>
       </td>
       <td><span class="vm_hostname">{{ vm.hostname }}<br><i class="icon-cloud"></i>&nbsp;{{ vm.dc.alias }}</span></td>
       <td>{{ disk_id }} <small>({{ bd.disk_size|multiply:1048576|filesizeformat }})</small></td>

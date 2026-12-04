@@ -27,7 +27,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Provides an APIView class that is the base of all views in REST framework.
 """
-from __future__ import unicode_literals
+
 
 from logging import getLogger
 from collections import OrderedDict
@@ -35,9 +35,8 @@ from collections import OrderedDict
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.http.response import HttpResponseBase
-from django.utils import six
-from django.utils.encoding import smart_text
-from django.utils.translation import ugettext_lazy as _
+from django.utils.encoding import smart_str
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import View as DjangoView
 
@@ -82,7 +81,7 @@ def get_view_description(view_cls, html=False):
     This function is the default for the `VIEW_DESCRIPTION_FUNCTION` setting.
     """
     description = view_cls.__doc__ or ''
-    description = formatting.dedent(smart_text(description))
+    description = formatting.dedent(smart_str(description))
     if html:
         return formatting.markup_description(description)
     return description
@@ -117,14 +116,14 @@ def exception_handler(exc, request=None):
 
     elif isinstance(exc, Http404):
         msg = _('Not found')
-        data = {'detail': six.text_type(msg)}
+        data = {'detail': str(msg)}
 
         set_rollback()
         return Response(data, status=status.HTTP_404_NOT_FOUND, request=request)
 
     elif isinstance(exc, PermissionDenied):
         msg = _('Permission denied')
-        data = {'detail': six.text_type(msg)}
+        data = {'detail': str(msg)}
 
         set_rollback()
         return Response(data, status=status.HTTP_403_FORBIDDEN, request=request)
@@ -152,7 +151,7 @@ class View(DjangoView):
         This allows us to discover information about the view when we do URL
         reverse lookups.  Used for breadcrumb generation.
         """
-        view = super(View, cls).as_view(**init_kwargs)
+        view = super().as_view(**init_kwargs)
         view.cls = cls
         # Note: session based authentication is explicitly CSRF validated,
         # all other authentication is CSRF exempt.
@@ -427,7 +426,7 @@ class View(DjangoView):
             response.accepted_media_type = request.accepted_media_type
             response.renderer_context = self.get_renderer_context()
 
-        for key, value in self.headers.items():
+        for key, value in list(self.headers.items()):
             response[key] = value
 
         return response

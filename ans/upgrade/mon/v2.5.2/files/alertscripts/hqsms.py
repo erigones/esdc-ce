@@ -38,7 +38,7 @@ if __name__ == '__main__':
     msg = str(' '.join(sys.argv[2:]))
     r = sms_send(sys.argv[1], msg[:160])
 
-    print('%s (%s)' % (r.text, r.status_code))
+    print('{} ({})'.format(r.text, r.status_code))
 
     if r.status_code == 200 and r.text.startswith('OK:'):
         sys.exit(0)

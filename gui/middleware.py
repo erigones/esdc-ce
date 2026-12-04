@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.utils import timezone
+from django.utils.deprecation import MiddlewareMixin
 from django.http import HttpResponseRedirect
 
 from gui.models import User
@@ -7,7 +8,7 @@ from gui.context_processors import print_sql_debug
 from gui.exceptions import HttpRedirectException
 
 
-class ExceptionMiddleware(object):
+class ExceptionMiddleware(MiddlewareMixin):
     """
     Catch exceptions in this middleware.
     """
@@ -17,7 +18,7 @@ class ExceptionMiddleware(object):
             return HttpResponseRedirect(exception.args[0])
 
 
-class DebugMiddleware(object):
+class DebugMiddleware(MiddlewareMixin):
     """
     Print some debugging info to stderr.
     """
@@ -28,7 +29,7 @@ class DebugMiddleware(object):
         return response
 
 
-class TimezoneMiddleware(object):
+class TimezoneMiddleware(MiddlewareMixin):
     """
     This middleware sets the timezone used to display dates in templates to the user's timezone stored in session.
     """
@@ -40,22 +41,22 @@ class TimezoneMiddleware(object):
         timezone.activate(tz)
 
 
-class AjaxMiddleware(object):
+class AjaxMiddleware(MiddlewareMixin):
     """
     Custom middleware for ajax redirects.
     """
     # noinspection PyMethodMayBeStatic
     def process_response(self, request, response):
-        if request.is_ajax():
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
             if isinstance(response, HttpResponseRedirect):
-                if request.user.is_authenticated():
+                if request.user.is_authenticated:
                     response.status_code = 278
                 else:
                     response.status_code = 279
         return response
 
 
-class ImpersonateMiddleware(object):
+class ImpersonateMiddleware(MiddlewareMixin):
     """
     Allow admin user to work in GUI as a regular user of choice.
     """

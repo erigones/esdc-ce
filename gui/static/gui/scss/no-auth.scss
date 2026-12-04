@@ -269,11 +269,12 @@ i.flag {
   margin-top: 4px;
   vertical-align: top;
 
-  &.sk {
+  &.it {
     background-position: 0px 0px;
   }
 
-  &.en {
+  &.en,
+  &.en-us {
     background-position: 0px -11px;
   }
 }

@@ -57,4 +57,16 @@ function IframeView(iframe_id, header_id, loading_msg) {
   doc.on('load', function() {
     win.on('resize orientationchange', update_doc_iframe);
   });
+
+  // The iframe may already be loaded before this function is called (for
+  // example when a page is restored from cache), in which case no load event
+  // is emitted and the loading screen would stay on screen forever.
+  try {
+    if (doc.get(0).contentDocument.readyState === 'complete') {
+      hide_loading_screen();
+      update_doc_iframe();
+    }
+  } catch (e) {
+    // Same-origin policy or an unloaded iframe; the load event handles it.
+  }
 }

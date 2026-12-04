@@ -16,7 +16,7 @@ class NodeSLAView(APIView):
     dc_bound = False
 
     def __init__(self, request, hostname, yyyymm, data):
-        super(NodeSLAView, self).__init__(request)
+        super().__init__(request)
         self.node = get_node(request, hostname)
         self.yyyymm = yyyymm
         self.data = data
@@ -33,7 +33,7 @@ class NodeSLAView(APIView):
 
         _since = int(since.strftime('%s'))
         _until = int(until.strftime('%s')) - 1
-        tidlock = 'mon_node_sla node:%s yyyymm:%s' % (node.uuid, yyyymm)
+        tidlock = 'mon_node_sla node:{} yyyymm:{}'.format(node.uuid, yyyymm)
 
         if current_month:
             cache_timeout = 300
@@ -52,7 +52,7 @@ class NodeHistoryView(APIView):
     dc_bound = False
 
     def __init__(self, request, hostname, graph_type, data):
-        super(NodeHistoryView, self).__init__(request)
+        super().__init__(request)
         self.node = get_node(request, hostname)
         self.graph_type = graph_type
         self.data = data

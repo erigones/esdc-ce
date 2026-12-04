@@ -263,15 +263,16 @@ function ajax_error_handler(xhr, textStatus, errorThrown) {
   notify('error', _ajax_error_message(xhr, textStatus, errorThrown), 10);
 }
 
-function _ajax_before_send(btn, backdrop) {
-  backdrop.appendTo(document.body);
+function _ajax_before_send(btn) {
   $('body').css('cursor', 'wait');
   loading_button(btn, true);
 }
 
-function _ajax_complete(btn, backdrop) {
+function _ajax_complete(btn) {
   AJAX = null;
-  backdrop.detach();
+  // Use the tracked loading screen, so that an aborted or failed request
+  // cannot leave the overlay visible forever.
+  hide_loading_screen();
   $('body').css('cursor', 'auto');
   loading_button(btn, false);
 }
@@ -311,7 +312,7 @@ function _ajax(datatype, method, url, timeout, success_handler, data, dim, btn) 
     return false;
   }
 
-  var backdrop = get_loading_screen(null, dim);
+  show_loading_screen(null, dim);
 
   var kwargs = {
     type: method,
@@ -323,10 +324,10 @@ function _ajax(datatype, method, url, timeout, success_handler, data, dim, btn) 
       _ajax_success(success_handler, result, textStatus, xhr);
     },
     beforeSend: function(xhr, ajaxOptions) {
-      _ajax_before_send(btn, backdrop);
+      _ajax_before_send(btn);
     },
     complete: function(xhr) {
-      _ajax_complete(btn, backdrop);
+      _ajax_complete(btn);
     }
   };
 
@@ -344,7 +345,7 @@ function _ajax_file_upload(file_input, datatype, method, url, success_handler, d
     return false;
   }
 
-  var backdrop = get_loading_screen(null, dim);
+  show_loading_screen(null, dim);
   var form_data = new FormData();
 
   if (typeof(data) !== 'undefined') {
@@ -367,11 +368,11 @@ function _ajax_file_upload(file_input, datatype, method, url, success_handler, d
     formData: form_data,
   };
 
-  file_input.one('fileuploadsend', function() { _ajax_before_send(btn, backdrop); });
+  file_input.one('fileuploadsend', function() { _ajax_before_send(btn); });
 
   AJAX = file_input.fileupload('send', kwargs)
     .error(function(jqXHR, textStatus, errorThrown) { ajax_error_handler(jqXHR, textStatus, errorThrown); })
-    .complete(function (result, textStatus, jqXHR) { _ajax_complete(btn, backdrop); })
+    .complete(function (result, textStatus, jqXHR) { _ajax_complete(btn); })
     .success(function(result, textStatus, jqXHR) { _ajax_success(success_handler, result, textStatus, jqXHR); });
 
   return AJAX;

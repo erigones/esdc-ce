@@ -1,7 +1,6 @@
 from copy import deepcopy
 
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import iteritems
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.validators import validate_alias
@@ -23,7 +22,7 @@ def create_dummy_serializer(serializer_cls, skip_fields=(), required_fields=()):
         pass
 
     # noinspection PyUnresolvedReferences
-    for name, field in iteritems(serializer_cls.base_fields):
+    for name, field in serializer_cls.base_fields.items():
         if name in skip_fields or field.read_only:
             continue
 
@@ -71,7 +70,7 @@ class _DefineArrayField(s.DictArrayField):
     _serializer = None
 
     def validate(self, value):
-        super(_DefineArrayField, self).validate(value)
+        super().validate(value)
 
         for i in value:
             validate_dummy_serializer(self._serializer, i)
@@ -118,7 +117,7 @@ class TemplateSerializer(s.ConditionalDCBoundSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, tmp, *args, **kwargs):
-        super(TemplateSerializer, self).__init__(request, tmp, *args, **kwargs)
+        super().__init__(request, tmp, *args, **kwargs)
         if not kwargs.get('many', False):
             self._dc_bound = tmp.dc_bound
             self.fields['owner'].queryset = get_owners(request, all=True)
@@ -127,7 +126,7 @@ class TemplateSerializer(s.ConditionalDCBoundSerializer):
         if attr == 'dc_bound':
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(TemplateSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     def validate_alias(self, attrs, source):
         try:
@@ -166,7 +165,7 @@ class TemplateSerializer(s.ConditionalDCBoundSerializer):
         if vm_define_ostype is not None and ostype != vm_define_ostype:
             raise s.ValidationError('Mismatch between vm_define ostype and template ostype.')
 
-        return super(TemplateSerializer, self).validate(attrs)
+        return super().validate(attrs)
 
 
 class ExtendedTemplateSerializer(TemplateSerializer):

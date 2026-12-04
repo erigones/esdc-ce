@@ -1,8 +1,9 @@
-from django.conf.urls import patterns, url
+from core.urlcompat import path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'gui.dc.storage.views',
 
-    url(r'^$', 'dc_storage_list', name='dc_storage_list'),
-    url(r'^form/$', 'dc_storage_form', name='dc_storage_form'),
+    path('', 'dc_storage_list', name='dc_storage_list'),
+    path('form/', 'dc_storage_form', name='dc_storage_form'),
 )

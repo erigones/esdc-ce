@@ -17,7 +17,6 @@ JSONResponse
 from logging import getLogger
 from types import NoneType
 
-from django.utils.six import string_types, iteritems
 from celery import states
 
 from api import status as scode
@@ -37,7 +36,7 @@ logger = getLogger(__name__)
 
 def to_string(x, quote_string=True):
     """Format value so it can be used for task log detail"""
-    if isinstance(x, string_types):
+    if isinstance(x, str):
         if quote_string:
             return "'%s'" % x
         else:
@@ -49,8 +48,8 @@ def to_string(x, quote_string=True):
     elif isinstance(x, NoneType):
         return 'null'
     elif isinstance(x, dict):
-        return to_string(','.join('%s:%s' % (to_string(k, quote_string=False), to_string(v, quote_string=False))
-                                  for k, v in iteritems(x)))
+        return to_string(','.join('{}:{}'.format(to_string(k, quote_string=False), to_string(v, quote_string=False))
+                                  for k, v in x.items()))
     elif isinstance(x, (list, tuple)):
         return to_string(','.join(to_string(i, quote_string=False) for i in x))
     return to_string(str(x))
@@ -119,7 +118,7 @@ class BaseTaskResponse(Response):
             except KeyError:
                 pass
 
-        super(BaseTaskResponse, self).__init__(result, request=request, **kwargs)
+        super().__init__(result, request=request, **kwargs)
         # Set es_task_id header
         self['es_task_id'] = task_id or ''
         # Attributes used by sio.namespaces.APINamespace
@@ -129,7 +128,7 @@ class BaseTaskResponse(Response):
     @staticmethod
     def dict_to_detail(dd):
         if dd:
-            return ' '.join([str(key) + '=' + to_string(val) for key, val in iteritems(dd)])
+            return ' '.join([str(key) + '=' + to_string(val) for key, val in dd.items()])
         else:
             return ''
 
@@ -176,7 +175,7 @@ class TaskResponse(BaseTaskResponse):  # Use this
         else:
             cb = None
 
-        super(TaskResponse, self).__init__(request, result, task_id, callback=cb, **kwargs)
+        super().__init__(request, result, task_id, callback=cb, **kwargs)
         self['es_task_response'] = 'true'
 
 
@@ -205,7 +204,7 @@ class DummyTaskResponse(BaseTaskResponse):
                 'result': result,
             }
 
-        super(DummyTaskResponse, self).__init__(request, tr, task_id, **kwargs)
+        super().__init__(request, tr, task_id, **kwargs)
 
     # noinspection PyUnusedLocal
     @staticmethod
@@ -234,13 +233,13 @@ class DummyTaskResponse(BaseTaskResponse):
 class SuccessTaskResponse(DummyTaskResponse):  # Use this
     def __init__(self, request, result, **kwargs):
         kwargs['task_status'] = states.SUCCESS
-        super(SuccessTaskResponse, self).__init__(request, result, **kwargs)
+        super().__init__(request, result, **kwargs)
 
 
 class FailureTaskResponse(DummyTaskResponse):  # Use this
     def __init__(self, request, result, **kwargs):
         kwargs['task_status'] = states.FAILURE
-        super(FailureTaskResponse, self).__init__(request, result, **kwargs)
+        super().__init__(request, result, **kwargs)
 
 
 #
@@ -259,7 +258,7 @@ class SimpleTaskResponse(Response):
         if 'status' not in kwargs:
             kwargs['status'] = task_status
 
-        super(SimpleTaskResponse, self).__init__(result, request=request, **kwargs)
+        super().__init__(result, request=request, **kwargs)
 
 
 class TaskStatusResponse(SimpleTaskResponse):
@@ -268,7 +267,7 @@ class TaskStatusResponse(SimpleTaskResponse):
     """
     def __init__(self, request, task_id, **kwargs):
         result, status = get_task_status(task_id, get_task_result)
-        super(TaskStatusResponse, self).__init__(request, result, status, **kwargs)
+        super().__init__(request, result, status, **kwargs)
         self['es_task_response'] = 'true'
 
 
@@ -278,7 +277,7 @@ class TaskDoneResponse(SimpleTaskResponse):
     """
     def __init__(self, request, task_id, **kwargs):
         result, status = get_task_status(task_id, get_task_successful)
-        super(TaskDoneResponse, self).__init__(request, result, status, **kwargs)
+        super().__init__(request, result, status, **kwargs)
 
 
 class TaskFailureResponse(SimpleTaskResponse):
@@ -287,7 +286,7 @@ class TaskFailureResponse(SimpleTaskResponse):
     """
     def __init__(self, request, message, **kwargs):
         result, status = get_task_error(message)
-        super(TaskFailureResponse, self).__init__(request, result, status, **kwargs)
+        super().__init__(request, result, status, **kwargs)
 
 
 class TaskSuccessResponse(SimpleTaskResponse):
@@ -296,7 +295,7 @@ class TaskSuccessResponse(SimpleTaskResponse):
     """
     def __init__(self, request, result, **kwargs):
         status = scode.HTTP_200_OK
-        super(TaskSuccessResponse, self).__init__(request, result, status, **kwargs)
+        super().__init__(request, result, status, **kwargs)
 
 
 #

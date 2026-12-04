@@ -1,7 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext_noop as _
-from django.utils.six import iteritems
+from django.utils.translation import gettext_noop as _
 from django.db.transaction import atomic
 
 from vms.models import Node
@@ -250,29 +249,29 @@ class VmDefineRevertView(APIView):
         nics = vm_diff.get('nics', {})
 
         def __get_changes(items):
-            return ['%s=%s->%s' % (key, to_string(val[0]), to_string(val[1])) for key, val in iteritems(items)]
+            return ['{}={}->{}'.format(key, to_string(val[0]), to_string(val[1])) for key, val in items.items()]
 
         def __disk_nics_changes(items, id_name, id_value):
-            return '%s=%s: ' % (id_name, id_value) + ', '.join(__get_changes(items))
+            return '{}={}: '.format(id_name, id_value) + ', '.join(__get_changes(items))
 
         def __disk_nics_add_rem(items, id_name, id_value):
-            add_rem = ['%s=%s' % (key, to_string(val)) for key, val in iteritems(items) if key != id_name]
-            return '%s=%s: ' % (id_name, id_value) + ', '.join(add_rem)
+            add_rem = ['{}={}'.format(key, to_string(val)) for key, val in items.items() if key != id_name]
+            return '{}={}: '.format(id_name, id_value) + ', '.join(add_rem)
 
         change_vm_define = __get_changes(vm_diff.get('change', {}))
 
         if change_vm_define:
             change.append(', '.join(change_vm_define))
 
-        for xid, stuff in iteritems(disks.get('change', {})):
+        for xid, stuff in disks.get('change', {}).items():
             change.append(__disk_nics_changes(stuff, 'disk_id', xid))
 
-        for xid, stuff in iteritems(nics.get('change', {})):
+        for xid, stuff in nics.get('change', {}).items():
             change.append(__disk_nics_changes(stuff, 'nic_id', xid))
 
         for action, store in (('add', add), ('remove', remove)):
             for idname, nics_or_disks in (('nic_id', nics), ('disk_id', disks)):
-                for xid, stuff in iteritems(nics_or_disks.get(action, {})):
+                for xid, stuff in nics_or_disks.get(action, {}).items():
                     store.append(__disk_nics_add_rem(stuff, idname, xid))
 
         for i, j in (('change', change), ('add', add), ('remove', remove)):
@@ -318,8 +317,8 @@ class VmDefineRevertView(APIView):
         vm.save(update_hostname=hostname_changed, update_node_resources=True, update_storage_resources=True)
 
         # Generate response
-        detail = 'Reverted VM configuration from %s.\n%s' % (vm.changed.strftime('%Y-%m-%d %H:%M:%S%z'),
-                                                             self.nice_diff(vm_diff))
+        detail = 'Reverted VM configuration from {}.\n{}'.format(vm.changed.strftime('%Y-%m-%d %H:%M:%S%z'),
+                                                                 self.nice_diff(vm_diff))
         vm_diff['reverted_from'] = vm.changed
 
         res = SuccessTaskResponse(self.request, vm_diff, detail=detail, msg=LOG_DEF_REVERT, vm=vm)

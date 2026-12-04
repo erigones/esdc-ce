@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3.12
 
 ###### CONFIG START ######
 
@@ -21,7 +21,7 @@ loglevels[5] = 'TRACE2'     # Dump also variables in cycles (= print a lot of da
 
 # activate virtualenv
 activate_script = '%s/envs/bin/activate_this.py' % ERIGONES_HOME
-execfile(activate_script, dict(__file__=activate_script))
+exec(compile(open(activate_script).read(), activate_script, 'exec'), dict(__file__=activate_script))
 
 CONF_DEFAULTS = {
     'dc_timeout': 500,
@@ -56,7 +56,7 @@ CONF_DEFAULTS = {
 #}
 
 try:
-    execfile(CFG_FILE)
+    exec(compile(open(CFG_FILE).read(), CFG_FILE, 'exec'))
 except IOError:
     CONF = CONF_DEFAULTS
 
@@ -112,7 +112,7 @@ def logline(severity, text):
             if logger:
                 logger.info("%s: %s" % (loglevels[severity], text))
             else:
-                print "%s %s: %s" % (str(datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')), loglevels[severity], text)
+                print("%s %s: %s" % (str(datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')), loglevels[severity], text))
                                                                                                     #logger.info("%s %s: %s" % (str(datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')), loglevels[severity], text))
         except KeyError:
             logline(0, 'Invalid loglevel specified (%s) for message: %s' % (str(severity), text))
@@ -249,7 +249,7 @@ def ask_user(message, default=None):
 
     while True:
         stdout.write(message)
-        buf = raw_input()
+        buf = input()
         if default == None and buf == '':
             continue
         return default if buf == '' else buf
@@ -258,14 +258,14 @@ def ask_user(message, default=None):
 def config_basic():
     global CONF
     # mgmt01
-    if not CONF['mgmt']['mgmt01'].has_key('ip'):
+    if not 'ip' in CONF['mgmt']['mgmt01']:
         update_mgmt01_ip()
         update_mgmt_url()
-    elif CONF['mgmt']['mgmt01'].has_key('ip') and CONF['mgmt']['mgmt01']['ip'] == 'auto':
+    elif 'ip' in CONF['mgmt']['mgmt01'] and CONF['mgmt']['mgmt01']['ip'] == 'auto':
         update_mgmt01_ip()
         update_mgmt_url()
     # API key
-    if not CONF.has_key('dc_api_key'):
+    if not 'dc_api_key' in CONF:
         CONF['dc_api_key'] = ask_user('Please specify Danube Cloud API key')
 
 # Check availability of all required info and ask user if something's required
@@ -280,13 +280,13 @@ def config_extended():
     free_ips = es_get('/network/admin/ip', **getparams)
     free_ips.append('auto') # auto is also a valid option
     # get mgmt IP info
-    if not CONF.has_key('mgmt_failover_ip'):
+    if not 'mgmt_failover_ip' in CONF:
         for ipaddr in free_ips:
-            print ipaddr
+            print(ipaddr)
         ip = ask_user('Please specify a new mgmt failover IP address', 'auto')
         while ip not in free_ips:
             for i in free_ips:
-                print i
+                print(i)
             ip = ask_user('Please specify a free IP address from the list', 'auto')
         if ip == 'auto':
             # auto-assign the first free IP
@@ -299,36 +299,36 @@ def config_extended():
         es_change('/network/admin/ip/'+CONF['mgmt_failover_ip'], **params)
         save_conf()
 
-    if CONF['mgmt_failover_ip'] is in free_ips:
+    if CONF['mgmt_failover_ip'] in free_ips:
         free_ips.remove(CONF['mgmt_failover_ip'])
 		
 
     for vm in populate_vms:
         # create base entry for vm
-        if not CONF['mgmt'].has_key(vm):
+        if not vm in CONF['mgmt']:
             CONF['mgmt'][vm] = {}
 
-        if not CONF['mgmt'][vm].has_key('ip'):
+        if not 'ip' in CONF['mgmt'][vm]:
             ip = ask_user('Please specify an IP address for ' + vm, 'auto')
             while ip not in free_ips:
                 for i in free_ips:
-                    print i
+                    print(i)
                 ip = ask_user('Please specify a free IP address from the list', 'auto')
             if ip == 'auto':
                 # auto-assign the first free IP
                 ip = free_ips[0]
             CONF['mgmt'][vm]['ip'] = ip
 
-        if CONF['mgmt'][vm]['ip'] is in free_ips:
+        if CONF['mgmt'][vm]['ip'] in free_ips:
             free_ips.remove(CONF['mgmt'][vm]['ip'])
 
         # assign vm image
-        if not CONF['mgmt'][vm].has_key('image'):
+        if not 'image' in CONF['mgmt'][vm]:
             if not mgmt_image:
                 imglist = es_get('/image')
-                print '\nImage list:'
+                print('\nImage list:')
                 for img in imglist:
-                    print img
+                    print(img)
                 mgmt_image = ask_user('Please specify image name for all new mgmt VMs')
                 while mgmt_image not in imglist:
                     mgmt_image = ask_user('Please specify CORRECT image name for all new mgmt VMs')
@@ -338,11 +338,11 @@ def config_extended():
         # on which node the VM will be running on?
         # Answer is mandatory.
         CONF['mgmt']['mgmt01']['node'] = es_get('/vm/mgmt01.local')['node']
-        if (vm != 'mgmt01') and (not CONF['mgmt'][vm].has_key('node')):
+        if (vm != 'mgmt01') and (not 'node' in CONF['mgmt'][vm]):
             nodelist = es_get('/node')
-            print '\nNode list:'
+            print('\nNode list:')
             for n in nodelist:
-                print n
+                print(n)
             dstnode = ask_user('Please specify destination node of %s VM' % vm)
             while dstnode not in nodelist:
                 dstnode = ask_user('Please specify CORRECT destination node of %s VM' % vm)
@@ -350,7 +350,7 @@ def config_extended():
 
     save_conf()
     # gather authorized keys from all nodes that will be hosting mgmt servers
-    if not CONF.has_key('mgmt_keys'):
+    if not 'mgmt_keys' in CONF:
         logline(3, 'Getting public keys of nodes')
         mgmt_keys = es_get('/vm/mgmt01.local/define')['mdata']['root_authorized_keys']
         GETCMD = 'ssh %s root@%s cat /root/.ssh/id_rsa.pub'
@@ -484,7 +484,7 @@ def get_net_prefix(netname):
 
 def get_vm_mdata(vmname, key, dc='admin'):
     vmcfg = es_get('/vm/'+vmname+'/define', dc)
-    if vmcfg.has_key('mdata') and vmcfg['mdata'].has_key(key):
+    if 'mdata' in vmcfg and key in vmcfg['mdata']:
         return vmcfg['mdata'][key]
     else:
         return None
@@ -628,8 +628,8 @@ def reboot_mgmt(mgmtname_full):
 
     if retries == 0:
         if waiting_for_nodes:
-            print '!!!! All nodes did not reconnect. Please correct the problem and press ENTER to continue...'
-            raw_input("")
+            print('!!!! All nodes did not reconnect. Please correct the problem and press ENTER to continue...')
+            input("")
             # we will trust the user that nodes are already ok..
             pass
         else:
@@ -743,8 +743,8 @@ BANNER = '\n\
 \n\
         Press ENTER to continue...'
 
-print BANNER
-raw_input("")
+print(BANNER)
+input("")
 
 config_basic()
 login()

@@ -24,7 +24,7 @@ class NodeDefineView(APIView):
     order_by_default = order_by_fields = ('hostname',)
 
     def __init__(self, request, node, **kwargs):
-        super(NodeDefineView, self).__init__(request, **kwargs)
+        super().__init__(request, **kwargs)
         self.node = node
 
     @catch_exception

@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_noop as _
+from django.utils.translation import gettext_noop as _
 
 from api.mon.graphs import GraphItems
 from vms.models import Vm

@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.accounts.group.views import group_manage
 from api.accounts.user.utils import ExcludeInternalUsers
@@ -18,7 +18,7 @@ class DcGroupForm(SerializerForm):
                              widget=forms.Select(attrs={'class': 'input-select2 disable_created2 narrow'}))
 
     def __init__(self, request, groups, *args, **kwargs):
-        super(DcGroupForm, self).__init__(request, None, *args, **kwargs)
+        super().__init__(request, None, *args, **kwargs)
         self.fields['name'].choices = groups.values_list('name', 'alias')
 
     def _final_data(self, data=None):
@@ -46,7 +46,7 @@ class AdminGroupForm(SerializerForm):
                                                                                         'tags-select2'}))
 
     def __init__(self, request, group, *args, **kwargs):
-        super(AdminGroupForm, self).__init__(request, group, *args, **kwargs)
+        super().__init__(request, group, *args, **kwargs)
         self.fields['users'].choices = User.objects.filter(ExcludeInternalUsers).values_list('username', 'username')
         self.fields['permissions'].choices = Permission.objects.all().values_list('name', 'alias')
 
@@ -57,7 +57,7 @@ class AdminGroupForm(SerializerForm):
         return obj.web_data
 
     def _final_data(self, data=None):
-        data = super(AdminGroupForm, self)._final_data(data=data)
+        data = super()._final_data(data=data)
 
         if self.action == 'create':  # Add dc parameter when doing POST (required by api.db.utils.get_virt_object)
             data['dc'] = self._request.dc.name

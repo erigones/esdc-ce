@@ -1,4 +1,3 @@
-from django.utils.six import iteritems
 
 from vms.models import Vm, Snapshot, Backup, BackupDefine
 from que.tasks import cq, get_task_logger
@@ -21,12 +20,13 @@ __all__ = ('vm_backup_list_cb', 'vm_backup_cb', 'vm_backup_beat')
 
 logger = get_task_logger(__name__)
 
-BACKUP_LOG_DETAIL = frozenset(['msg', 'rc', 'time_elapsed', 'size', 'backup_snapshot_size'])
+BACKUP_LOG_DETAIL = frozenset(
+    ['msg', 'rc', 'time_elapsed', 'size', 'backup_snapshot_size'])
 
 
 def _vm_backup_cb_detail(data):
     """Create tasklog detail - used by vm_backup_cb and vm_backup_list_cb"""
-    return ', '.join(['%s=%s' % (k, to_string(v)) for k, v in iteritems(data) if k in BACKUP_LOG_DETAIL])
+    return ', '.join(['{}={}'.format(k, to_string(v)) for k, v in data.items() if k in BACKUP_LOG_DETAIL])
 
 
 # noinspection PyUnusedLocal
@@ -57,7 +57,8 @@ def _vm_backup_deleted_last_snapshot_names(data):
     deleted_last_snapshot_names = data.get('deleted_last_snapshot_names', None)
 
     if deleted_last_snapshot_names:  # Removed snapshots from source/VM dataset -> loose last flag
-        bkp_ids = [b[3:] for b in deleted_last_snapshot_names if b.startswith('is-')]
+        bkp_ids = [b[3:]
+                   for b in deleted_last_snapshot_names if b.startswith('is-')]
         Backup.objects.filter(id__in=bkp_ids).update(last=False)
 
 
@@ -69,9 +70,10 @@ def _vm_backup_update_snapshots(data, src_attr, dst_attr):
 
     if update_snapshots:  # Archived backups or size changed
         # Create dict {bkp.id: src_attr} (src_attr can be new_name or written)
-        bkp_attrs = {b['name'].split('@')[-1][3:]: b[src_attr] for b in update_snapshots if '@is-' in b['name']}
+        bkp_attrs = {b['name'].split('@')[-1][3:]: b[src_attr]
+                     for b in update_snapshots if '@is-' in b['name']}
 
-        for b in Backup.objects.only('id', dst_attr).filter(id__in=bkp_attrs.keys()):
+        for b in Backup.objects.only('id', dst_attr).filter(id__in=list(bkp_attrs.keys())):
             setattr(b, dst_attr, bkp_attrs[str(b.id)])
             b.save(update_fields=(dst_attr,))
 
@@ -94,7 +96,8 @@ def vm_backup_list_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_ids=Non
     try:  # save json from esbackup
         data = _bkp.json.load(json)
     except Exception as e:
-        logger.error('Could not parse json output from %s vm_backup_list(%s, %s). Error: %s', action, obj_id, bkps, e)
+        logger.error(
+            'Could not parse json output from %s vm_backup_list(%s, %s). Error: %s', action, obj_id, bkps, e)
         result['detail'] = message or json
     else:
         success = data.get('success', False)
@@ -105,8 +108,10 @@ def vm_backup_list_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_ids=Non
             result['detail'] = json.replace('\n', '')
 
     if _bkp.type == Backup.DATASET:
-        _vm_backup_update_snapshots(data, 'written', 'size')  # Update size of remaining backups
-        _vm_backup_deleted_last_snapshot_names(data)  # Remove last flag from deleted snapshots
+        # Update size of remaining backups
+        _vm_backup_update_snapshots(data, 'written', 'size')
+        # Remove last flag from deleted snapshots
+        _vm_backup_deleted_last_snapshot_names(data)
 
     if result['returncode'] == 0 and success:
         if action == 'DELETE':
@@ -128,9 +133,11 @@ def vm_backup_list_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_ids=Non
         msg = data.get('msg', message)
         logger.error('Found nonzero returncode in result from %s vm_backup_list(%s, %s). Error: %s',
                      action, obj_id, bkps, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(
+            result['returncode'], msg))
 
-    task_log_cb_success(result, task_id, obj=_bkp.vm or _bkp.node, **result['meta'])
+    task_log_cb_success(
+        result, task_id, obj=_bkp.vm or _bkp.node, **result['meta'])
     return result
 
 
@@ -152,7 +159,7 @@ def _vm_backup_cb_alert(result, task_id, bkp_id=None, task_exception=None, **kwa
 
     vm = bkp.vm
     if vm:
-        MonitoringBackend.vm_send_alert(vm, 'Backup %s of server %s@disk-%s could not be %s.' % (
+        MonitoringBackend.vm_send_alert(vm, 'Backup {} of server {}@disk-{} could not be {}.'.format(
             bkp.name, vm.hostname, bkp.array_disk_id, action_msg))
 
 
@@ -173,7 +180,8 @@ def vm_backup_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_id=None):
     try:  # save json from esbackup
         data = bkp.json.load(json)
     except Exception as e:
-        logger.error('Could not parse json output from %s vm_backup(%s, %s). Error: %s', action, obj_id, bkp, e)
+        logger.error(
+            'Could not parse json output from %s vm_backup(%s, %s). Error: %s', action, obj_id, bkp, e)
         result['detail'] = message or json
     else:
         success = data.get('success', False)
@@ -194,12 +202,16 @@ def vm_backup_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_id=None):
 
         if bkp.type == Backup.DATASET:
             if action == 'POST':
-                _vm_backup_update_snapshots(data, 'new_name', 'file_path')  # Update file_path of archived backups
-                _vm_backup_deleted_last_snapshot_names(data)  # Remove last flag from deleted snapshots
+                # Update file_path of archived backups
+                _vm_backup_update_snapshots(data, 'new_name', 'file_path')
+                # Remove last flag from deleted snapshots
+                _vm_backup_deleted_last_snapshot_names(data)
 
             elif action == 'DELETE':
-                _vm_backup_update_snapshots(data, 'written', 'size')  # Update size of remaining backups
-                _vm_backup_deleted_last_snapshot_names(data)  # Remove last flag from deleted snapshots
+                # Update size of remaining backups
+                _vm_backup_update_snapshots(data, 'written', 'size')
+                # Remove last flag from deleted snapshots
+                _vm_backup_deleted_last_snapshot_names(data)
 
     if result['returncode'] == 0 and success:
         if action == 'POST':
@@ -222,7 +234,8 @@ def vm_backup_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_id=None):
                     result['message'] += ' (filesystem freeze failed)'
                     MonitoringBackend.vm_send_alert(bkp.vm,
                                                     'Backup %s of server %s@disk-%s was created, but filesystem freeze '
-                                                    'failed.' % (bkp.name, bkp.vm.hostname, bkp.array_disk_id),
+                                                    'failed.' % (
+                                                        bkp.name, bkp.vm.hostname, bkp.array_disk_id),
                                                     priority=MonitoringBackend.WARNING)
 
             bkp.manifest_path = data.get('metadata_file', '')
@@ -234,7 +247,8 @@ def vm_backup_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_id=None):
                 assert bkp.vm == bkp.define.vm
                 assert bkp.disk_id == bkp.define.disk_id
                 from api.vm.backup.views import vm_backup_list
-                _delete_oldest(Backup, bkp.define, vm_backup_list, 'bkpnames', task_id, LOG_BKPS_DELETE)
+                _delete_oldest(Backup, bkp.define, vm_backup_list,
+                               'bkpnames', task_id, LOG_BKPS_DELETE)
 
             bkp.update_zpool_resources()
 
@@ -243,7 +257,8 @@ def vm_backup_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_id=None):
             bkp.save_status()
 
             if result['meta']['apiview']['force']:  # Remove all snapshots
-                disk = vm.json_active_get_disks()[result['meta']['apiview']['target_disk_id'] - 1]
+                disk = vm.json_active_get_disks(
+                )[result['meta']['apiview']['target_disk_id'] - 1]
                 real_disk_id = Snapshot.get_real_disk_id(disk)
                 # TODO: check indexes
                 Snapshot.objects.filter(vm=vm, disk_id=real_disk_id).delete()
@@ -257,10 +272,12 @@ def vm_backup_cb(result, task_id, vm_uuid=None, node_uuid=None, bkp_id=None):
             result['message'] = 'Backup successfully deleted'
 
     else:
-        _vm_backup_cb_failed(result, task_id, bkp, action, vm=vm)  # Delete backup or update backup status
+        # Delete backup or update backup status
+        _vm_backup_cb_failed(result, task_id, bkp, action, vm=vm)
         logger.error('Found nonzero returncode in result from %s vm_backup(%s, %s). Error: %s',
                      action, obj_id, bkp, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg), bkp=bkp)
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(
+            result['returncode'], msg), bkp=bkp)
 
     task_log_cb_success(result, task_id, obj=obj, **result['meta'])
     return result
@@ -284,11 +301,12 @@ def vm_backup_beat(bkp_define_id):
                                                                                 'fsfreeze': bkp_define.fsfreeze})
 
     if res.status_code == 201:
-        logger.info('POST vm_backup(%s, %s, {disk_id=%s}) was successful: %s', vm, defname, disk_id, res.data)
+        logger.info(
+            'POST vm_backup(%s, %s, {disk_id=%s}) was successful: %s', vm, defname, disk_id, res.data)
     else:
         # Need to log this, because nobody else does (+ there is no PENDING task)
-        detail = 'hostname=%s, bkpname=%s, disk_id=%s, Error: %s' % (vm.hostname, bkp_define.generate_backup_name(),
-                                                                     disk_id, get_task_error_message(res.data))
+        detail = 'hostname={}, bkpname={}, disk_id={}, Error: {}'.format(vm.hostname, bkp_define.generate_backup_name(),
+                                                                         disk_id, get_task_error_message(res.data))
         task_log_error(task_id_from_task_id(vm_backup_beat.request.id, dc_id=vm.dc.id),
                        LOG_BKP_CREATE, vm=vm, detail=detail, update_user_tasks=False)
 
@@ -298,5 +316,5 @@ def vm_backup_beat(bkp_define_id):
         else:
             logger.error('Running POST vm_backup(%s, %s, {disk_id=%s}) failed: %s (%s): %s',
                          vm, defname, disk_id, res.status_code, res.status_text, res.data)
-            MonitoringBackend.vm_send_alert(vm, 'Automatic backup %s/disk-%s@%s failed to start.' % (vm.hostname,
-                                                                                                     disk_id, defname))
+            MonitoringBackend.vm_send_alert(
+                vm, 'Automatic backup {}/disk-{}@{} failed to start.'.format(vm.hostname, disk_id, defname))

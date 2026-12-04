@@ -7,7 +7,7 @@ class APIAuthTokenSerializer(AuthTokenSerializer):
     Add some more validation into the AuthTokenSerializer.
     """
     def validate(self, attrs):
-        attrs = super(APIAuthTokenSerializer, self).validate(attrs)
+        attrs = super().validate(attrs)
 
         if not attrs['user'].api_access:
             raise s.ValidationError('User account is not allowed to access API.')

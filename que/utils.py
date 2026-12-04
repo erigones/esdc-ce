@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 import re
 import json
 import hashlib
@@ -8,7 +6,6 @@ from ast import literal_eval
 from time import sleep
 from subprocess import Popen, PIPE
 from logging import getLogger
-from six import string_types
 from celery import states
 from celery.app.control import flatten_reply
 
@@ -62,7 +59,7 @@ def task_id_from_string(user_id, owner_id=None, dummy=False, tt=TT_EXEC, tg=TG_D
     x = str(uuid4())
 
     if dummy:
-        return task_prefix + '-' + hashlib.md5(user_id).hexdigest()[-8:] + x[8:-13]
+        return task_prefix + '-' + hashlib.md5(user_id.encode('utf-8')).hexdigest()[-8:] + x[8:-13]
 
     return task_prefix + '-' + x[:-13]
 
@@ -132,7 +129,7 @@ def task_id_from_request(request, owner_id=None, dummy=False, tt=TT_EXEC, tg=TG_
     """
     Create new task ID from request.
     """
-    if isinstance(request, string_types) or isinstance(request, int):
+    if isinstance(request, str) or isinstance(request, int):
         return task_id_from_string(request, owner_id=owner_id, dummy=dummy, tt=tt, tg=tg, dc_id=dc_id)
 
     return task_id_from_string(request.user.id, owner_id=owner_id, dummy=dummy, tt=tt, tg=tg, dc_id=request.dc.id)
@@ -178,7 +175,7 @@ def is_dummy_task(task_id):
     # noinspection PyBroadException
     try:
         user_id = user_id_from_task_id(task_id)
-        return task_id.split('-')[1] == hashlib.md5(user_id).hexdigest()[-8:]
+        return task_id.split('-')[1] == hashlib.md5(user_id.encode('utf-8')).hexdigest()[-8:]
     except Exception:
         pass
 
@@ -478,7 +475,7 @@ def ping(queue, timeout=True, count=1, retry_wait=0.5):
         else:
             if res:
                 for answer in res:
-                    worker, status = answer.items()[0]
+                    worker, status = list(answer.items())[0]
                     if status == {'ok': 'pong'}:
                         pong.append(worker)
                     else:

@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from frozendict import frozendict
 
 from api.task.serializers import TASK_STATES, TASK_OBJECT_TYPES, TaskLogFilterSerializer
@@ -31,10 +31,10 @@ class BaseTaskLogFilterForm(forms.Form):
         if 'date_from' not in data:
             data['date_from'] = (date.today() - timedelta(**self.DEFAULT_DATE_FROM)).strftime('%Y-%m-%d')
 
-        super(BaseTaskLogFilterForm, self).__init__(data, **kwargs)
+        super().__init__(data, **kwargs)
 
     def clean(self):
-        cleaned_data = super(BaseTaskLogFilterForm, self).clean()
+        cleaned_data = super().clean()
 
         if not self.errors:
             self._ser = ser = TaskLogFilterSerializer(data=cleaned_data)

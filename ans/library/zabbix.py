@@ -1,5 +1,4 @@
 #!/usr/bin/python
-# -*- coding: utf-8 -*-
 #
 # (c) 2012-2017, Erigones, s. r. o
 try:

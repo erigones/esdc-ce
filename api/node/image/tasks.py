@@ -56,7 +56,7 @@ def node_image_cb(result, task_id, nodestorage_id=None, zpool=None, img_uuid=Non
 
     logger.error('Found nonzero returncode in result from %s node_image(%s, %s, %s). Error: %s',
                  method, nodestorage_id, zpool, img_uuid, msg)
-    raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+    raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
 
 def run_node_img_sources_sync(node, new_img_sources=None, node_img_sources=None):

@@ -109,7 +109,7 @@
             </td>
 
             <td class="nowrap">
-              <a href="{% if vm_is_slave_vm %}{% url 'dc_vm_details' vm.dc vm.slavevm.master_vm.hostname %}{% else %}{% url 'dc_vm_details' vm.dc vm.hostname %}{% endif %}" class="btn-link"><i class="icon-hdd"></i> <span class="vm_alias">{{ vm.alias }}</span></a><span id="vm_flags_{{ vm.hostname }}" class="vm_flags {% if vm.locked %} icon-lock{% endif %}"></span> <span class="vm_hostname visible-phone">{{ vm.hostname }}</span>
+              <a href="{% if vm_is_slave_vm %}{% url 'dc_vm_details' vm.dc.name vm.slavevm.master_vm.hostname %}{% else %}{% url 'dc_vm_details' vm.dc.name vm.hostname %}{% endif %}" class="btn-link"><i class="icon-hdd"></i> <span class="vm_alias">{{ vm.alias }}</span></a><span id="vm_flags_{{ vm.hostname }}" class="vm_flags {% if vm.locked %} icon-lock{% endif %}"></span> <span class="vm_hostname visible-phone">{{ vm.hostname }}</span>
             </td>
 
             <td class="hidden-phone nowrap">

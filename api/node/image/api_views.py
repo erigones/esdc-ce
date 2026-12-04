@@ -1,7 +1,6 @@
 from logging import getLogger
 from dateutil.parser import parse
-from django.utils.translation import ugettext_noop as _
-from django.utils.six import iteritems
+from django.utils.translation import gettext_noop as _
 
 from api.api_views import APIView
 from api.views import exception_handler
@@ -28,7 +27,7 @@ class NodeImageView(APIView):
     order_by_default = order_by_fields = ('name',)
 
     def __init__(self, request, ns, img, data):
-        super(NodeImageView, self).__init__(request)
+        super().__init__(request)
         self.ns = ns
         self.img = img
         self.data = data
@@ -37,12 +36,14 @@ class NodeImageView(APIView):
     def import_for_vm(cls, request, ns, img, vm):
         """Import image required by VM. Return block_key or raise a FailedDependency API Exception (424)."""
         node = ns.node
-        logger.warn('Image %s required for VM %s must be imported to node=%s, zpool=%s', img.name, vm, node, ns.zpool)
+        logger.warn('Image %s required for VM %s must be imported to node=%s, zpool=%s',
+                    img.name, vm, node, ns.zpool)
         img_ns_status = img.get_ns_status(ns)
 
         if img_ns_status == img.DELETING:  # Someone is currently removing the image from node pool
             # We can't do anything about this
-            raise ExpectationFailed('Required disk image is processed by another task')
+            raise ExpectationFailed(
+                'Required disk image is processed by another task')
 
         block_key = img.get_block_key(ns)
 
@@ -69,8 +70,8 @@ class NodeImageView(APIView):
             logger.error('POST node_image(%s, %s, %s) failed: %s (%s): %s; raising 424 API exception',
                          node.hostname, ns.zpool, img.name, res.status_code, res.status_text, res.data)
             errmsg = get_task_error_message(res.data)
-            raise FailedDependency('Cannot import required image %s to node %s (%s: %s)' % (img.name, node.hostname,
-                                                                                            res.status_code, errmsg))
+            raise FailedDependency('Cannot import required image {} to node {} ({}: {})'.format(
+                img.name, node.hostname, res.status_code, errmsg))
 
     @staticmethod
     def _get_image_vms_map(ns):
@@ -78,13 +79,14 @@ class NodeImageView(APIView):
 
         for vm in ns.node.vm_set.select_related('dc').all().order_by('hostname'):
             for img_uuid in vm.get_image_uuids(zpool=ns.zpool):
-                image_vms.setdefault(img_uuid, []).append({'hostname': vm.hostname, 'dc': vm.dc.name})
+                image_vms.setdefault(img_uuid, []).append(
+                    {'hostname': vm.hostname, 'dc': vm.dc.name})
 
         return image_vms
 
     @staticmethod
     def _get_image_vms(image_vms, img):
-        return [v for k, v in iteritems(image_vms) if img.uuid in k]
+        return [v for k, v in image_vms.items() if img.uuid in k]
 
     def get(self, many=False):
         """Show image details"""
@@ -141,11 +143,13 @@ class NodeImageView(APIView):
 
             if min_version:
                 if parse(min_version) > node_version:
-                    raise PreconditionRequired('Image requires newer node version')
+                    raise PreconditionRequired(
+                        'Image requires newer node version')
 
             if max_version:
                 if parse(max_version) < node_version:
-                    raise PreconditionRequired('Image requires older node version')
+                    raise PreconditionRequired(
+                        'Image requires older node version')
 
     def _run_execute(self, msg, cmd, status):
         self._check_img()
@@ -171,7 +175,8 @@ class NodeImageView(APIView):
                                  'msg': msg, 'nodestorage_id': ns.id, 'apiview': apiview},
                            callback=('api.node.image.tasks.node_image_cb', {'nodestorage_id': ns.id, 'zpool': ns.zpool,
                                                                             'img_uuid': img.uuid}),
-                           lock='node_image ns:%s img:%s' % (ns.id, img.uuid),  # Lock image per node storage
+                           lock='node_image ns:{} img:{}'.format(
+                               ns.id, img.uuid),  # Lock image per node storage
                            expires=IMAGE_TASK_EXPIRES)
 
         if err:
@@ -195,7 +200,8 @@ class NodeImageView(APIView):
             # An error in this check should not stop us - fail silently
             logger.exception(exc)
 
-        return self._run_execute(LOG_IMG_IMPORT, 'imgadm import -q -P %s %s 2>&1' % (ns.zpool, img.uuid), img.IMPORTING)
+        return self._run_execute(
+            LOG_IMG_IMPORT, 'imgadm import -q -P {} {} 2>&1'.format(ns.zpool, img.uuid), img.IMPORTING)
 
     def delete(self):
         self._check_node()
@@ -206,7 +212,7 @@ class NodeImageView(APIView):
             if img.uuid in vm.get_image_uuids(zpool=zpool):
                 raise PreconditionRequired(_('Image is used by some VMs'))
 
-        return self._run_execute(LOG_IMG_DELETE, 'imgadm delete -P %s %s 2>&1' % (ns.zpool, img.uuid), img.DELETING)
+        return self._run_execute(LOG_IMG_DELETE, 'imgadm delete -P {} {} 2>&1'.format(ns.zpool, img.uuid), img.DELETING)
 
     def cleanup(self):
         self._check_node()
@@ -224,7 +230,9 @@ class NodeImageView(APIView):
 
         for img in unused_images:
             if img.get_ns_status(ns) == img.READY:
-                r = call_api_view(self.request, 'DELETE', node_image, node_hostname, zpool, img.name, log_response=True)
-                res[img.name] = {'status_code': r.status_code, 'response': r.data}
+                r = call_api_view(self.request, 'DELETE', node_image,
+                                  node_hostname, zpool, img.name, log_response=True)
+                res[img.name] = {
+                    'status_code': r.status_code, 'response': r.data}
 
         return SuccessTaskResponse(self.request, res, dc_bound=False)

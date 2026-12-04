@@ -26,7 +26,7 @@ class VmStatusActionIsoSerializer(s.Serializer):
     def __init__(self, request, vm, *args, **kwargs):
         self.request = request
         self.vm = vm
-        super(VmStatusActionIsoSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def validate_iso(self, value):
         try:
@@ -68,7 +68,7 @@ class VmStatusUpdateJSONSerializer(s.Serializer):
 
     def __init__(self, *args, **kwargs):
         update_default = kwargs.get('default', False)
-        super(VmStatusUpdateJSONSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['update'].default = update_default
 
 
@@ -77,7 +77,7 @@ class VmStatusStopSerializer(s.Serializer):
     force = s.BooleanField(default=False)
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(VmStatusStopSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         if vm.is_hvm():
             dc_settings = request.dc.settings
@@ -91,7 +91,7 @@ class VmStatusStopSerializer(s.Serializer):
 
     @property
     def data(self):
-        data = super(VmStatusStopSerializer, self).data
+        data = super().data
 
         if 'timeout' not in data:
             data['timeout'] = None

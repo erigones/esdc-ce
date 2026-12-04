@@ -1,6 +1,6 @@
 from random import randint
 
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core import validators
 
 from vms.models import SnapshotDefine, Snapshot
@@ -23,7 +23,7 @@ class _HideNodeSerializer(s.InstanceSerializer):
     @property
     def data(self):
         if self._data is None:
-            data = super(_HideNodeSerializer, self).data
+            data = super().data
 
             if self.many:
                 data_list = data
@@ -48,16 +48,16 @@ def define_schedule_defaults(defname):
     ret = {}
 
     if defname == 'daily':
-        ret['schedule'] = '%s %s * * *' % (randint(0, 59), randint(0, 23))
+        ret['schedule'] = '{} {} * * *'.format(randint(0, 59), randint(0, 23))
         ret['retention'] = 30
     elif defname == 'hourly':
-        ret['schedule'] = '%s * * * *' % (randint(0, 59),)
+        ret['schedule'] = '{} * * * *'.format(randint(0, 59))
         ret['retention'] = 24
     elif defname == 'weekly':
-        ret['schedule'] = '%s %s * * %s' % (randint(0, 59), randint(0, 23), randint(0, 6))
+        ret['schedule'] = '{} {} * * {}'.format(randint(0, 59), randint(0, 23), randint(0, 6))
         ret['retention'] = 12
     elif defname == 'monthly':
-        ret['schedule'] = '%s %s %s * *' % (randint(0, 59), randint(0, 23), randint(1, 28))
+        ret['schedule'] = '{} {} {} * *'.format(randint(0, 59), randint(0, 23), randint(1, 28))
         ret['retention'] = 6
 
     return ret
@@ -82,7 +82,7 @@ class SnapshotDefineSerializer(s.InstanceSerializer):
     fsfreeze = s.BooleanField(default=False)
 
     def __init__(self, request, instance, *args, **kwargs):
-        super(SnapshotDefineSerializer, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
 
         if not kwargs.get('many', False):
             dc_settings = request.dc.settings
@@ -155,7 +155,7 @@ class SnapshotRestoreSerializer(s.Serializer):
         self.target_vm_disk_id = None
         self.target_vm_real_disk_id = None
         self.target_vm_disk_zfs_filesystem = None
-        super(SnapshotRestoreSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def validate(self, attrs):
         target_hostname_or_uuid = attrs.get('target_hostname_or_uuid', None)

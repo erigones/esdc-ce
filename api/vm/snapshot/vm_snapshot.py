@@ -19,7 +19,7 @@ class VmSnapshot(APIView):
     LOCK = 'vm_snapshot vm:%s disk:%s'
 
     def __init__(self, request, hostname_or_uuid, snapname, data):
-        super(VmSnapshot, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.vm = vm = get_vm(request, hostname_or_uuid, exists_ok=True, noexists_fail=True,
                               check_node_status=('POST', 'DELETE'))  # custom node check inside put()
@@ -78,7 +78,7 @@ class VmSnapshot(APIView):
     def _get_apiview_detail(self):
         apiview = {'view': 'vm_snapshot', 'method': self.request.method,
                    'hostname': self.vm.hostname, 'disk_id': self.disk_id, 'snapname': self.snap.name}
-        detail = "snapname='%s', disk_id=%s" % (self.snap.name, self.disk_id)
+        detail = "snapname='{}', disk_id={}".format(self.snap.name, self.disk_id)
 
         self.snap_define_id = getattr(self.request, 'define_id', None)
 
@@ -136,11 +136,11 @@ class VmSnapshot(APIView):
         self._check_snap_dc_size_limit()  # Issue #chili-848
         snap.zpool = vm.node.nodestorage_set.get(zpool=self.zpool)
         snap.save()
-        detail += ', type=%s, fsfreeze=%s' % (self.snaptype, str(snap.fsfreeze).lower())
+        detail += ', type={}, fsfreeze={}'.format(self.snaptype, str(snap.fsfreeze).lower())
         msg = LOG_SNAP_CREATE
         lock = self.LOCK % (vm.uuid, snap.disk_id)
-        cmd = 'esnapshot create "%s@%s" "es:snapname=%s" %s 2>&1' % (self.zfs_filesystem, snap.zfs_name, snap.name,
-                                                                     fsfreeze)
+        cmd = 'esnapshot create "{}@{}" "es:snapname={}" {} 2>&1'.format(self.zfs_filesystem, snap.zfs_name, snap.name,
+                                                                         fsfreeze)
         tid, err = execute(request, vm.owner.id, cmd, meta=snap_meta(vm, msg, apiview, detail), lock=lock,
                            callback=snap_callback(vm, snap), queue=vm.node.fast_queue, tt=self.tt)
 
@@ -190,9 +190,9 @@ class VmSnapshot(APIView):
         apiview['force'] = ser.data['force']
 
         if target_vm != vm:
-            detail += ", source_hostname='%s', target_hostname='%s', target_disk_id=%s" % (vm.hostname,
-                                                                                           target_vm.hostname,
-                                                                                           target_vm_disk_id)
+            detail += ", source_hostname='{}', target_hostname='{}', target_disk_id={}".format(vm.hostname,
+                                                                                               target_vm.hostname,
+                                                                                               target_vm_disk_id)
             apiview['source_hostname'] = vm.hostname
             apiview['target_hostname'] = target_vm.hostname
             apiview['target_disk_id'] = target_vm_disk_id
@@ -216,10 +216,10 @@ class VmSnapshot(APIView):
         lock = self.LOCK % (vm.uuid, snap.disk_id)
 
         if target_vm == vm:
-            cmd = 'esnapshot rollback "%s@%s" 2>&1' % (self.zfs_filesystem, snap.zfs_name)
+            cmd = 'esnapshot rollback "{}@{}" 2>&1'.format(self.zfs_filesystem, snap.zfs_name)
         else:
-            cmd = 'esbackup snap-restore -s %s@%s -d %s' % (self.zfs_filesystem, snap.zfs_name,
-                                                            ser.target_vm_disk_zfs_filesystem)
+            cmd = 'esbackup snap-restore -s {}@{} -d {}'.format(self.zfs_filesystem, snap.zfs_name,
+                                                                ser.target_vm_disk_zfs_filesystem)
             if vm.node != target_vm.node:
                 cmd += ' -H %s' % target_vm.node.address
 
@@ -252,7 +252,7 @@ class VmSnapshot(APIView):
 
         SnapshotSerializer(request, snap)
         lock = self.LOCK % (vm.uuid, snap.disk_id)
-        cmd = 'esnapshot destroy "%s@%s" 2>&1' % (self.zfs_filesystem, snap.zfs_name)
+        cmd = 'esnapshot destroy "{}@{}" 2>&1'.format(self.zfs_filesystem, snap.zfs_name)
         tid, err = execute(request, vm.owner.id, cmd, meta=snap_meta(vm, msg, apiview, detail), lock=lock,
                            callback=snap_callback(vm, snap), queue=vm.node.fast_queue, tt=self.tt)
 

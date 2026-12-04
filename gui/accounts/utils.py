@@ -1,4 +1,7 @@
-from django.contrib.gis.geoip import GeoIP
+try:
+    from django.contrib.gis.geoip2 import GeoIP2
+except ImportError:  # GeoIP support is optional
+    GeoIP2 = None
 from django.utils.translation import get_language
 from django.core.cache import cache
 
@@ -14,7 +17,7 @@ def get_client_ip(request):
     """
     http://stackoverflow.com/questions/4581789/how-do-i-get-user-ip-address-in-django
     """
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    x_forwarded_for = request.headers.get('x-forwarded-for')
 
     if x_forwarded_for:
         ip = x_forwarded_for.split(',')[0]
@@ -29,14 +32,19 @@ def get_geoip(request):
     Return GeoIP.country dictionary, queried by request IP address.
     """
     ip = get_client_ip(request)
-    geoip = GeoIP()
+    empty = {'country_code': None, 'country_name': None}
 
-    if ip:
-        ret = geoip.country(ip)
+    if not ip or GeoIP2 is None:
+        return empty
+
+    try:
+        ret = GeoIP2().country(ip)
+    except Exception as ex:  # missing database or invalid IP
+        logger.debug('GeoIP detection failed on IP %s: %s', ip, ex)
+        return empty
+    else:
         logger.debug('GeoIP detection on IP: %s with result: %s', ip, ret)
         return ret
-    else:
-        return {'country_code': None, 'country_name': None}
 
 
 def get_time_zone(country_code):
@@ -54,7 +62,7 @@ def get_phone_prefix(country_code):
     Return international phone country prefix.
     """
     # noinspection PyCompatibility
-    for prefix, countries in _COUNTRY_CODE_TO_REGION_CODE.iteritems():
+    for prefix, countries in _COUNTRY_CODE_TO_REGION_CODE.items():
         if country_code in countries:
             return '+%d' % prefix
 

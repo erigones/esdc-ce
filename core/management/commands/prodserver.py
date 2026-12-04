@@ -2,7 +2,7 @@ from ._base import DanubeCloudCommand, CommandOption, lcd
 
 
 class Command(DanubeCloudCommand):
-    default_config_file = DanubeCloudCommand._path(DanubeCloudCommand.PROJECT_DIR, 'core', 'gunicorn-sio.py')
+    default_config_file = DanubeCloudCommand._path(DanubeCloudCommand.PROJECT_DIR, 'core', 'gunicorn-api.py')
     help = 'Runs a production server (Gunicorn).'
     options = (
         CommandOption('-c', '--config', action='store', dest='config', default=default_config_file,

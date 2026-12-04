@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.serializers import InstanceSerializer, NoPermissionToModify
 from api.fields import EmailField, BooleanField, ChoiceField, SafeCharField, IntegerChoiceField
@@ -85,7 +85,7 @@ class UserProfileSerializer(InstanceSerializer):
     alerting_email = EmailField(label=_('Email'), max_length=255, required=False)
 
     def __init__(self, request, *args, **kwargs):
-        super(UserProfileSerializer, self).__init__(request, *args, **kwargs)
+        super().__init__(request, *args, **kwargs)
         dc1_settings = DefaultDc().settings
         phone_required = UserProfile.is_phone_required()
         self.fields['phone'].required = phone_required

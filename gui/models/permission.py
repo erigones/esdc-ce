@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.utils.functional import SimpleLazyObject
 
 __all__ = (
@@ -33,7 +33,7 @@ class Permission(models.Model):
         return '%s' % self.alias
 
 
-class SuperAdminPermission(object):
+class SuperAdminPermission:
     """
     Dummy special permission for users with is_staff=True.
     """

@@ -71,7 +71,7 @@ def vm_migrate_cb(result, task_id, vm_uuid=None, slave_vm_uuid=None):
         vm = Vm.objects.get(uuid=vm_uuid)
         _vm_migrate_cb_failed(result, task_id, vm, ghost_vm)
         logger.error('Found nonzero returncode in result from vm_migrate(%s). Error: %s', vm_uuid, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(result['returncode'], msg))
 
     task_log_cb_success(result, task_id, vm=vm, **result['meta'])
 

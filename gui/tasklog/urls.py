@@ -1,8 +1,9 @@
-from django.conf.urls import patterns, url
+from core.urlcompat import path
+from core.urlcompat import patterns
 
 urlpatterns = patterns(
     'gui.tasklog.views',
 
-    url(r'^$', 'index', name='tasklog'),
-    url(r'^last/$', 'cached', name='tasklog_cached'),
+    path('', 'index', name='tasklog'),
+    path('last/', 'cached', name='tasklog_cached'),
 )

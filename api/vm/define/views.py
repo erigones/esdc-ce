@@ -270,7 +270,7 @@ def vm_define_user(request, hostname_or_uuid, data=None):
                 exists_ok=True, noexists_fail=True)
     allowed = {'hostname', 'alias', 'installed'}
 
-    for i in data.keys():  # A copy of keys, because dict can change during iteration
+    for i in list(data.keys()):  # A copy of keys, because dict can change during iteration
         if i not in allowed:
             del data[i]
 

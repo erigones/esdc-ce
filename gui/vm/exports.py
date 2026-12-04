@@ -1,6 +1,4 @@
-from __future__ import division
 import random
-from django.utils.six import text_type
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 
@@ -24,14 +22,14 @@ def generate_sample_file(request):
     return ee.offer_download('dc_%s_sample_import.xlsx' % request.dc.name)
 
 
-class SampleTags(object):
+class SampleTags:
     @staticmethod
     def names():
         tags = (('TagX',), ('TagY',), ('TagZ',), ('',), ('TagX', 'Client1'), ('TagY', 'TagZ'), ('Internal1', 'TagZ'))
         return random.choice(tags)
 
 
-class SampleVm(object):
+class SampleVm:
     request = None
     hostname = None
     alias = None
@@ -104,7 +102,7 @@ class Export(ImportExportBase, Excel):
     request = None
 
     def __init__(self, request):
-        super(Export, self).__init__()
+        super().__init__()
 
         self.request = request
         # Create new Workbook with appropriate sheets
@@ -112,11 +110,11 @@ class Export(ImportExportBase, Excel):
 
         self.sheet_dc = self.wb.active
         self.sheet_dc.title = self.sheet_dc_name
-        self.sheet_dc.freeze_panes = self.sheet_dc.cell('B3')
+        self.sheet_dc.freeze_panes = self.sheet_dc.cell(row=3, column=2)
         self.sheet_dc_generate_header()
 
         self.sheet_data = self.wb.create_sheet(title=self.sheet_data_name)
-        self.sheet_data.freeze_panes = self.sheet_data.cell('A2')
+        self.sheet_data.freeze_panes = self.sheet_data.cell(row=2, column=1)
         self.sheet_data_generate_content(set_validation=False)
 
     def sheet_dc_generate_header(self):
@@ -166,7 +164,7 @@ class Export(ImportExportBase, Excel):
             # Store datacenter into sheet
             self.sheet_dc[self.get_column_index('Hostname') + str_row] = vm.hostname
             self.sheet_dc[self.get_column_index('Alias') + str_row] = vm.alias
-            self.sheet_dc[self.get_column_index('Tags') + str_row] = ','.join([t for t in vm.tags.names()])
+            self.sheet_dc[self.get_column_index('Tags') + str_row] = ','.join([*vm.tags.names()])
             if vm.node:
                 if request.user.is_admin(request) and vm.node.hostname:
                     self.sheet_dc[self.get_column_index('Node') + str_row] = vm.node_hostname
@@ -227,7 +225,7 @@ class Export(ImportExportBase, Excel):
         dv = DataValidation('list', formula1=dv_str, allow_blank=True)
         self.sheet_dc.add_data_validation(dv)
         # Apply newly created validation in Datacenter sheet to validate against generated values
-        dv.ranges.append(str(validation_column) + '3:' + str(validation_column) + '1048576')
+        dv.add(str(validation_column) + '3:' + str(validation_column) + '1048576')
 
     def generate_networks(self, column_index, row_index=1, label='Network'):
         self.update_cell(self.sheet_data, column_index, row_index, label, color=self.header_color,
@@ -253,7 +251,7 @@ class Export(ImportExportBase, Excel):
 
         for idx, os in Vm.OSTYPE:
             row_index += 1
-            self.update_cell(self.sheet_data, column_index, row_index, text_type(os))
+            self.update_cell(self.sheet_data, column_index, row_index, str(os))
 
         self.add_validation(column_index, row_index, self.get_column_index(label))
 
@@ -305,14 +303,14 @@ class Export(ImportExportBase, Excel):
             ci = self.get_column_index('RAM')
             ram_validation = DataValidation(type='whole', operator='between', formula1='32', formula2='524288')
             self.sheet_dc.add_data_validation(ram_validation)
-            ram_validation.ranges.append(ci + '2:' + ci + '1048576')
+            ram_validation.add(ci + '2:' + ci + '1048576')
 
             ci = self.get_column_index('vCPU')
             cpu_validation = DataValidation(type='whole', operator='between', formula1='1', formula2='64')
             self.sheet_dc.add_data_validation(cpu_validation)
-            cpu_validation.ranges.append(ci + '2:' + ci + '1048576')
+            cpu_validation.add(ci + '2:' + ci + '1048576')
 
             ci = self.get_column_index('HDD Size')
             hdd_validation = DataValidation(type='whole', operator='between', formula1='10240', formula2='268435456')
             self.sheet_dc.add_data_validation(hdd_validation)
-            hdd_validation.ranges.append(ci + '2:' + ci + '1048576')
+            hdd_validation.add(ci + '2:' + ci + '1048576')

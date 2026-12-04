@@ -102,7 +102,7 @@ def get_tasklog(request, sr=('content_type',), filter_by_permissions=True, order
 
     if filter_by_permissions:
         if request.user.is_staff and request.dc.is_default():
-            qs = qs.filter((Q(dc=request.dc) | Q(task_type__in=get_task_types(tg=TG_DC_UNBOUND))))
+            qs = qs.filter(Q(dc=request.dc) | Q(task_type__in=get_task_types(tg=TG_DC_UNBOUND)))
         else:
             qs = qs.filter(dc=request.dc)
 

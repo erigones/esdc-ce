@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 
@@ -37,9 +38,12 @@ def overview(request):
     """
     context = collect_view_data(request, 'system_overview')
     context['stats'] = stats = SystemStatsView.get_stats()
-    stats['dcs'] = [GraphItem(label, data) for label, data in stats['dcs'].items()]
-    stats['nodes'] = [GraphItem(label, data, color=NODE_STATS_COLORS[label]) for label, data in stats['nodes'].items()]
-    stats['vms'] = [GraphItem(label, data, color=VM_STATS_COLORS[label]) for label, data in stats['vms'].items()]
+    stats['dcs'] = [GraphItem(_(label), data)
+                    for label, data in list(stats['dcs'].items())]
+    stats['nodes'] = [GraphItem(_(label), data, color=NODE_STATS_COLORS[label])
+                      for label, data in list(stats['nodes'].items())]
+    stats['vms'] = [GraphItem(_(label), data, color=VM_STATS_COLORS[label])
+                    for label, data in list(stats['vms'].items())]
 
     return render(request, 'gui/system/overview.html', context)
 
@@ -62,7 +66,8 @@ def maintenance(request):
     System maintenance.
     """
     context = collect_view_data(request, 'system_maintenance')
-    context['system'] = call_api_view(request, 'GET', system_version).data.get('result', {})
+    context['system'] = call_api_view(
+        request, 'GET', system_version).data.get('result', {})
     context['node_list'] = Node.all()
     context['current_view'] = 'maintenance'
     context['status_form'] = NodeStatusForm(request, None)
@@ -97,10 +102,12 @@ def system_node_update_form(request):
     """
     Ajax page for running system update on selected compute nodes.
     """
-    form = NodeUpdateForm(request, None, request.POST, request.FILES, prefix='node')
+    form = NodeUpdateForm(request, None, request.POST,
+                          request.FILES, prefix='node')
 
     if form.is_valid():
-        res = [form.call_system_node_update(hostname) == 201 for hostname in form.cleaned_data['hostnames']]
+        res = [form.call_system_node_update(
+            hostname) == 201 for hostname in form.cleaned_data['hostnames']]
 
         if all(res):
             return redirect('system_maintenance')

@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.dc.template.views import dc_template
 from gui.forms import SerializerForm
@@ -15,7 +15,7 @@ class TemplateForm(SerializerForm):
                              widget=forms.Select(attrs={'class': 'input-select2 narrow disable_created2'}))
 
     def __init__(self, request, templates, *args, **kwargs):
-        super(TemplateForm, self).__init__(request, None, *args, **kwargs)
+        super().__init__(request, None, *args, **kwargs)
         self.fields['name'].choices = templates.values_list('name', 'alias')
 
     def _final_data(self, data=None):

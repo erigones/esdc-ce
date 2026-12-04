@@ -1,5 +1,4 @@
 from celery.utils.log import get_task_logger
-from django.utils.six import text_type
 
 from que.erigonesd import cq
 from que.mgmt import MgmtTask
@@ -31,7 +30,7 @@ def mon_vm_sla(task_id, vm_hostname, yyyymm, vm_node_history, **kwargs):
     try:
         sla = get_monitoring(dc).vm_sla(vm_node_history)
     except MonitoringError as exc:
-        raise MgmtTaskException(text_type(exc))
+        raise MgmtTaskException(str(exc))
 
     result = {
         'hostname': vm_hostname,
@@ -56,7 +55,7 @@ def mon_vm_history(task_id, vm_uuid, items, zhistory, result, items_search, **kw
         history = get_monitoring(dc).vm_history(vm_uuid, items, zhistory, result['since'], result['until'],
                                                 items_search=items_search)
     except MonitoringError as exc:
-        raise MgmtTaskException(text_type(exc))
+        raise MgmtTaskException(str(exc))
 
     result.update(history)
 

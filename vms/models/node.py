@@ -1,6 +1,6 @@
 from django.db import models, transaction
-from django.utils import timezone, six
-from django.utils.translation import ugettext_noop, ugettext_lazy as _
+from django.utils import timezone
+from django.utils.translation import gettext_noop, gettext_lazy as _
 from django.core.cache import cache
 from django.conf import settings
 
@@ -44,10 +44,10 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
     UNREACHABLE = 3
     UNLICENSED = 9
     STATUS_DB = (  # Do not change the order here
-        (ONLINE, ugettext_noop('online')),
-        (OFFLINE, ugettext_noop('maintenance')),
-        (UNREACHABLE, ugettext_noop('unreachable')),
-        (UNLICENSED, ugettext_noop('unlicensed')),
+        (ONLINE, gettext_noop('online')),
+        (OFFLINE, gettext_noop('maintenance')),
+        (UNREACHABLE, gettext_noop('unreachable')),
+        (UNLICENSED, gettext_noop('unlicensed')),
     )
     STATUS = STATUS_DB[:2]
     STATUS_OPERATIONAL = frozenset([ONLINE])
@@ -64,20 +64,25 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
     uuid = models.CharField(_('UUID'), max_length=36, primary_key=True)
     hostname = models.CharField(_('Hostname'), max_length=128, unique=True)
     address = models.CharField(_('Address'), max_length=64)
-    status = models.SmallIntegerField(_('Status'), choices=STATUS_DB, default=OFFLINE, db_index=True)
+    status = models.SmallIntegerField(
+        _('Status'), choices=STATUS_DB, default=OFFLINE, db_index=True)
     owner = models.ForeignKey(User, verbose_name=_('Owner'), default=settings.VMS_NODE_USER_DEFAULT,
                               on_delete=models.PROTECT)
-    dc = models.ManyToManyField(Dc, through='DcNode', verbose_name=_('Datacenter'), blank=True)
+    dc = models.ManyToManyField(
+        Dc, through='DcNode', verbose_name=_('Datacenter'), blank=True)
     config = models.TextField(_('Config'), blank=True)
-    cpu = models.PositiveIntegerField(_('CPUs'), help_text=_('Total number of CPUs (cores).'))
-    ram = models.PositiveIntegerField(_('RAM (MB)'), help_text=_('Total RAM size in MB.'))
+    cpu = models.PositiveIntegerField(
+        _('CPUs'), help_text=_('Total number of CPUs (cores).'))
+    ram = models.PositiveIntegerField(
+        _('RAM (MB)'), help_text=_('Total RAM size in MB.'))
     cpu_coef = models.DecimalField(_('CPUs coefficient'), max_digits=4, decimal_places=2, default='1',
                                    help_text=_('Coefficient for calculating the the total number of virtual CPUs.'))
     ram_coef = models.DecimalField(_('RAM coefficient'), max_digits=4, decimal_places=2, default='1',
                                    help_text=_('Coefficient for calculating the maximum amount of '
                                                'memory for virtual machines.'))
     cpu_free = models.IntegerField(_('Free CPUs'), default=0, editable=False)
-    ram_free = models.IntegerField(_('Free RAM (MB)'), default=0, editable=False)
+    ram_free = models.IntegerField(
+        _('Free RAM (MB)'), default=0, editable=False)
     is_compute = models.BooleanField(_('Compute'), default=True)
     is_backup = models.BooleanField(_('Backup'), default=False)
     is_head = models.BooleanField(_('Head node'), default=False)
@@ -167,7 +172,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
     @property
     def bhyve_max_vcpus(self):
-        return int(self._sysinfo.get('Bhyve Max Vcpus', 1000))  # default is 1000 (unlimited)
+        # default is 1000 (unlimited)
+        return int(self._sysinfo.get('Bhyve Max Vcpus', 1000))
 
     @property
     def diskinfo(self):
@@ -227,11 +233,11 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         all_nics = self.network_interfaces.copy()
         all_nics.update(self.virtual_network_interfaces)
 
-        return {iface: prop for iface, prop in six.iteritems(all_nics) if prop.get('ip4addr')}
+        return {iface: prop for iface, prop in all_nics.items() if prop.get('ip4addr')}
 
     @property
     def ips(self):
-        return [nic['ip4addr'] for nic in self.used_nics.values()]
+        return [nic['ip4addr'] for nic in list(self.used_nics.values())]
 
     @property
     def api_sysinfo(self):
@@ -259,14 +265,16 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         if not self._storage:  # cache
             if self.zpool:
                 try:
-                    self._ns = NodeStorage.objects.select_related('storage').get(node=self, zpool=self.zpool)
+                    self._ns = NodeStorage.objects.select_related(
+                        'storage').get(node=self, zpool=self.zpool)
                     self._storage = self._ns.storage
                 except models.ObjectDoesNotExist:
-                    name = ('%s@%s' % (self.zpool, self.hostname))[:64]
+                    name = ('{}@{}'.format(self.zpool, self.hostname))[:64]
                     self._storage = Storage(size=self.zpool_size, owner=self.owner, access=Storage.PUBLIC,
                                             name=name, alias=self.zpool, desc='Default local storage pool')
             else:
-                self._storage = Storage(size_coef='1.0', size=0, type=Storage.LOCAL)
+                self._storage = Storage(
+                    size_coef='1.0', size=0, type=Storage.LOCAL)
         return self._storage
 
     @property
@@ -282,7 +290,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         return self.storage.size_free
 
     @disk_free.setter
-    def disk_free(self, value):  # The value here is the total size of local disk - (backup + snap + vms size)
+    # The value here is the total size of local disk - (backup + snap + vms size)
+    def disk_free(self, value):
         if self._ns:
             # TODO: fix ns.size_images implementation and subtract it too
             vms_size = (self.storage.size_total - self._ns.size_backups - self._ns.size_snapshots -
@@ -311,8 +320,10 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         from vms.models.ipaddress import IPAddress, Subnet  # Circular imports
 
         if self._ip is None:
-            admin_subnets = Subnet.objects.filter(name__in=(settings.VMS_NET_ADMIN, settings.VMS_NET_ADMIN_OVERLAY))
-            self._ip = IPAddress.objects.get(subnet__in=admin_subnets, ip=self.address, usage=IPAddress.NODE)
+            admin_subnets = Subnet.objects.filter(
+                name__in=(settings.VMS_NET_ADMIN, settings.VMS_NET_ADMIN_OVERLAY))
+            self._ip = IPAddress.objects.get(
+                subnet__in=admin_subnets, ip=self.address, usage=IPAddress.NODE)
 
         return self._ip
 
@@ -323,10 +334,12 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
         for subnet in Subnet.objects.filter(name__in=(settings.VMS_NET_ADMIN, settings.VMS_NET_ADMIN_OVERLAY)):
             if ipaddr in subnet.ip_network:
-                self._ip = IPAddress(subnet=subnet, ip=self.address, usage=IPAddress.NODE, note=self.hostname)
+                self._ip = IPAddress(
+                    subnet=subnet, ip=self.address, usage=IPAddress.NODE, note=self.hostname)
                 return self._ip
 
-        raise IPAddress.DoesNotExist('IP address "%s" does not belong to any admin network' % self.address)
+        raise IPAddress.DoesNotExist(
+            'IP address "%s" does not belong to any admin network' % self.address)
 
     @property
     def vlan_id(self):
@@ -339,7 +352,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         return {i: _json.get(i, {}) for i in self._esysinfo}
 
     @esysinfo.setter
-    def esysinfo(self, value):  # esysinfo is a dictionary consisting of 3 items: sysinfo, diskinfo, zpools
+    # esysinfo is a dictionary consisting of 3 items: sysinfo, diskinfo, zpools
+    def esysinfo(self, value):
         _json = self.json
         for i in self._esysinfo:
             _json[i] = value[i]
@@ -363,7 +377,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
     def save_authorized_keys(self, value):
         self.authorized_keys = value
-        self.save(update_resources=False, update_fields=('enc_json', 'changed'))
+        self.save(update_resources=False,
+                  update_fields=('enc_json', 'changed'))
 
     @property
     def nictags(self):
@@ -396,7 +411,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
     def save_zabbix_info(self, zxhost=None):
         if zxhost is not None:
             self.zabbix_info = zxhost
-        self.save(update_resources=False, update_fields=('enc_json', 'changed'))
+        self.save(update_resources=False,
+                  update_fields=('enc_json', 'changed'))
 
     @property
     def zabbix_sync(self):  # Create in zabbix?
@@ -473,7 +489,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
                     nic_type = nic['type'].replace('aggr', 'normal')
                     # if nictag name is already present and types are not equal
                     if nic_name in nictags and nic_type != nictags[nic_name]:
-                        raise ValueError('Duplicate NIC tag name with different type exists on another compute node!')
+                        raise ValueError(
+                            'Duplicate NIC tag name with different type exists on another compute node!')
 
                     nictags[nic_name] = nic_type
 
@@ -484,7 +501,7 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
     @classmethod
     def all_nictags_choices(cls):
         """Return set of tuples that are used as choices in nictag field in NetworkSerializer"""
-        return sorted([(name, '%s (%s)' % (name, typ)) for name, typ in six.iteritems(cls.all_nictags())])
+        return sorted([(name, '{} ({})'.format(name, typ)) for name, typ in cls.all_nictags().items()])
 
     def get_node_ip_by_iface(self, iface, node_nics=None):
         """Return node IP address according to node interface name"""
@@ -501,7 +518,7 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         if node_nics is None:
             node_nics = self.used_nics
 
-        for nic in six.itervalues(node_nics):
+        for nic in node_nics.values():
             if nictag in nic.get('NIC Names', ()):
                 return nic['ip4addr']
 
@@ -546,7 +563,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
             else:
                 overlay_ip = self.address_admin
 
-        assert overlay_ip, 'IP address was not defined for overlay "%s" on compute node "%s"' % (overlay_name, self)
+        assert overlay_ip, 'IP address was not defined for overlay "{}" on compute node "{}"'.format(
+            overlay_name, self)
 
         return overlay_ip
 
@@ -580,7 +598,7 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
         # Then, walk through all NICs and search for the 'admin' NIC tag
         if not ip:
-            for iface, iface_info in sysinfo['Network Interfaces'].items():
+            for iface, iface_info in list(sysinfo['Network Interfaces'].items()):
                 if 'admin' in iface_info.get('NIC Names', ()):
                     admin_iface = iface_info
                     ip = admin_iface.get('ip4addr', None)
@@ -589,7 +607,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         if not ip:
             raise RuntimeError('Node IP Address not found in sysinfo output')
 
-        self._vlan_id = int(admin_iface.get('VLAN', 0))  # Used by api.system.init.init_mgmt()
+        # Used by api.system.init.init_mgmt()
+        self._vlan_id = int(admin_iface.get('VLAN', 0))
         self.address = ip
 
     def parse_sysinfo(self, esysinfo, update_ip=False):
@@ -619,12 +638,14 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         node = cls(uuid=uuid, status=status, is_head=is_head)
         node.parse_sysinfo(esysinfo, update_ip=True)
         node.set_initializing()
-        node.save(sync_json=True, update_resources=True, zpool_create=True, clear_cache=True)
+        node.save(sync_json=True, update_resources=True,
+                  zpool_create=True, clear_cache=True)
 
         # Create default association with Datacenter
         if settings.VMS_NODE_DC_DEFAULT:
             dc = Dc.objects.get_by_id(settings.VMS_NODE_DC_DEFAULT)
-            dc_node = DcNode(dc=dc, node=node, strategy=DcNode.SHARED)  # Shared strategy should copy Node resources
+            # Shared strategy should copy Node resources
+            dc_node = DcNode(dc=dc, node=node, strategy=DcNode.SHARED)
             dc_node.save(update_resources=True)
             # Attach local node storage to Datacenter
             if node._ns:
@@ -658,7 +679,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         # TODO: fix ns.size_images and subtract it too
         disk_size_total = self.storage.size_total
         if self._ns:
-            disk_size_total -= self._ns.size_backups + self._ns.size_snapshots + self._ns.size_rep_snapshots
+            disk_size_total -= self._ns.size_backups + \
+                self._ns.size_snapshots + self._ns.size_rep_snapshots
 
         return self.cpu * float(self.cpu_coef), self.ram * float(self.ram_coef), disk_size_total
 
@@ -667,7 +689,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         cpu, ram, disk = 0, 0, 0
 
         for vm in self.vm_set.filter(dc=dc):
-            vm_cpu, vm_ram, vm_disk = vm.get_cpu_ram_disk(zpool=self.zpool, ram_overhead=True)
+            vm_cpu, vm_ram, vm_disk = vm.get_cpu_ram_disk(
+                zpool=self.zpool, ram_overhead=True)
             cpu += vm_cpu
             ram += vm_ram
             disk += vm_disk
@@ -687,7 +710,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
             vms = vms.exclude(dc=dc_exclude)
 
         for vm in vms:
-            vm_cpu, vm_ram, vm_disk = vm.get_cpu_ram_disk(zpool=self.zpool, ram_overhead=True)
+            vm_cpu, vm_ram, vm_disk = vm.get_cpu_ram_disk(
+                zpool=self.zpool, ram_overhead=True)
             cpu -= vm_cpu
             ram -= vm_ram
             disk -= vm_disk
@@ -703,7 +727,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
         # XXX: does bhyve brand have memory overhead variable?
         # vms_count = vms.filter(ostype__in=_OSType.KVM).count()  # FIXME: no index on ostype
-        vms_count = vms.filter(ostype__in=_HVMType.HVM).count()  # FIXME: no index on hvm_type
+        # FIXME: no index on hvm_type
+        vms_count = vms.filter(ostype__in=_HVMType.HVM).count()
 
         return vms_count * settings.VMS_VM_KVM_MEMORY_OVERHEAD
 
@@ -712,7 +737,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         if save:
             return self.save(update_resources=True)
 
-        self.cpu_free, self.ram_free, self.disk_free = self.get_free_resources(*self.resources)
+        self.cpu_free, self.ram_free, self.disk_free = self.get_free_resources(
+            *self.resources)
         self.ram_kvm_overhead = self.get_ram_kvm_overhead()
 
     def get_dc_node(self, dc):
@@ -752,7 +778,7 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
         # save!
         with transaction.atomic():
-            ret = super(Node, self).save(**kwargs)
+            ret = super().save(**kwargs)
 
             if save_ip and self._ip:
                 self._ip.save()
@@ -765,14 +791,16 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
         if self.zpool and (zpool_update or zpool_create):
             self.storage.save()  # size parameters were updated during update_resources()
             if zpool_create or not self._ns:
-                self._ns = NodeStorage(node=self, storage=self.storage, zpool=self.zpool)
+                self._ns = NodeStorage(
+                    node=self, storage=self.storage, zpool=self.zpool)
                 self._ns.save()
 
         if zpools_update:  # Maybe a zpool other than zones was added, removed or modified
             node_zpools = self.zpools
             node_zpools.pop(self.ZPOOL)
 
-            for ns in NodeStorage.objects.select_related('storage').filter(node=self, zpool__in=node_zpools.keys()):
+            for ns in NodeStorage.objects.select_related('storage').filter(
+                    node=self, zpool__in=list(node_zpools.keys())):
                 try:
                     zpool_size = node_zpools[ns.zpool]['size']
                 except KeyError:
@@ -791,11 +819,11 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
     def save_status(self, new_status=None, **kwargs):
         kwargs['update_resources'] = False
-        return super(Node, self).save_status(new_status=new_status, **kwargs)
+        return super().save_status(new_status=new_status, **kwargs)
 
     def delete(self, **kwargs):
         """Clear list of all nodes from cache"""
-        ret = super(Node, self).delete(**kwargs)
+        ret = super().delete(**kwargs)
         self.all(clear_cache=True)
         self.all_nictags(clear_cache=True)
         return ret
@@ -834,7 +862,8 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
     @property
     def vendor(self):
-        return self._sysinfo.get('Manufacturer', '').replace(' Inc.', '')  # Dell Inc.
+        # Dell Inc.
+        return self._sysinfo.get('Manufacturer', '').replace(' Inc.', '')
 
     @property
     def model(self):
@@ -861,10 +890,12 @@ class Node(_StatusModel, _JsonPickleModel, _UserTasksModel):
 
         if not version:
             worker = self.worker('fast')
-            version = worker_command('system_version', worker, timeout=0.5) or ''
+            version = worker_command(
+                'system_version', worker, timeout=0.5) or ''
 
             if version:
-                cache.set(self._system_version_key, version, self.SYSTEM_VERSION_EXPIRES)
+                cache.set(self._system_version_key, version,
+                          self.SYSTEM_VERSION_EXPIRES)
 
         return version
 
@@ -913,18 +944,24 @@ class DcNode(_JsonPickleModel):
     )
 
     # Inherited: json
-    dc = models.ForeignKey('Dc')
-    node = models.ForeignKey('Node')
+    dc = models.ForeignKey('Dc', on_delete=models.CASCADE)
+    node = models.ForeignKey('Node', on_delete=models.CASCADE)
     priority = models.PositiveIntegerField(_('Priority'), default=PRIORITY,
                                            help_text=_('Higher priority means that the automatic node chooser'
                                                        ' will more likely choose this node.'))
-    cpu = models.PositiveIntegerField(_('CPUs'), help_text=_('Total number of CPUs (cores).'))
-    ram = models.PositiveIntegerField(_('RAM (MB)'), help_text=_('Total RAM size in MB.'))
-    disk = models.PositiveIntegerField(_('Disk pool size (MB)'), help_text=_('Size of the local disk pool.'))
+    cpu = models.PositiveIntegerField(
+        _('CPUs'), help_text=_('Total number of CPUs (cores).'))
+    ram = models.PositiveIntegerField(
+        _('RAM (MB)'), help_text=_('Total RAM size in MB.'))
+    disk = models.PositiveIntegerField(
+        _('Disk pool size (MB)'), help_text=_('Size of the local disk pool.'))
     cpu_free = models.IntegerField(_('Free CPUs'), default=0, editable=False)
-    ram_free = models.IntegerField(_('Free RAM (MB)'), default=0, editable=False)
-    disk_free = models.IntegerField(_('Free disk pool size (MB)'), default=0, editable=False)
-    strategy = models.SmallIntegerField(_('Resource strategy'), choices=STRATEGY, default=SHARED)
+    ram_free = models.IntegerField(
+        _('Free RAM (MB)'), default=0, editable=False)
+    disk_free = models.IntegerField(
+        _('Free disk pool size (MB)'), default=0, editable=False)
+    strategy = models.SmallIntegerField(
+        _('Resource strategy'), choices=STRATEGY, default=SHARED)
 
     class Meta:
         app_label = 'vms'
@@ -932,7 +969,7 @@ class DcNode(_JsonPickleModel):
         verbose_name_plural = _('Nodes')
 
     def __unicode__(self):
-        return '%s@%s' % (self.node, self.dc)
+        return '{}@{}'.format(self.node, self.dc)
 
     @property
     def web_data(self):
@@ -964,11 +1001,13 @@ class DcNode(_JsonPickleModel):
         if vm_disk:  # First find valid and free storages
             storages = []
 
-            for zpool, size in vm_disk.items():
-                storages.append(models.Q(zpool=zpool) & models.Q(storage__size_free__gte=size))
+            for zpool, size in list(vm_disk.items()):
+                storages.append(models.Q(zpool=zpool) & models.Q(
+                    storage__size_free__gte=size))
 
-            nodes = NodeStorage.objects.filter(dc=dc, zpool__in=vm_disk.keys()).filter(reduce(operator.or_, storages)) \
-                .distinct('node').values_list('node_id', flat=True)
+            nodes = NodeStorage.objects.filter(
+                dc=dc, zpool__in=list(vm_disk.keys())).filter(
+                reduce(operator.or_, storages)).distinct('node').values_list('node_id', flat=True)
             resources['node_id__in'] = list(nodes)
 
             if Node.ZPOOL in vm_disk:
@@ -1011,7 +1050,8 @@ class DcNode(_JsonPickleModel):
     def get_nonreserved_free_resources(self, exclude_this_dc=False):
         """Return sum of non-reserved free resources on this node"""
         s = models.Sum  # First we need to count all reserved resources
-        reserved = r = DcNode.objects.filter(node=self.node, strategy=self.RESERVED)
+        reserved = r = DcNode.objects.filter(
+            node=self.node, strategy=self.RESERVED)
         dc_exclude = None
 
         if exclude_this_dc:
@@ -1019,7 +1059,8 @@ class DcNode(_JsonPickleModel):
             r = r.exclude(dc=self.dc)
 
         r = r.aggregate(s('cpu'), s('ram'), s('disk'))
-        cpu_n, ram_n, disk_n = map(int, self.node.resources)  # And subtract reserved from real node resources
+        # And subtract reserved from real node resources
+        cpu_n, ram_n, disk_n = list(map(int, self.node.resources))
         cpu_f = cpu_n - (r['cpu__sum'] or 0)
         ram_f = ram_n - (r['ram__sum'] or 0)
         disk_f = disk_n - (r['disk__sum'] or 0)
@@ -1039,7 +1080,8 @@ class DcNode(_JsonPickleModel):
         if self.strategy == self.RESERVED:
             # totals = set by user
             # free = totals - DC VM's resources
-            self.cpu_free, self.ram_free, self.disk_free = node.get_free_resources(self.cpu, self.ram, self.disk, dc=dc)
+            self.cpu_free, self.ram_free, self.disk_free = node.get_free_resources(
+                self.cpu, self.ram, self.disk, dc=dc)
 
         elif self.strategy in (self.SHARED, self.SHARED_LIMIT):
             self.cpu_free, self.ram_free, self.disk_free = self.get_nonreserved_free_resources()
@@ -1051,7 +1093,8 @@ class DcNode(_JsonPickleModel):
             else:
                 # totals = set by user
                 # free = (totals - DC VM's resources) ? (totals - reserved - ALL DcNode non-reserved VM's resources)
-                cpu_us, ram_us, disk_us = node.get_free_resources(self.cpu, self.ram, self.disk, dc=dc)
+                cpu_us, ram_us, disk_us = node.get_free_resources(
+                    self.cpu, self.ram, self.disk, dc=dc)
                 if cpu_us < self.cpu_free:
                     self.cpu_free = cpu_us
                 if ram_us < self.ram_free:
@@ -1066,7 +1109,7 @@ class DcNode(_JsonPickleModel):
         if update_resources:
             self.update_resources(save=False)
 
-        ret = super(DcNode, self).save(**kwargs)
+        ret = super().save(**kwargs)
 
         return ret
 
@@ -1080,4 +1123,5 @@ class DcNode(_JsonPickleModel):
     @staticmethod
     def post_delete(sender, instance, **kwargs):
         """Cleanup storage"""
-        instance.dc.nodestorage_set.remove(*NodeStorage.objects.filter(node=instance.node))
+        instance.dc.nodestorage_set.remove(
+            *NodeStorage.objects.filter(node=instance.node))

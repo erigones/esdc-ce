@@ -1,4 +1,6 @@
-from django.conf.urls import url, include, patterns
+from django.urls import include
+from core.urlcompat import path, re_path
+from core.urlcompat import patterns
 from django.contrib import admin
 from django.conf import settings
 
@@ -10,25 +12,25 @@ urlpatterns = patterns(
     'core.views',
 
     # api urls - WARNING: Do NOT change this URL
-    url(r'^api/', include('api.urls')),
+    path('api/', include('api.urls')),
     # gui urls
-    url(r'^', include('gui.urls')),
-    # sio urls
-    url(r'^socket\.io/', include('sio.urls')),
+    path('', include('gui.urls')),
+    # Socket.IO is handled by sio.server.WSGIApp before Django sees the
+    # request (see core/wsgi.py); no legacy URL route is needed here.
 )
 
 if settings.THIRD_PARTY_APPS_ENABLED:
     # Allow to overload ESDC CE URLs with third party app custom functionality.
     for app in settings.THIRD_PARTY_APPS:
-        urlpatterns = patterns('', url(r'', include(app + '.urls')),) + urlpatterns
+        urlpatterns = patterns('', path('', include(app + '.urls')),) + urlpatterns
 
 if settings.DEBUG:
     urlpatterns = patterns(
         '',
 
-        url(r'^media/(?P<path>.*)$', 'django.views.static.serve', {'document_root': settings.MEDIA_ROOT,
-                                                                   'show_indexes': True}),
-        url(r'', include('django.contrib.staticfiles.urls')),
+        re_path(r'^media/(?P<path>.*)$', 'django.views.static.serve', {'document_root': settings.MEDIA_ROOT,
+                                                                       'show_indexes': True}),
+        path('', include('django.contrib.staticfiles.urls')),
         # Django Admin URLs
-        url(r'^' + settings.ADMIN_URL, include(admin.site.urls)),
+        re_path(r'^' + settings.ADMIN_URL, include(admin.site.urls)),
     ) + urlpatterns

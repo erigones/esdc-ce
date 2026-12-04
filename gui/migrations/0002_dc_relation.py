@@ -1,6 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import unicode_literals
-
 from django.db import migrations, models
 import django.db.models.deletion
 
@@ -51,6 +48,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AlterUniqueTogether(
             name='usersshkey',
-            unique_together=set([('user', 'fingerprint'), ('user', 'title')]),
+            unique_together={('user', 'fingerprint'), ('user', 'title')},
         ),
     ]

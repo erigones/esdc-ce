@@ -1,4 +1,4 @@
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import serializers as s
 from api.validators import validate_owner
@@ -40,7 +40,7 @@ class ImageSerializer(s.ConditionalDCBoundSerializer):
     created = s.DateTimeField(read_only=True, required=False)
 
     def __init__(self, request, img, *args, **kwargs):
-        super(ImageSerializer, self).__init__(request, img, *args, **kwargs)
+        super().__init__(request, img, *args, **kwargs)
 
         if not kwargs.get('many', False):
             self.update_manifest = True
@@ -57,7 +57,7 @@ class ImageSerializer(s.ConditionalDCBoundSerializer):
         if attr == 'dc_bound':
             return self._dc_bound
         # noinspection PyProtectedMember
-        return super(ImageSerializer, self)._normalize(attr, value)
+        return super()._normalize(attr, value)
 
     def validate_owner(self, attrs, source):
         """Cannot change owner while pending tasks exist"""
@@ -68,7 +68,7 @@ class ImageSerializer(s.ConditionalDCBoundSerializer):
     def validate(self, attrs):
         db_only_manifest_keys = {'dc_bound', 'dc_bound_bool', 'owner'}
 
-        if db_only_manifest_keys.issuperset(attrs.keys()):
+        if db_only_manifest_keys.issuperset(list(attrs.keys())):
             self.update_manifest = False
 
         try:
@@ -97,7 +97,7 @@ class ImageSerializer(s.ConditionalDCBoundSerializer):
                 if Image.objects.filter(dc_bound=self._dc_bound).count() >= int(limit):
                     raise s.ValidationError(_('Maximum number of server disk images reached'))
 
-        return super(ImageSerializer, self).validate(attrs)
+        return super().validate(attrs)
 
 
 class ExtendedImageSerializer(ImageSerializer):
@@ -112,7 +112,7 @@ class ImportImageSerializer(s.Serializer):
         self.img = img
         self.img_file_url = None
         self.img_manifest_url = None
-        super(ImportImageSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     # noinspection PyAttributeOutsideInit
     def validate_manifest_url(self, attrs, source):

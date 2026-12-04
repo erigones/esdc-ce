@@ -32,7 +32,7 @@ def run_node_authorized_keys_sync():
 
     # Save the authorized_keys file on every compute node to persistent /usbkey/config.inc/ and /root/.ssh locations
     files = '/usbkey/config.inc/authorized_keys /root/.ssh/authorized_keys'
-    cmd = 'tee %s; chmod 640 %s' % (files, files)
+    cmd = 'tee {}; chmod 640 {}'.format(files, files)
     stdin = '\n'.join(authorized_keys)
 
     for node in nodes:

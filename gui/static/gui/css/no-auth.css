@@ -252,11 +252,12 @@ i.flag {
   vertical-align: top;
 }
 /* line 272, ../scss/no-auth.scss */
-i.flag.sk {
+i.flag.it {
   background-position: 0px 0px;
 }
 /* line 276, ../scss/no-auth.scss */
-i.flag.en {
+i.flag.en,
+i.flag.en-us {
   background-position: 0px -11px;
 }
 

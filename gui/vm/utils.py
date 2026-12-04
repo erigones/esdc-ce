@@ -1,6 +1,5 @@
 from django.http import Http404
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import iteritems
+from django.utils.translation import gettext_lazy as _
 
 from frozendict import frozendict
 from logging import getLogger
@@ -127,7 +126,7 @@ def get_custom_images():
     """
     Return list of custom images used in vm-buy.
     """
-    return [i for i in Image.CUSTOM.values() if i.access == Image.PUBLIC]
+    return [i for i in list(Image.CUSTOM.values()) if i.access == Image.PUBLIC]
 
 
 def get_vm_define(request, vm, many=False):
@@ -203,7 +202,7 @@ def process_errors(data, vm_details, row_no):
             vm_details['html_rows'][row_no]['errors']['hostname'] = format_error(errors['detail'])
         else:
             ieb = ImportExportBase()
-            for header_type, error_message in iteritems(errors):
+            for header_type, error_message in errors.items():
                 header_type = ieb.convert_header_to_file_header(header_type)
                 vm_details['html_rows'][row_no]['errors'][header_type] = format_error(error_message)
     return vm_details
@@ -294,7 +293,7 @@ def vm_define_all(request, vm_details, method='POST'):
         return 400, vm_details
 
 
-class ImportExportBase(object):
+class ImportExportBase:
     # Sheets will be created either in export or in import
     sheet_dc_name = 'Datacenter'
     sheet_dc = None

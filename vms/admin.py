@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 
 from vms.models import (Dc, Iso, VmTemplate, Image, Node, DcNode, Storage, NodeStorage, Vm, Subnet, IPAddress,
@@ -7,6 +7,7 @@ from vms.models import (Dc, Iso, VmTemplate, Image, Node, DcNode, Storage, NodeS
 from vms.admin_forms import DcAdminForm, VmTemplateAdminForm, ImageAdminForm, NodeAdminForm, VmAdminForm
 
 
+@admin.register(Dc)
 class DcAdmin(admin.ModelAdmin):
     form = DcAdminForm
     list_display = ('name', 'alias', 'owner', 'access')
@@ -14,14 +15,16 @@ class DcAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         obj.json = form.cleaned_data['json']
-        return super(DcAdmin, self).save_model(request, obj, form, change)
+        return super().save_model(request, obj, form, change)
 
 
+@admin.register(Iso)
 class IsoAdmin(admin.ModelAdmin):
     list_display = ('name', 'alias', 'owner', 'access', 'ostype')
     list_filter = ('access', 'dc')
 
 
+@admin.register(VmTemplate)
 class VmTemplateAdmin(admin.ModelAdmin):
     form = VmTemplateAdminForm
     list_display = ('name', 'alias', 'owner', 'access', 'ostype')
@@ -29,9 +32,10 @@ class VmTemplateAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         obj.json = form.cleaned_data['json']
-        return super(VmTemplateAdmin, self).save_model(request, obj, form, change)
+        return super().save_model(request, obj, form, change)
 
 
+@admin.register(Image)
 class ImageAdmin(admin.ModelAdmin):
     form = ImageAdminForm
     list_display = ('name', 'alias', 'owner', 'access', 'ostype')
@@ -49,7 +53,7 @@ class ImageAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         obj.json = form.cleaned_data['json']
-        return super(ImageAdmin, self).save_model(request, obj, form, change)
+        return super().save_model(request, obj, form, change)
 
 
 class DcNodeInline(admin.TabularInline):
@@ -57,6 +61,7 @@ class DcNodeInline(admin.TabularInline):
     extra = 0
 
 
+@admin.register(Node)
 class NodeAdmin(admin.ModelAdmin):
     inlines = (DcNodeInline, )
     form = NodeAdminForm
@@ -83,7 +88,7 @@ class NodeAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         obj.json = form.cleaned_data['json']
-        return super(NodeAdmin, self).save_model(request, obj, form, change)
+        return super().save_model(request, obj, form, change)
 
 
 class InlineNodeStorageAdmin(admin.StackedInline):
@@ -92,6 +97,7 @@ class InlineNodeStorageAdmin(admin.StackedInline):
     max_num = 1
 
 
+@admin.register(Storage)
 class StorageAdmin(admin.ModelAdmin):
     inlines = (InlineNodeStorageAdmin, )
     list_display = ('name', 'alias', 'owner', 'access', 'type')
@@ -99,6 +105,7 @@ class StorageAdmin(admin.ModelAdmin):
     readonly_fields = ('created', 'changed', 'size_free')
 
 
+@admin.register(Vm)
 class VmAdmin(admin.ModelAdmin):
     form = VmAdminForm
 
@@ -136,12 +143,12 @@ class VmAdmin(admin.ModelAdmin):
         obj.json = form.cleaned_data['json']
         new = not change
         obj.sync_json(sync_template=new, sync_defaults=new)
-        return super(VmAdmin, self).save_model(request, obj, form, change)
+        return super().save_model(request, obj, form, change)
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         extra_context = extra_context or {}
         extra_context['SOCKETIO_URL'] = settings.SOCKETIO_URL
-        return super(VmAdmin, self).change_view(request, object_id, form_url, extra_context=extra_context)
+        return super().change_view(request, object_id, form_url, extra_context=extra_context)
 
 
 class IPAddressInline(admin.TabularInline):
@@ -155,40 +162,46 @@ class IPAddressInline(admin.TabularInline):
         js = ('vms/js/ipaddress-admin.js', )
 
 
+@admin.register(Subnet)
 class SubnetAdmin(admin.ModelAdmin):
     list_display = ('name', 'alias', 'owner', 'access', 'vlan_id', 'nic_tag')
     list_filter = ('access', 'dc')
     inlines = (IPAddressInline,)
 
 
+@admin.register(IPAddress)
 class IPAddressAdmin(admin.ModelAdmin):
     list_display = ('id', 'ip', 'subnet', 'vm')
     list_filter = ('subnet__name',)
     search_fields = ('id', 'ip', 'subnet__name', 'vm__alias', 'vm__hostname', 'vm__uuid')
 
 
+@admin.register(SnapshotDefine)
 class SnapshotDefineAdmin(admin.ModelAdmin):
     list_display = ('id', 'vm', 'name', 'disk_id', 'active')
     search_fields = ('id', 'name', 'vm__alias', 'vm__hostname', 'vm__uuid')
 
     def queryset(self, request):
-        return super(SnapshotDefineAdmin, self).queryset(request).select_related('periodic_task')
+        return super().queryset(request).select_related('periodic_task')
 
 
+@admin.register(Snapshot)
 class SnapshotAdmin(admin.ModelAdmin):
     list_display = ('id', 'vm', 'name', 'disk_id', 'type', 'status', 'define')
     list_filter = ('type', 'status', 'vm__dc')
     search_fields = ('id', 'name', 'vm__alias', 'vm__hostname', 'vm__uuid')
 
 
+@admin.register(BackupDefine)
 class BackupDefineAdmin(admin.ModelAdmin):
     list_display = ('id', 'vm', 'name', 'disk_id', 'active', 'node')
     search_fields = ('id', 'name', 'vm__alias', 'vm__hostname', 'vm__uuid', 'node__hostname', 'node__uuid')
 
     def queryset(self, request):
-        return super(BackupDefineAdmin, self).queryset(request).select_related('periodic_task')
+        return super().queryset(request).select_related('periodic_task')
 
 
+@admin.register(Backup)
 class BackupAdmin(admin.ModelAdmin):
     list_display = ('id', 'vm', 'name', 'disk_id', 'status', 'node', 'define')
     list_filter = ('status', 'dc')
@@ -200,20 +213,7 @@ class TaskLogEntryAdmin(admin.ModelAdmin):
     list_filter = ('status', 'dc')
 
     def queryset(self, request):
-        return super(TaskLogEntryAdmin, self).queryset(request).select_related('content_type')
+        return super().queryset(request).select_related('content_type')
 
 
-admin.site.register(Dc, DcAdmin)
-admin.site.register(Iso, IsoAdmin)
-admin.site.register(VmTemplate, VmTemplateAdmin)
-admin.site.register(Image, ImageAdmin)
-admin.site.register(Node, NodeAdmin)
-admin.site.register(Storage, StorageAdmin)
-admin.site.register(Vm, VmAdmin)
-admin.site.register(Subnet, SubnetAdmin)
-admin.site.register(IPAddress, IPAddressAdmin)
-admin.site.register(SnapshotDefine, SnapshotDefineAdmin)
-admin.site.register(Snapshot, SnapshotAdmin)
-admin.site.register(BackupDefine, BackupDefineAdmin)
-admin.site.register(Backup, BackupAdmin)
 # admin.site.register(TaskLogEntry, TaskLogEntryAdmin)  # Does not support entries from multiple databases

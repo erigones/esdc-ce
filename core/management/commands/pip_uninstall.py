@@ -11,7 +11,7 @@ class Command(DanubeCloudCommand):
     )
 
     def pip_uninstall(self, package, raise_on_error, params='-y'):
-        erroneous_return_code = self.local('pip uninstall %s %s' % (params, package), raise_on_error=raise_on_error)
+        erroneous_return_code = self.local('pip uninstall {} {}'.format(params, package), raise_on_error=raise_on_error)
         if erroneous_return_code:
             self.display('An error has occurred while uninstalling %s!\n\n ' % package, color='red')
             if not raise_on_error:

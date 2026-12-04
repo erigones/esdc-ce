@@ -1,6 +1,6 @@
 from logging import getLogger
 
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
 
 from api import serializers as s
@@ -27,7 +27,7 @@ class AlertSerializer(s.Serializer):
     show_all = s.BooleanField(default=False)
 
     def __init__(self, request, *args, **kwargs):
-        super(AlertSerializer, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.request = request
         self.vms = None  # This will be a list of VM uuids if vm_* filters are set
         self.nodes = None  # This will be a list of node uuids if node_* filters are set
@@ -85,9 +85,9 @@ class AlertSerializer(s.Serializer):
         else:
             if node_hostnames is not None or node_uuids is not None:
                 qs = Node.objects.filter(Q(hostname__in=node_hostnames or ()) | Q(uuid__in=node_uuids or ()))
-                self.nodes = map(str, qs.order_by('uuid').values_list('uuid', flat=True))
+                self.nodes = list(map(str, qs.order_by('uuid').values_list('uuid', flat=True)))
 
         if vms_qs:
-            self.vms = map(str, vms_qs.order_by('uuid').values_list('uuid', flat=True))
+            self.vms = list(map(str, vms_qs.order_by('uuid').values_list('uuid', flat=True)))
 
         return attrs

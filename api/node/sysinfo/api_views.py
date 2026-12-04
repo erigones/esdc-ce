@@ -13,7 +13,7 @@ class NodeSysinfoView(APIView):
     dc_bound = False
 
     def __init__(self, request, hostname, data):
-        super(NodeSysinfoView, self).__init__(request)
+        super().__init__(request)
         self.node = get_node(request, hostname)
         self.data = data
 

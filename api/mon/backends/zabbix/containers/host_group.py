@@ -23,7 +23,7 @@ class ZabbixHostGroupContainer(ZabbixBaseContainer):
     def __init__(self, name, dc_bound=False, **kwargs):
         self.new = False  # Used by actions
         self.dc_bound = dc_bound
-        super(ZabbixHostGroupContainer, self).__init__(name, **kwargs)
+        super().__init__(name, **kwargs)
 
     @classmethod
     def hostgroup_name_factory(cls, dc_name, hostgroup_name):

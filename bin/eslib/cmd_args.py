@@ -2,16 +2,11 @@ import re
 import json
 from argparse import ArgumentTypeError, FileType
 
-from . import PY3
-
 RE_ASCII = re.compile(r'^[a-zA-Z0-9:_.-]+$')
 RE_UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 
 
-if PY3:
-    long_int = int
-else:
-    long_int = long
+long_int = int
 
 
 def t_int(value):

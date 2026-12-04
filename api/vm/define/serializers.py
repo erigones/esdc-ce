@@ -2,8 +2,7 @@ from logging import getLogger
 
 from django.core.validators import RegexValidator
 from django.db.models import Q
-from django.utils.translation import ugettext_lazy as _
-from django.utils.six import iteritems
+from django.utils.translation import gettext_lazy as _
 from django.core import validators
 from django.conf import settings
 
@@ -100,8 +99,8 @@ def validate_nic_tags(vm, new_node=None, new_net=None):
     if not new_node:
         new_node = vm.node
 
-    node_nic_tags = set([nictag['name'] for nictag in new_node.nictags])
-    vm_nic_tags = set([Subnet.objects.get(uuid=nic['network_uuid']).nic_tag for nic in vm.json_get_nics()])
+    node_nic_tags = {nictag['name'] for nictag in new_node.nictags}
+    vm_nic_tags = {Subnet.objects.get(uuid=nic['network_uuid']).nic_tag for nic in vm.json_get_nics()}
 
     if new_net:
         vm_nic_tags.add(new_net.nic_tag)
@@ -165,7 +164,7 @@ class VmDefineSerializer(VmBaseSerializer):
         hostname = kwargs.pop('hostname', None)
         data = kwargs.get('data', None)
 
-        super(VmDefineSerializer, self).__init__(request, *args, **kwargs)
+        super().__init__(request, *args, **kwargs)
 
         if self.request.method == 'POST':
             vm_template = get_vm_template(request, data)
@@ -274,7 +273,7 @@ class VmDefineSerializer(VmBaseSerializer):
 
                 # all serializer attributes are in json['vm_define'] object
                 # (also the ostype and hvm_type can be defined here)
-                for field, value in vm_template.vm_define.items():
+                for field, value in list(vm_template.vm_define.items()):
                     try:
                         self.fields[field].default = value
                     except KeyError:
@@ -325,7 +324,7 @@ class VmDefineSerializer(VmBaseSerializer):
             vm.set_hvm_type(data.pop('hvm_type'))
 
         # Save user data
-        for key, val in iteritems(data):
+        for key, val in data.items():
             if key == 'node':
                 vm.set_node(val)
             elif key == 'tags':
@@ -581,7 +580,7 @@ class VmDefineSerializer(VmBaseSerializer):
                     old_cpu, old_ram, new_disk = vm.get_cpu_ram_disk(zpool=node.zpool)
 
                     # Node changed to real node, validate storage names and disk space
-                    for zpool, size in vm_disks.items():
+                    for zpool, size in list(vm_disks.items()):
                         # Also check if storage exists on this new node
                         try:
                             ns = validate_zpool(self.request, zpool, node=node)
@@ -596,7 +595,7 @@ class VmDefineSerializer(VmBaseSerializer):
 
                 if vm.node:
                     # Node changed from real node -> always update storage resources associated with old node
-                    self.update_storage_resources.extend(list(vm.node.get_node_storages(dc, vm_disks.keys())))
+                    self.update_storage_resources.extend(list(vm.node.get_node_storages(dc, list(vm_disks.keys()))))
 
             if self._is_hvm:
                 ram_overhead = settings.VMS_VM_KVM_MEMORY_OVERHEAD
@@ -767,13 +766,13 @@ class _VmDefineDiskSerializer(s.Serializer):
         if len(args) > 0:  # PUT, GET
             # rewrite disk data
             if isinstance(args[0], list):
-                data = map(self.fix_before, args[0])
+                data = list(map(self.fix_before, args[0]))
             else:
                 data = self.fix_before(args[0])
-            super(_VmDefineDiskSerializer, self).__init__(data, *args[1:], **kwargs)
+            super().__init__(data, *args[1:], **kwargs)
 
         else:  # POST
-            super(_VmDefineDiskSerializer, self).__init__(*args, **kwargs)
+            super().__init__(*args, **kwargs)
             data = kwargs.get('data', None)
             # defaults disk size from image
             if data is not None and 'image' in data and data['image']:
@@ -799,7 +798,7 @@ class _VmDefineDiskSerializer(s.Serializer):
 
         # Set defaults from template
         if self.disk_id is not None and vm.template:
-            for field, value in vm.template.get_vm_define_disk(self.disk_id).items():
+            for field, value in list(vm.template.get_vm_define_disk(self.disk_id).items()):
                 try:
                     self.fields[field].default = value
                 except KeyError:
@@ -843,7 +842,7 @@ class _VmDefineDiskSerializer(s.Serializer):
         return data
 
     def detail_dict(self, **kwargs):
-        ret = super(_VmDefineDiskSerializer, self).detail_dict(**kwargs)
+        ret = super().detail_dict(**kwargs)
         ret.pop('disk_id', None)  # disk_id is added in the view
 
         return ret
@@ -1022,7 +1021,7 @@ class _VmDefineDiskSerializer(s.Serializer):
     @property
     def data(self):
         if self._data is None:
-            data = super(_VmDefineDiskSerializer, self).data
+            data = super().data
 
             if self.many:
                 for i, disk in enumerate(data):
@@ -1051,7 +1050,7 @@ class KVmDefineDiskSerializer(_VmDefineDiskSerializer):
     # nocreate = s.BooleanField(default=False)  # processed in save_disks()
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(KVmDefineDiskSerializer, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         dc_settings = vm.dc.settings
         if vm.is_kvm():
             model_default = dc_settings.VMS_DISK_MODEL_KVM_DEFAULT
@@ -1082,7 +1081,7 @@ class ZVmDefineDiskSerializer(_VmDefineDiskSerializer):
     image = s.CharField(required=True, default=settings.VMS_DISK_IMAGE_ZONE_DEFAULT, max_length=64)
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(ZVmDefineDiskSerializer, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         if vm.ostype == Vm.LINUX_ZONE:
             self.fields['image'].default = vm.dc.settings.VMS_DISK_IMAGE_LX_ZONE_DEFAULT
         else:
@@ -1163,12 +1162,12 @@ class VmDefineNicSerializer(s.Serializer):
         if len(args) > 0:  # GET, PUT
             # rewrite nic data
             if isinstance(args[0], list):
-                data = map(self.fix_before, args[0])
+                data = list(map(self.fix_before, args[0]))
             else:
                 data = self.fix_before(args[0])
-            super(VmDefineNicSerializer, self).__init__(data, *args[1:], **kwargs)
+            super().__init__(data, *args[1:], **kwargs)
         else:  # POST
-            super(VmDefineNicSerializer, self).__init__(*args, **kwargs)
+            super().__init__(*args, **kwargs)
 
         # By default set DNS for the first NIC
         if self.nic_id == 0:
@@ -1181,7 +1180,7 @@ class VmDefineNicSerializer(s.Serializer):
 
         # Set defaults from template
         if self.nic_id is not None and vm.template:
-            for field, value in vm.template.get_vm_define_nic(self.nic_id).items():
+            for field, value in list(vm.template.get_vm_define_nic(self.nic_id).items()):
                 try:
                     self.fields[field].default = value
                 except KeyError:
@@ -1297,7 +1296,7 @@ class VmDefineNicSerializer(s.Serializer):
         return data
 
     def detail_dict(self, **kwargs):
-        ret = super(VmDefineNicSerializer, self).detail_dict(**kwargs)
+        ret = super().detail_dict(**kwargs)
         ret.pop('nic_id', None)  # nic_id is added in the view
 
         # When changing net or ip (PUT), the IP address may not be in the detail dict
@@ -1581,7 +1580,7 @@ class VmDefineNicSerializer(s.Serializer):
         # These attributes cannot be specified (they need to be inherited from net)
         attrs['vlan_id'] = net.vlan_id
         if net.vxlan_id:
-            attrs['nic_tag'] = '%s/%s' % (net.nic_tag, net.vxlan_id)
+            attrs['nic_tag'] = '{}/{}'.format(net.nic_tag, net.vxlan_id)
         else:
             attrs['nic_tag'] = net.nic_tag
 
@@ -1789,7 +1788,7 @@ class VmDefineNicSerializer(s.Serializer):
     @property
     def data(self):
         if self._data is None:
-            data = super(VmDefineNicSerializer, self).data
+            data = super().data
 
             if self.many:
                 for i, nic in enumerate(data):

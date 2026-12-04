@@ -1,6 +1,5 @@
 from django import forms
-from django.utils.translation import ungettext_lazy, ugettext_lazy as _
-from django.utils.six import text_type
+from django.utils.translation import ngettext_lazy, gettext_lazy as _
 
 # noinspection PyCompatibility
 import ipaddress
@@ -28,7 +27,7 @@ class DcNetworkForm(SerializerForm):
                              widget=forms.Select(attrs={'class': 'input-select2 narrow disable_created2'}))
 
     def __init__(self, request, networks, *args, **kwargs):
-        super(DcNetworkForm, self).__init__(request, None, *args, **kwargs)
+        super().__init__(request, None, *args, **kwargs)
         self.fields['name'].choices = networks.values_list('name', 'alias')
 
 
@@ -86,7 +85,7 @@ class AdminNetworkForm(SerializerForm):
                              help_text=_('MTU for the network vNIC (576 - 9000)'))
 
     def __init__(self, request, net, *args, **kwargs):
-        super(AdminNetworkForm, self).__init__(request, net, *args, **kwargs)
+        super().__init__(request, net, *args, **kwargs)
         self.fields['owner'].choices = get_owners(request).values_list('username', 'username')
         self.fields['nic_tag'].choices = Node.all_nictags_choices()
 
@@ -96,13 +95,13 @@ class AdminNetworkForm(SerializerForm):
     def clean_ip_network(self):
         try:
             n = '/'.join(map(str.strip, str(self.cleaned_data.get('ip_network')).split('/')))
-            net = ipaddress.ip_network(text_type(n))
+            net = ipaddress.ip_network(str(n))
         except ValueError:
             raise forms.ValidationError(_('Enter valid IPv4 network and netmask.'))
         else:
             self.network, self.netmask = net.with_netmask.split('/')
 
-        return text_type(net)
+        return str(net)
 
     def _initial_data(self, request, obj):
         return obj.web_data_admin
@@ -127,7 +126,7 @@ class AdminNetworkForm(SerializerForm):
                 pass
 
     def _final_data(self, data=None):
-        ret = super(AdminNetworkForm, self)._final_data(data=data)
+        ret = super()._final_data(data=data)
         ip_network = ret.pop('ip_network', None)
 
         if ip_network:
@@ -162,13 +161,13 @@ class NetworkIPForm(SerializerForm):
 
     def __init__(self, request, net, ip, *args, **kwargs):
         self.net = net
-        super(NetworkIPForm, self).__init__(request, ip, *args, **kwargs)
+        super().__init__(request, ip, *args, **kwargs)
 
     def _initial_data(self, request, obj):
         return obj.web_data
 
     def clean(self):
-        data = super(NetworkIPForm, self).clean()
+        data = super().clean()
         count = data.pop('count', 0)
         ip = data.pop('ip', None)
 
@@ -180,7 +179,7 @@ class NetworkIPForm(SerializerForm):
             i = 0
 
             for ipaddr in self.net.ip_network.hosts():  # iterator
-                ipaddr = text_type(ipaddr)
+                ipaddr = str(ipaddr)
                 i4 = ipaddr.split('.')[-1]
 
                 # Although these are valid IP addresses it is kind of unusual to use these IPs for virtual machines
@@ -222,7 +221,7 @@ class NetworkIPForm(SerializerForm):
         elif self.action == 'delete':
             return _('IP address was successfully deleted')
         else:
-            return ungettext_lazy(
+            return ngettext_lazy(
                 'IP address was successfully created',
                 '%(count)d IP addresses were successfully created',
                 self._count
@@ -240,7 +239,7 @@ class MultiNetworkIPForm(SerializerForm):
 
     def __init__(self, request, net, ip, *args, **kwargs):
         self.net = net
-        super(MultiNetworkIPForm, self).__init__(request, ip, *args, **kwargs)
+        super().__init__(request, ip, *args, **kwargs)
 
     @staticmethod
     def api_call_args(net_name):
@@ -251,7 +250,7 @@ class MultiNetworkIPForm(SerializerForm):
 
         count = len(self.cleaned_data.get('ips', ()))
 
-        return ungettext_lazy(
+        return ngettext_lazy(
             'IP address was successfully deleted',
             '%(count)d IP addresses were successfully deleted',
             count

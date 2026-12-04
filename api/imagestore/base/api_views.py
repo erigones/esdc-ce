@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from logging import getLogger
 from django.utils import timezone
 from celery.states import SUCCESS, FAILURE
@@ -32,7 +31,7 @@ class ImageStoreView(APIView):
     LOCK_KEY = 'imagestore-update'
 
     def __init__(self, request, name, data, many=False):
-        super(ImageStoreView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
         self.many = many
@@ -49,7 +48,7 @@ class ImageStoreView(APIView):
             if request.method == 'PUT' or (self.full or self.extended):
                 self.repo = ImageStore.all(repositories)
             else:
-                self.repo = repositories.keys()
+                self.repo = list(repositories.keys())
 
     @classmethod
     def _update(cls, task_id, repo):
@@ -78,7 +77,7 @@ class ImageStoreView(APIView):
         else:
             status = SUCCESS
             img_count = len(images)
-            msg = u'Downloaded metadata for %d images from image repository %s in %d μs' % (
+            msg = 'Downloaded metadata for %d images from image repository %s in %d μs' % (
                   img_count, repo.name, res.elapsed.microseconds)
             logger.info(msg)
             repo.image_count = img_count

@@ -15,7 +15,7 @@ class DcSettingsView(APIView):
     serializer = DcSettingsSerializer
 
     def __init__(self, request, name, data):
-        super(DcSettingsView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.name = name
         self.dc = get_dc_or_404(request, name)

@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from vms.models import Node, DcNode, Storage
 from api.dc.node.views import dc_node
@@ -44,7 +44,7 @@ class DcNodeForm(SerializerForm):
                                          widget=forms.Select(attrs={'class': 'narrow input-select2 disable_created2'}))
 
     def __init__(self, request, instance, *args, **kwargs):
-        super(DcNodeForm, self).__init__(request, instance, *args, **kwargs)
+        super().__init__(request, instance, *args, **kwargs)
         self.fields['hostname'].choices = Node.objects.all().values_list('hostname', 'hostname')
 
     def _initial_data(self, request, obj):
@@ -55,4 +55,4 @@ class DcNodeForm(SerializerForm):
             del self.cleaned_data['add_storage']
         except KeyError:
             pass
-        return super(DcNodeForm, self)._has_changed()
+        return super()._has_changed()

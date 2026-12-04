@@ -1,7 +1,6 @@
 import socket
 import random
 
-from . import PY3
 from .qmp import QMPError, QMP
 
 COMMANDS = (
@@ -15,10 +14,7 @@ COMMANDS = (
     'set-time',
 )
 
-if PY3:
-    x_range = range
-else:
-    x_range = xrange
+x_range = range
 
 
 class QGAError(Exception):

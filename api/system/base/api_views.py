@@ -30,7 +30,7 @@ class SystemLogsView(APIView):
     )
 
     def __init__(self, request, data):
-        super(SystemLogsView, self).__init__(request)
+        super().__init__(request)
         self.data = data
         self.request = request
 
@@ -55,7 +55,7 @@ class SystemLogsView(APIView):
             try:
                 with open(abs_path_name) as f:
                     log_files_result[log] = read_file(f)
-            except IOError as exc:
+            except OSError as exc:
                 logger.error('Error retrieving log file %s (%s)', abs_path_name, exc)
                 # return an empty string for the log file which raised the exception
                 log_files_result[log] = None

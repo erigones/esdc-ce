@@ -7,4 +7,4 @@ class Command(DanubeCloudCommand):
 
     def handle(self, *args, **options):
         version = '%s/%s' % self.get_git_version()
-        self.display('%s: %s' % (self.PROJECT_NAME, version))
+        self.display('{}: {}'.format(self.PROJECT_NAME, version))

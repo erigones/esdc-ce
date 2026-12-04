@@ -27,10 +27,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Provide urlresolver functions that return fully qualified URLs or view names
 """
-from __future__ import unicode_literals
 
-from django.core.urlresolvers import NoReverseMatch, reverse as django_reverse
-from django.utils import six
+
+from django.urls import NoReverseMatch, reverse as django_reverse
 from django.utils.functional import lazy
 
 
@@ -71,4 +70,4 @@ def reverse(viewname, args=None, kwargs=None, request=None, format=None, **extra
     return _reverse(viewname, args, kwargs, request, format, **extra)
 
 
-reverse_lazy = lazy(reverse, six.text_type)
+reverse_lazy = lazy(reverse, str)

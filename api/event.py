@@ -3,7 +3,7 @@ from que.erigonesd import cq
 from que.utils import task_id_from_string
 
 
-class Event(object):
+class Event:
     """
     Task event dispatched to socket.io monitor.
     """
@@ -33,7 +33,7 @@ class DirectEvent(Event):
 
         task_id = task_id_from_string(user_id, dummy=True, dc_id=dc_id, tt=TT_DUMMY, tg=tg)
         kwargs['direct'] = True
-        super(DirectEvent, self).__init__(task_id, **kwargs)
+        super().__init__(task_id, **kwargs)
 
 
 class BroadcastEvent(Event):
@@ -47,4 +47,4 @@ class BroadcastEvent(Event):
             task_id = task_id_from_string(system_user_id, dummy=True, dc_id=dc_id, tt=TT_DUMMY, tg=TG_DC_UNBOUND)
 
         kwargs['broadcast'] = True
-        super(BroadcastEvent, self).__init__(task_id, **kwargs)
+        super().__init__(task_id, **kwargs)

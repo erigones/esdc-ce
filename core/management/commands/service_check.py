@@ -24,10 +24,10 @@ class Command(DanubeCloudCommand):
         try:
             con.connect().send_heartbeat()
         except Exception as exc:
-            self.display('RabbitMQ connection [{}]: {} ({})'.format(con.as_uri(), self._failed(), exc))
+            self.display(f'RabbitMQ connection [{con.as_uri()}]: {self._failed()} ({exc})')
             return False
         else:
-            self.display('RabbitMQ connection [{}]: {}'.format(con.as_uri(), self._ok(con.ssl)))
+            self.display(f'RabbitMQ connection [{con.as_uri()}]: {self._ok(con.ssl)}')
             return True
 
     def check_redis(self):
@@ -37,11 +37,11 @@ class Command(DanubeCloudCommand):
         try:
             con.client.ping()
         except Exception as exc:
-            self.display('Redis connection [{}]: {} ({})'.format(con.as_uri(), self._failed(), exc))
+            self.display(f'Redis connection [{con.as_uri()}]: {self._failed()} ({exc})')
             return False
         else:
             ssl = 'SSLConnection' in repr(con.client)
-            self.display('Redis connection [{}]: {}'.format(con.as_uri(), self._ok(ssl)))
+            self.display(f'Redis connection [{con.as_uri()}]: {self._ok(ssl)}')
             return True
 
     def check_db(self):
@@ -54,10 +54,10 @@ class Command(DanubeCloudCommand):
             try:
                 con.connect()
             except Exception as exc:
-                self.display('Database "{}" connection: {} ({})'.format(db_name, self._failed(), exc))
+                self.display(f'Database "{db_name}" connection: {self._failed()} ({exc})')
                 res.append(False)
             else:
-                self.display('Database "{}" connection [{}]: {}'.format(db_name, con.connection.dsn, self._ok(False)))
+                self.display(f'Database "{db_name}" connection [{con.connection.dsn}]: {self._ok(False)}')
                 res.append(True)
 
         return res

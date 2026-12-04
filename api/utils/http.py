@@ -16,7 +16,7 @@ class TooLarge(RequestException):
     pass
 
 
-class HttpClient(object):
+class HttpClient:
     """
     HTTP downloader.
     """
@@ -49,7 +49,7 @@ class HttpClient(object):
                     if data_size > max_size:
                         raise TooLarge('Response is too large')
 
-                res._content = bytes().join(content)
+                res._content = b''.join(content)
 
         else:
             res = request(method, self.url, timeout=timeout, **kwargs)

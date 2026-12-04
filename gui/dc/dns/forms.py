@@ -2,8 +2,7 @@ from operator import and_
 from functools import reduce
 from django import forms
 from django.db.models import Q
-from django.utils.six import PY3
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api.dc.domain.views import dc_domain
 from api.dns.domain.views import dns_domain
@@ -17,10 +16,7 @@ from pdns.models import Domain, Record
 TEXT_INPUT_ATTRS = {'class': 'input-transparent narrow', 'required': 'required'}
 SELECT_ATTRS = {'class': 'narrow input-select2'}
 
-if PY3:
-    t_long = int
-else:
-    t_long = long  # noqa: F821
+t_long = int
 
 
 class DcDomainForm(SerializerForm):
@@ -33,7 +29,7 @@ class DcDomainForm(SerializerForm):
                              widget=forms.Select(attrs={'class': 'input-select2 narrow disable_created2'}))
 
     def __init__(self, request, domains, *args, **kwargs):
-        super(DcDomainForm, self).__init__(request, None, *args, **kwargs)
+        super().__init__(request, None, *args, **kwargs)
         self.fields['name'].choices = domains.values_list('name', 'name')
 
     def _final_data(self, data=None):
@@ -64,14 +60,14 @@ class AdminDomainForm(SerializerForm):
     desc = forms.CharField(label=_('Description'), max_length=128, required=False,
                            widget=forms.TextInput(attrs={'class': 'input-transparent wide', 'required': ''}))
     tsig_keys = forms.CharField(label=_('TSIG Key(s)'), max_length=1000, required=False,
-                                  widget=forms.TextInput(attrs={'class': 'input-transparent', 'required': ''}),
-                                  help_text=_('TSIG DNS keys for external zone transfers. Zone transfers to '
-                                              'external DNS slaves will only be allowed using this key. '
-                                              'For more info on how to generate the key see Danube Cloud docs.'
-                                              ))
+                                widget=forms.TextInput(attrs={'class': 'input-transparent', 'required': ''}),
+                                help_text=_('TSIG DNS keys for external zone transfers. Zone transfers to '
+                                            'external DNS slaves will only be allowed using this key. '
+                                            'For more info on how to generate the key see Danube Cloud docs.'
+                                            ))
 
     def __init__(self, request, domain, *args, **kwargs):
-        super(AdminDomainForm, self).__init__(request, domain, *args, **kwargs)
+        super().__init__(request, domain, *args, **kwargs)
         self.fields['owner'].choices = get_owners(request).values_list('username', 'username')
 
         if not request.user.is_staff:
@@ -81,7 +77,7 @@ class AdminDomainForm(SerializerForm):
         return obj.web_data
 
     def _final_data(self, data=None):
-        data = super(AdminDomainForm, self)._final_data(data=data)
+        data = super()._final_data(data=data)
 
         if self.action == 'create':  # Add dc parameter when doing POST (required by api.db.utils.get_virt_object)
             data['dc'] = self._request.dc.name
@@ -112,7 +108,7 @@ class DnsRecordFilterForm(forms.Form):
                                                                   'input-date'}))
 
     def __init__(self, request, data, _all=False, **kwargs):
-        super(DnsRecordFilterForm, self).__init__(data, **kwargs)
+        super().__init__(data, **kwargs)
         domains = Domain.objects.order_by('name')
         user, dc = request.user, request.dc
 
@@ -186,7 +182,7 @@ class DnsRecordForm(SerializerForm):
 
     def __init__(self, request, domain, record, *args, **kwargs):
         self.domain = domain
-        super(DnsRecordForm, self).__init__(request, record, *args, **kwargs)
+        super().__init__(request, record, *args, **kwargs)
 
     def _initial_data(self, request, obj):
         return obj.web_data
@@ -209,7 +205,7 @@ class MultiDnsRecordForm(SerializerForm):
 
     def __init__(self, request, domain, record, *args, **kwargs):
         self.domain = domain
-        super(MultiDnsRecordForm, self).__init__(request, record, *args, **kwargs)
+        super().__init__(request, record, *args, **kwargs)
 
     @staticmethod
     def api_call_args(domain_name):

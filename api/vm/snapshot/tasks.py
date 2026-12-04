@@ -1,5 +1,4 @@
 import json
-from django.utils.six import iteritems
 from django.db.utils import DatabaseError
 
 from vms.models import Vm, Snapshot, SnapshotDefine
@@ -17,21 +16,23 @@ from api.task.response import to_string
 from api.vm.messages import LOG_SNAP_CREATE, LOG_SNAPS_DELETE
 from api.mon import MonitoringBackend
 
-__all__ = ('vm_snapshot_list_cb', 'vm_snapshot_cb', 'vm_snapshot_beat', 'vm_snapshot_sync_cb')
+__all__ = ('vm_snapshot_list_cb', 'vm_snapshot_cb',
+           'vm_snapshot_beat', 'vm_snapshot_sync_cb')
 
 logger = get_task_logger(__name__)
 
 try:
-    t_long = long
+    t_long = int
 except NameError:
     t_long = int
 
-SNAPSHOT_LOG_DETAIL = frozenset(['msg', 'rc', 'time_elapsed', 'size', 'backup_snapshot_size'])
+SNAPSHOT_LOG_DETAIL = frozenset(
+    ['msg', 'rc', 'time_elapsed', 'size', 'backup_snapshot_size'])
 
 
 def _vm_snapshot_cb_detail(data):
     """Create tasklog detail - used by vm_snapshot_cb in case of a restore from other VM"""
-    return ', '.join(['%s=%s' % (k, to_string(v)) for k, v in iteritems(data) if k in SNAPSHOT_LOG_DETAIL])
+    return ', '.join(['{}={}'.format(k, to_string(v)) for k, v in data.items() if k in SNAPSHOT_LOG_DETAIL])
 
 
 # noinspection PyUnusedLocal
@@ -69,7 +70,8 @@ def _delete_oldest(model, define, view_function, view_item, task_id, msg):
     vm = define.vm
     # TODO: check indexes
     # noinspection PyUnresolvedReferences
-    total = model.objects.filter(vm=vm, disk_id=define.disk_id, define=define, status=model.OK).count()
+    total = model.objects.filter(
+        vm=vm, disk_id=define.disk_id, define=define, status=model.OK).count()
     to_delete = total - define.retention
 
     if to_delete < 1:
@@ -84,20 +86,24 @@ def _delete_oldest(model, define, view_function, view_item, task_id, msg):
     request = get_dummy_request(vm.dc, method='DELETE', system_user=True)
     request.define_id = define.id  # Automatic task
     # Go!
-    logger.info('Running DELETE %s(%s, %s), because %s>%s', view_name, vm, view_data, total, define.retention)
-    res = call_api_view(request, 'DELETE', view_function, vm.hostname, data=view_data)
+    logger.info('Running DELETE %s(%s, %s), because %s>%s',
+                view_name, vm, view_data, total, define.retention)
+    res = call_api_view(request, 'DELETE', view_function,
+                        vm.hostname, data=view_data)
 
     if res.status_code in (200, 201):
-        logger.warn('DELETE %s(%s, %s) was successful: %s', view_name, vm, view_data, res.data)
+        logger.warn('DELETE %s(%s, %s) was successful: %s',
+                    view_name, vm, view_data, res.data)
     else:
         logger.error('Running DELETE %s(%s, %s) failed: %s (%s): %s', view_name, vm, view_data,
                      res.status_code, res.status_text, res.data)
-        MonitoringBackend.vm_send_alert(vm, 'Automatic deletion of old %ss %s/disk-%s failed to start.' % (
+        MonitoringBackend.vm_send_alert(vm, 'Automatic deletion of old {}s {}/disk-{} failed to start.'.format(
             model.__name__.lower(), vm.hostname, define.array_disk_id))
         # Need to log this, because nobody else does (+ there is no PENDING task)
-        detail = 'hostname=%s, %s=%s, disk_id=%s, Error: %s' % (vm.hostname, view_item, ','.join(oldest),
-                                                                define.array_disk_id, get_task_error_message(res.data))
-        task_log_error(task_id, msg, vm=vm, detail=detail, update_user_tasks=False)
+        detail = 'hostname={}, {}={}, disk_id={}, Error: {}'.format(
+            vm.hostname, view_item, ','.join(oldest), define.array_disk_id, get_task_error_message(res.data))
+        task_log_error(task_id, msg, vm=vm, detail=detail,
+                       update_user_tasks=False)
 
     return res
 
@@ -122,7 +128,8 @@ def vm_snapshot_list_cb(result, task_id, vm_uuid=None, snap_ids=None):
         msg = result.get('message', '')
         logger.error('Found nonzero returncode in result from %s vm_snapshot_list(%s, %s). Error: %s',
                      action, vm_uuid, snaps, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(
+            result['returncode'], msg))
 
     task_log_cb_success(result, task_id, vm=vm, **result['meta'])
     return result
@@ -147,7 +154,7 @@ def _vm_snapshot_cb_alert(result, task_id, snap_id=None, task_exception=None, **
     if snap.type == Snapshot.AUTO:
         vm = snap.vm
         if vm:
-            MonitoringBackend.vm_send_alert(vm, 'Automatic snapshot %s of server %s@disk-%s could not be %s.' % (
+            MonitoringBackend.vm_send_alert(vm, 'Automatic snapshot {} of server {}@disk-{} could not be {}.'.format(
                 snap.name, vm.hostname, snap.array_disk_id, action_msg))
 
 
@@ -183,7 +190,8 @@ def vm_snapshot_cb(result, task_id, vm_uuid=None, snap_id=None):
                     result['message'] += ' (filesystem freeze failed)'
                     MonitoringBackend.vm_send_alert(vm,
                                                     'Snapshot %s of server %s@disk-%s was created, but filesystem '
-                                                    'freeze failed.' % (snap.name, vm.hostname, snap.array_disk_id),
+                                                    'freeze failed.' % (
+                                                        snap.name, vm.hostname, snap.array_disk_id),
                                                     priority=MonitoringBackend.WARNING)
 
             snap.save(update_fields=('status', 'fsfreeze'))
@@ -192,7 +200,8 @@ def vm_snapshot_cb(result, task_id, vm_uuid=None, snap_id=None):
                 assert vm == snap.define.vm
                 assert snap.disk_id == snap.define.disk_id
                 from api.vm.snapshot.views import vm_snapshot_list
-                _delete_oldest(Snapshot, snap.define, vm_snapshot_list, 'snapnames', task_id, LOG_SNAPS_DELETE)
+                _delete_oldest(Snapshot, snap.define, vm_snapshot_list,
+                               'snapnames', task_id, LOG_SNAPS_DELETE)
 
         elif action == 'PUT':
             if vm != snap.vm:
@@ -204,12 +213,15 @@ def vm_snapshot_cb(result, task_id, vm_uuid=None, snap_id=None):
             if result['meta']['apiview']['force']:
                 if snap.vm == vm:
                     # TODO: check indexes
-                    Snapshot.objects.filter(vm=vm, disk_id=snap.disk_id, id__gt=snap.id).delete()
+                    Snapshot.objects.filter(
+                        vm=vm, disk_id=snap.disk_id, id__gt=snap.id).delete()
                 else:
-                    disk = vm.json_active_get_disks()[result['meta']['apiview']['target_disk_id'] - 1]
+                    disk = vm.json_active_get_disks(
+                    )[result['meta']['apiview']['target_disk_id'] - 1]
                     real_disk_id = Snapshot.get_real_disk_id(disk)
                     # TODO: check indexes
-                    Snapshot.objects.filter(vm=vm, disk_id=real_disk_id).delete()
+                    Snapshot.objects.filter(
+                        vm=vm, disk_id=real_disk_id).delete()
 
             result['message'] = 'Snapshot successfully restored'
 
@@ -219,10 +231,12 @@ def vm_snapshot_cb(result, task_id, vm_uuid=None, snap_id=None):
             result['message'] = 'Snapshot successfully deleted'
 
     else:
-        _vm_snapshot_cb_failed(result, task_id, snap, action, vm=vm)  # Delete snapshot or update snapshot status
+        # Delete snapshot or update snapshot status
+        _vm_snapshot_cb_failed(result, task_id, snap, action, vm=vm)
         logger.error('Found nonzero returncode in result from %s vm_snapshot(%s, %s). Error: %s',
                      action, vm_uuid, snap, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg), snap=snap)
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(
+            result['returncode'], msg), snap=snap)
 
     task_log_cb_success(result, task_id, vm=vm, **result['meta'])
     return result
@@ -250,8 +264,8 @@ def vm_snapshot_beat(snap_define_id):
                     vm, snap_name, disk_id, res.data)
     else:
         # Need to log this, because nobody else does (+ there is no PENDING task)
-        detail = 'snapname=%s, disk_id=%s, type=%s. Error: %s' % (snap_name, disk_id, Snapshot.AUTO,
-                                                                  get_task_error_message(res.data))
+        detail = 'snapname={}, disk_id={}, type={}. Error: {}'.format(snap_name, disk_id, Snapshot.AUTO,
+                                                                      get_task_error_message(res.data))
         task_log_error(task_id_from_task_id(vm_snapshot_beat.request.id, dc_id=vm.dc.id),
                        LOG_SNAP_CREATE, vm=vm, detail=detail, update_user_tasks=False)
 
@@ -261,7 +275,7 @@ def vm_snapshot_beat(snap_define_id):
         else:
             logger.error('Running POST vm_snapshot(%s, %s, {disk_id=%s}) failed: %s (%s): %s',
                          vm, snap_name, disk_id, res.status_code, res.status_text, res.data)
-            MonitoringBackend.vm_send_alert(vm, 'Automatic snapshot %s/disk-%s@%s failed to start.' % (
+            MonitoringBackend.vm_send_alert(vm, 'Automatic snapshot {}/disk-{}@{} failed to start.'.format(
                 vm.hostname, disk_id, snap_define.name))
 
 
@@ -280,7 +294,7 @@ def is_snapshot_task_running(vm):
     snap_tasks = vm.get_tasks(match_dict={'view': 'vm_snapshot'})
     snap_tasks.update(vm.get_tasks(match_dict={'view': 'vm_snapshot_list'}))
 
-    return any(t.get('method', '').upper() in ('POST', 'PUT', 'DELETE') for t in snap_tasks.values())
+    return any(t.get('method', '').upper() in ('POST', 'PUT', 'DELETE') for t in list(snap_tasks.values()))
 
 
 def sync_snapshots(db_snaps, node_snaps):
@@ -294,10 +308,12 @@ def sync_snapshots(db_snaps, node_snaps):
         try:
             if snap_zfs_name in node_snaps:
                 if snap.status == snap.LOST:
-                    logger.warn('Snapshot %s (ID %s) found, changing status to OK', snap, snap.id)
+                    logger.warn(
+                        'Snapshot %s (ID %s) found, changing status to OK', snap, snap.id)
                     snap.status = snap.OK
                     snap.size = t_long(node_snaps[snap_zfs_name][1])
-                    snap.save(update_fields=('status', 'status_change', 'size'), force_update=True)
+                    snap.save(update_fields=(
+                        'status', 'status_change', 'size'), force_update=True)
                 else:
                     logger.debug('Snapshot %s (ID %s) is OK', snap, snap.id)
                     snap_size = t_long(node_snaps[snap_zfs_name][1])
@@ -311,22 +327,27 @@ def sync_snapshots(db_snaps, node_snaps):
                             logger.warn('Ignoring snapshot %s (ID %s) because a snapshot task is running for VM %s',
                                         snap, snap.id, snap.vm)
                         else:
-                            logger.warn('Changing snapshot %s (ID %s) status to OK', snap, snap.id)
+                            logger.warn(
+                                'Changing snapshot %s (ID %s) status to OK', snap, snap.id)
                             snap.status = snap.OK
-                            snap.save(update_fields=('status', 'status_change'), force_update=True)
+                            snap.save(update_fields=(
+                                'status', 'status_change'), force_update=True)
             else:
-                logger.warn('Snapshot %s (ID %s) does not exist on compute node', snap, snap.id)
+                logger.warn(
+                    'Snapshot %s (ID %s) does not exist on compute node', snap, snap.id)
                 if is_snapshot_task_running(snap.vm):
                     logger.warn('Ignoring snapshot %s (ID %s) because a snapshot task is running for VM %s',
                                 snap, snap.id, snap.vm)
                     continue
                 if snap.status != snap.LOST:
                     snap.status = snap.LOST
-                    snap.save(update_fields=('status', 'status_change', 'size'), force_update=True)
+                    snap.save(update_fields=(
+                        'status', 'status_change', 'size'), force_update=True)
                     lost += 1
                 continue
         except DatabaseError:
-            logger.warn('Snapshot %s (ID %s) could not be updated (maybe it vanished)', snap, snap.id)
+            logger.warn(
+                'Snapshot %s (ID %s) could not be updated (maybe it vanished)', snap, snap.id)
 
         node_snaps.pop(snap_zfs_name, None)
 
@@ -344,26 +365,31 @@ def vm_snapshot_sync_cb(result, task_id, vm_uuid=None, disk_id=None):
 
     if result['returncode'] != 0:
         msg = result.get('message', '') or data
-        logger.error('Found nonzero returncode in result from PUT vm_snapshot_list(%s). Error: %s', vm_uuid, msg)
-        raise TaskException(result, 'Got bad return code (%s). Error: %s' % (result['returncode'], msg))
+        logger.error(
+            'Found nonzero returncode in result from PUT vm_snapshot_list(%s). Error: %s', vm_uuid, msg)
+        raise TaskException(result, 'Got bad return code ({}). Error: {}'.format(
+            result['returncode'], msg))
 
     node_snaps = parse_node_snaps(data)
-    logger.info('Found %d snapshots for VM %s on disk ID %s', len(node_snaps), vm, disk_id)
-    lost = sync_snapshots(vm.snapshot_set.select_related('vm').filter(disk_id=disk_id).all(), node_snaps)
+    logger.info('Found %d snapshots for VM %s on disk ID %s',
+                len(node_snaps), vm, disk_id)
+    lost = sync_snapshots(vm.snapshot_set.select_related(
+        'vm').filter(disk_id=disk_id).all(), node_snaps)
 
     # Remaining snapshots on compute node are internal or old lost snapshots which do not exist in DB
     # remaining es- and as- snapshots must be created in DB; some is- and rs- could be probably removed, but
     # these are hard to determine, so we are ignoring them
     snap_prefix = Snapshot.USER_PREFIX
-    new_snaps = {snap: node_snaps.pop(snap) for snap in tuple(node_snaps.keys()) if snap.startswith(snap_prefix)}
+    new_snaps = {snap: node_snaps.pop(snap) for snap in tuple(
+        node_snaps.keys()) if snap.startswith(snap_prefix)}
 
     ns = vm.get_node_storage(disk_id)
 
     if new_snaps:
         logger.warn('VM %s has following snapshots on disk ID %s, which are not defined in DB: %s',
-                    vm, disk_id, new_snaps.keys())
+                    vm, disk_id, list(new_snaps.keys()))
 
-        for zfs_name, info in new_snaps.items():
+        for zfs_name, info in list(new_snaps.items()):
             try:
                 name = info[2]
                 if not name:
@@ -378,9 +404,11 @@ def vm_snapshot_sync_cb(result, task_id, vm_uuid=None, disk_id=None):
                 logger.error('Could not recreate snapshot %s (vm=%s, disk_id=%s). Error: %s',
                              zfs_name, vm, disk_id, exc)
             else:
-                logger.warn('Recreated snapshot %s (vm=%s, disk_id=%s)', zfs_name, vm, disk_id)
+                logger.warn(
+                    'Recreated snapshot %s (vm=%s, disk_id=%s)', zfs_name, vm, disk_id)
 
-    logger.info('VM %s has following internal/service snapshots on disk ID %s: %s', vm, disk_id, node_snaps.keys())
+    logger.info('VM %s has following internal/service snapshots on disk ID %s: %s',
+                vm, disk_id, list(node_snaps.keys()))
     # Update node storage snapshot size counters
     Snapshot.update_resources(ns, vm)
 
@@ -388,8 +416,10 @@ def vm_snapshot_sync_cb(result, task_id, vm_uuid=None, disk_id=None):
         # Update last flag on dataset backups
         bkp_ids = [snap[3:] for snap in node_snaps if snap.startswith('is-')]
         if bkp_ids:
-            vm.backup_set.filter(disk_id=disk_id, id__in=bkp_ids).update(last=True)
-            vm.backup_set.filter(disk_id=disk_id, last=True).exclude(id__in=bkp_ids).update(last=False)
+            vm.backup_set.filter(
+                disk_id=disk_id, id__in=bkp_ids).update(last=True)
+            vm.backup_set.filter(disk_id=disk_id, last=True).exclude(
+                id__in=bkp_ids).update(last=False)
         else:
             vm.backup_set.filter(disk_id=disk_id, last=True).update(last=False)
     except Exception as exc:

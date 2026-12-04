@@ -25,7 +25,7 @@ def collect_third_party_apps_and_settings(settings):
     third party apps modules. Files in the directory have to have the name of the app (_ is replaced with .) and will
     be automatically appended to INSTALLED_APPS setting.
     """
-    global SETTINGS_THIRD_PARTY_APPS, SETTINGS_THIRD_PARTY_MODULES, PROJECT_DIR
+    global SETTINGS_THIRD_PARTY_MODULES, PROJECT_DIR
     PROJECT_DIR = settings['PROJECT_DIR']
     apps_dir = os.path.join(PROJECT_DIR, 'core', 'external', 'apps')
 

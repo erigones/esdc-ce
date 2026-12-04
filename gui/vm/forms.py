@@ -1,7 +1,7 @@
 from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.template.defaultfilters import filesizeformat
 # noinspection PyProtectedMember
 from django.forms.forms import NON_FIELD_ERRORS
@@ -65,7 +65,7 @@ class PTRForm(forms.Form):
             if NON_FIELD_ERRORS not in self._errors:
                 self._errors[NON_FIELD_ERRORS] = self.error_class()
 
-            for key, val in errors.items():
+            for key, val in list(errors.items()):
                 if key in self.fields:
                     self._errors[key] = self.error_class(val)
                 else:
@@ -73,7 +73,8 @@ class PTRForm(forms.Form):
                         val = (val,)
 
                     for err in val:
-                        self._errors[NON_FIELD_ERRORS].append('%s: %s' % (key, err))
+                        self._errors[NON_FIELD_ERRORS].append(
+                            '{}: {}'.format(key, err))
 
 
 class HostnameForm(forms.Form):
@@ -120,7 +121,8 @@ class ServerSettingsForm(SerializerForm):
 
         # Cache vm._fqdn hostname/domain pair and find dns record
         # This will also fill the _available_domains list
-        if vm and vm.hostname_is_valid_fqdn(cache=False):  # Will return False if DNS_ENABLED is False
+        # Will return False if DNS_ENABLED is False
+        if vm and vm.hostname_is_valid_fqdn(cache=False):
             self.dns = Record.get_records_A(vm.hostname, vm.fqdn_domain)
             if self.dns:
                 self.dns_content = ', '.join([d.content for d in self.dns])
@@ -130,7 +132,7 @@ class ServerSettingsForm(SerializerForm):
             kwargs['initial'] = self._initial_data(request, vm)
 
         # Parent constructor
-        super(ServerSettingsForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
 
         if vm:
             # noinspection PyProtectedMember
@@ -140,7 +142,8 @@ class ServerSettingsForm(SerializerForm):
                 domains.append(('', ''))
                 self.fields['domain'].required = False
         else:
-            domains = [(i, i) for i in Vm.available_domains(request.dc, request.user)]
+            domains = [(i, i)
+                       for i in Vm.available_domains(request.dc, request.user)]
             if not request.dc.settings.DNS_ENABLED:
                 self.fields['domain'].required = False
 
@@ -170,7 +173,7 @@ class ServerSettingsForm(SerializerForm):
 
     def _final_data(self, data=None):
         # noinspection PyProtectedMember
-        ret = super(ServerSettingsForm, self)._final_data(data=data)
+        ret = super()._final_data(data=data)
         new_hostname = self._vm_hostname
 
         if not self._obj or new_hostname != self.current_hostname:
@@ -225,19 +228,23 @@ class AdminServerSettingsForm(ServerSettingsForm):
     monitored = forms.BooleanField(label=_('Monitored?'), required=False,
                                    widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     installed = forms.BooleanField(label=_('Installed?'), required=False,
-                                   help_text=_('This field is used for informational purposes only.'),
+                                   help_text=_(
+                                       'This field is used for informational purposes only.'),
                                    widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     snapshot_limit_manual = forms.IntegerField(label=_('Snapshot count limit'), required=False,
-                                               widget=NumberInput(attrs={'class': 'input-transparent narrow'}),
+                                               widget=NumberInput(
+                                                   attrs={'class': 'input-transparent narrow'}),
                                                help_text=_('Maximum number of manual server snapshots.'))
     snapshot_size_percent_limit = forms.IntegerField(label=_('Snapshot size % limit'), required=False,
-                                                     widget=NumberInput(attrs={'class': 'input-transparent narrow'}),
+                                                     widget=NumberInput(
+                                                         attrs={'class': 'input-transparent narrow'}),
                                                      help_text=_(
                                                          'Maximum size of all server snapshots as % of all disk space '
                                                          'of this VM (example: 200% = VM with 10GB disk(s) can have '
                                                          '20GB of snapshots).'))
     snapshot_size_limit = forms.IntegerField(label=_('Snapshot size limit'), required=False,
-                                             widget=NumberInput(attrs={'class': 'input-transparent narrow'}),
+                                             widget=NumberInput(
+                                                 attrs={'class': 'input-transparent narrow'}),
                                              help_text=_('Maximum size of all server snapshots. '
                                                          'If set, it takes precedence over % limit.'))
     cpu_shares = forms.IntegerField(label=_('CPU Shares'), max_value=1048576, min_value=0, required=True,
@@ -256,13 +263,15 @@ class AdminServerSettingsForm(ServerSettingsForm):
                               widget=forms.Select(attrs={'class': 'narrow input-select2'}))
 
     monitoring_templates = ArrayField(label=_('Monitoring templates'), required=False, tags=True,
-                                      help_text=_('Comma-separated list of custom monitoring templates.'),
+                                      help_text=_(
+                                          'Comma-separated list of custom monitoring templates.'),
                                       widget=ArrayWidget(tags=True, escape_space=False,
                                                          attrs={'class': 'tags-select2 narrow'}))
     monitoring_hostgroups = ArrayField(label=_('Monitoring hostgroups'), required=False, tags=True,
                                        validators=[
                                            RegexValidator(regex=MonitoringBackend.RE_MONITORING_HOSTGROUPS)],
-                                       help_text=_('Comma-separated list of custom monitoring hostgroups.'),
+                                       help_text=_(
+                                           'Comma-separated list of custom monitoring hostgroups.'),
                                        widget=ArrayWidget(tags=True, escape_space=False,
                                                           attrs={'class': 'tags-select2 narrow'}))
     mdata = DictField(label=_('Metadata'), required=False,
@@ -274,14 +283,17 @@ class AdminServerSettingsForm(ServerSettingsForm):
                       }))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(AdminServerSettingsForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         dc_settings = request.dc.settings
         # Set choices
         self.vm_nodes = get_nodes(request, is_compute=True)
         # TODO: node.color
-        self.fields['node'].choices = [('', _('(auto)'))] + [(i.hostname, i.hostname) for i in self.vm_nodes]
-        self.fields['owner'].choices = get_owners(request).values_list('username', 'username')
-        self.fields['zpool'].choices = get_zpools(request).values_list('zpool', 'storage__alias').distinct()
+        self.fields['node'].choices = [
+            ('', _('(auto)'))] + [(i.hostname, i.hostname) for i in self.vm_nodes]
+        self.fields['owner'].choices = get_owners(
+            request).values_list('username', 'username')
+        self.fields['zpool'].choices = get_zpools(
+            request).values_list('zpool', 'storage__alias').distinct()
         self.fields['bootrom'].choices = Vm.BHYVE_BOOTROM
 
         if not request.user.is_staff:
@@ -322,11 +334,13 @@ class AdminServerSettingsForm(ServerSettingsForm):
 
             self.fields['ostype'].choices = ostype
 
-        empty_template = AttrDict({'alias': _('(none)'), 'desc': '', 'web_data': empty_template_data})
-        self.fields['template'].choices = [('', empty_template)] + [(i.name, i) for i in get_templates(request)]
+        empty_template = AttrDict(
+            {'alias': _('(none)'), 'desc': '', 'web_data': empty_template_data})
+        self.fields['template'].choices = [
+            ('', empty_template)] + [(i.name, i) for i in get_templates(request)]
 
     def _initial_data(self, request, vm):
-        fix = super(AdminServerSettingsForm, self)._initial_data(request, vm)
+        fix = super()._initial_data(request, vm)
         ret = get_vm_define(request, vm)
         # We need string representation of tags, but vm_define returns a list
         if 'tags' in ret:
@@ -346,7 +360,7 @@ class ServerDiskSettingsForm(SerializerForm):
     _api_call = vm_define_disk
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(ServerDiskSettingsForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
 
         max_disks = DISK_ID_MAX
         if vm.is_hvm():
@@ -401,12 +415,13 @@ class AdminServerDiskSettingsForm(ServerDiskSettingsForm):
                               widget=forms.Select(attrs={'class': 'narrow input-select2'}))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(AdminServerDiskSettingsForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         if vm.is_deployed():
             self.fields['image'].widget.attrs['disabled'] = 'disabled'
             self.fields['zpool'].widget.attrs['class'] += ' disable_created2'
             # Bug #chili-625
-            img_inc = [disk['image_uuid'] for disk in vm.json_active_get_disks() if 'image_uuid' in disk]
+            img_inc = [disk['image_uuid']
+                       for disk in vm.json_active_get_disks() if 'image_uuid' in disk]
         else:
             img_inc = None
 
@@ -427,13 +442,15 @@ class AdminServerDiskSettingsForm(ServerDiskSettingsForm):
             else:
                 self.max_disks = DISK_ID_MAX_OS
 
-        images.extend([(i.name, i) for i in get_images(request, ostype=vm.ostype, include=img_inc)])
+        images.extend([(i.name, i) for i in get_images(
+            request, ostype=vm.ostype, include=img_inc)])
         self.fields['image'].choices = images
-        self.fields['zpool'].choices = get_zpools(request).values_list('zpool', 'storage__alias').distinct()
+        self.fields['zpool'].choices = get_zpools(
+            request).values_list('zpool', 'storage__alias').distinct()
 
     def _final_data(self, data=None):
         # noinspection PyProtectedMember
-        data = super(AdminServerDiskSettingsForm, self)._final_data(data=data)
+        data = super()._final_data(data=data)
 
         try:  # Remove refreservation if not set
             if data['refreservation'] in (None, ''):
@@ -474,7 +491,7 @@ class ServerNicSettingsForm(SerializerForm):
                               widget=forms.Select(attrs={'class': 'narrow input-select2'}))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(ServerNicSettingsForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
 
         # only KVM has multiple vnic models
         if not vm.is_kvm():
@@ -496,16 +513,20 @@ class AdminServerNicSettingsForm(ServerNicSettingsForm):
                                      widget=forms.TextInput(attrs={'class': 'input-transparent narrow',
                                                                    'placeholder': _('Automatic allocation')}))
     dns = forms.BooleanField(label=_('Create DNS?'), required=False,
-                             help_text=_("Create a DNS A record for VM's FQDN?"),
+                             help_text=_(
+                                 "Create a DNS A record for VM's FQDN?"),
                              widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     monitoring = forms.BooleanField(label=_('Use for monitoring?'), required=False,
-                                    help_text=_("Use this NIC's IP address for external monitoring."),
+                                    help_text=_(
+                                        "Use this NIC's IP address for external monitoring."),
                                     widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     mac = forms.CharField(label=_('MAC Address'), required=False, max_length=20,
-                          help_text=_('If left empty, a MAC address will be generated automatically.'),
+                          help_text=_(
+                              'If left empty, a MAC address will be generated automatically.'),
                           widget=forms.TextInput(attrs={'class': 'input-transparent narrow'}))
     primary = forms.BooleanField(label=_('Primary NIC?'), required=False,
-                                 help_text=_("Use this NIC's gateway as VM's default gateway."),
+                                 help_text=_(
+                                     "Use this NIC's gateway as VM's default gateway."),
                                  widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     use_net_dns = forms.BooleanField(label=_('Set DNS resolvers from network\'s configuration?'), required=False,
                                      help_text=_("If checked, then the virtual server inherits DNS resolvers from "
@@ -513,7 +534,8 @@ class AdminServerNicSettingsForm(ServerNicSettingsForm):
                                                  "are used."),
                                      widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     allow_dhcp_spoofing = forms.BooleanField(label=_('Allow DHCP Spoofing?'), required=False,
-                                             help_text=_('Allow packets required for DHCP server.'),
+                                             help_text=_(
+                                                 'Allow packets required for DHCP server.'),
                                              widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     allow_ip_spoofing = forms.BooleanField(label=_('Allow IP Spoofing?'), required=False,
                                            help_text=_("Allow sending and receiving packets for IP addresses other "
@@ -524,20 +546,23 @@ class AdminServerNicSettingsForm(ServerNicSettingsForm):
                                                         "in NIC's MAC address field."),
                                             widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
     allow_restricted_traffic = forms.BooleanField(label=_('Allow Restricted Traffic?'), required=False,
-                                                  help_text=_('Allow sending packets that are not IPv4, IPv6, or ARP.'),
+                                                  help_text=_(
+                                                      'Allow sending packets that are not IPv4, IPv6, or ARP.'),
                                                   widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(AdminServerNicSettingsForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         if vm.is_deployed():
             self.fields['mac'].widget.attrs['class'] += ' disable_created'
             # Bug #chili-625
-            net_inc = [nic['network_uuid'] for nic in vm.json_active_get_nics() if 'network_uuid' in nic]
+            net_inc = [nic['network_uuid']
+                       for nic in vm.json_active_get_nics() if 'network_uuid' in nic]
         else:
             net_inc = None
 
         self.max_nics = NIC_ID_MAX
-        self.fields['net'].choices = [(i.name, i) for i in get_subnets(request, include=net_inc)]
+        self.fields['net'].choices = [
+            (i.name, i) for i in get_subnets(request, include=net_inc)]
         self.fields['use_net_dns'].help_text += _(' Current VM configuration: %(resolvers)s') % {
             'resolvers': ', '.join(vm.resolvers),
         }
@@ -549,7 +574,7 @@ class AdminServerNicSettingsForm(ServerNicSettingsForm):
             self.fields['allow_restricted_traffic'].widget.attrs['disabled'] = 'disabled'
 
     def _initial_data(self, request, vm):
-        ret = super(AdminServerNicSettingsForm, self)._initial_data(request, vm)
+        ret = super()._initial_data(request, vm)
         # We need string representation of arrays
         # if 'allowed_ips' in ret:
         #    ret['allowed_ips'] = tags_to_string(ret['allowed_ips'])
@@ -562,7 +587,7 @@ class AdminServerNicSettingsForm(ServerNicSettingsForm):
 
     def _input_data(self):
         # noinspection PyProtectedMember
-        data = super(AdminServerNicSettingsForm, self)._input_data()
+        data = super()._input_data()
 
         # When IP is blank it should be rather null in when comparing to serializer value
         if 'ip' in data:
@@ -613,7 +638,8 @@ class SnapshotDefineForm(SerializerForm, HostnameForm):
                                widget=forms.TextInput(attrs={'class': 'input-transparent narrow',
                                                              'required': 'required'}))
     retention = forms.IntegerField(label=_('Retention'), max_value=65536, min_value=0, required=True,
-                                   help_text=_('Maximum number of snapshots to keep.'),
+                                   help_text=_(
+                                       'Maximum number of snapshots to keep.'),
                                    widget=NumberInput(attrs={'class': 'input-transparent narrow',
                                                              'required': 'required'}))
     active = forms.BooleanField(label=_('Active?'), required=False,
@@ -626,7 +652,7 @@ class SnapshotDefineForm(SerializerForm, HostnameForm):
                                   widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(SnapshotDefineForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         self.fields['disk_id'].choices = vm_disk_id_choices(vm)
 
     def clean_schedule(self):
@@ -659,13 +685,14 @@ class SnapshotDefineForm(SerializerForm, HostnameForm):
     def _initial_data(self, request, vm):
         snapname = request.POST.get('name')
         disk_id = request.POST.get('disk_id')
-        res = self.api_call('get', vm, request, args=(vm.hostname, snapname), data={'disk_id': disk_id})
+        res = self.api_call('get', vm, request, args=(
+            vm.hostname, snapname), data={'disk_id': disk_id})
 
         return res.data['result']
 
     def _final_data(self, data=None):
         # noinspection PyProtectedMember
-        fd = super(SnapshotDefineForm, self)._final_data(data=data)
+        fd = super()._final_data(data=data)
         # Always include disk_id (required parameter in api call)
         fd['disk_id'] = self.cleaned_data['disk_id']
 
@@ -678,12 +705,14 @@ class CreateSnapshotDefineForm(SnapshotDefineForm):
     """
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(CreateSnapshotDefineForm, self).__init__(request, vm, *args, **kwargs)
+        super().__init__(request, vm, *args, **kwargs)
         from api.vm.snapshot.serializers import define_schedule_defaults
         schret = define_schedule_defaults('daily')
         self.fields['name'].widget.attrs['placeholder'] = 'daily'
-        self.fields['schedule'].widget.attrs['placeholder'] = schret.get('schedule', '')
-        self.fields['retention'].widget.attrs['placeholder'] = schret.get('retention', '')
+        self.fields['schedule'].widget.attrs['placeholder'] = schret.get(
+            'schedule', '')
+        self.fields['retention'].widget.attrs['placeholder'] = schret.get(
+            'retention', '')
 
 
 class UpdateSnapshotDefineForm(SnapshotDefineForm):
@@ -692,7 +721,7 @@ class UpdateSnapshotDefineForm(SnapshotDefineForm):
     """
 
     def __init__(self, *args, **kwargs):
-        super(UpdateSnapshotDefineForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['name'].widget.attrs['disabled'] = 'disabled'
         self.fields['name'].widget.attrs['class'] += ' uneditable-input'
         self.fields['disk_id'].widget.attrs['disabled'] = 'disabled'
@@ -715,7 +744,7 @@ class SnapshotForm(HostnameForm):
                             widget=forms.TextInput(attrs={'class': 'input-transparent wide', 'required': ''}))
 
     def __init__(self, vm, *args, **kwargs):
-        super(SnapshotForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._vm = vm
         self.fields['disk_id'].choices = vm_disk_id_choices(vm)
 
@@ -732,7 +761,7 @@ class CreateSnapshotForm(SnapshotForm):
                                   widget=forms.CheckboxInput(attrs={'class': 'normal-check'}))
 
     def clean(self):
-        cleaned_data = super(CreateSnapshotForm, self).clean()
+        cleaned_data = super().clean()
         name = cleaned_data.get('name')
         disk_id = cleaned_data.get('disk_id')
 
@@ -748,15 +777,18 @@ class CreateSnapshotForm(SnapshotForm):
             snapc = 1
 
         if Snapshot.objects.filter(**snapf).exists():
-            self._errors['name'] = self.error_class([_('Snapshot name is already used')])
+            self._errors['name'] = self.error_class(
+                [_('Snapshot name is already used')])
             del cleaned_data['name']
 
         try:
-            limit = int(self._vm.json['internal_metadata']['snapshot_limit_manual'])
+            limit = int(self._vm.json['internal_metadata']
+                        ['snapshot_limit_manual'])
         except (TypeError, KeyError, IndexError):
             pass
         else:
-            total = Snapshot.objects.filter(vm=self._vm, type=Snapshot.MANUAL).count()
+            total = Snapshot.objects.filter(
+                vm=self._vm, type=Snapshot.MANUAL).count()
             if total + snapc > limit:
                 raise forms.ValidationError(_('Snapshot limit reached'))
 
@@ -765,7 +797,7 @@ class CreateSnapshotForm(SnapshotForm):
 
 class UpdateSnapshotForm(SnapshotForm):
     def __init__(self, *args, **kwargs):
-        super(UpdateSnapshotForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['name'].widget.attrs['disabled'] = 'disabled'
         self.fields['name'].widget.attrs['class'] += ' uneditable-input'
         self.fields['disk_id'].widget.attrs['disabled'] = 'disabled'
@@ -803,13 +835,16 @@ class BackupDefineForm(SerializerForm, HostnameForm):
                                          coerce=int, widget=forms.Select(attrs={'class': 'narrow input-select2',
                                                                                 'required': 'required'}))
     bwlimit = forms.IntegerField(label=_('Bandwidth limit'), required=False,
-                                 help_text=_('Optional transfer rate limit in bytes.'),
+                                 help_text=_(
+                                     'Optional transfer rate limit in bytes.'),
                                  widget=NumberInput(attrs={'class': 'input-transparent narrow'}))
 
     def __init__(self, request, vm, *args, **kwargs):
-        super(BackupDefineForm, self).__init__(request, vm, *args, **kwargs)
-        self.fields['retention'].help_text = _('Maximum number of backups to keep.')
-        self.fields['node'].choices = get_nodes(request, is_backup=True).values_list('hostname', 'hostname')
+        super().__init__(request, vm, *args, **kwargs)
+        self.fields['retention'].help_text = _(
+            'Maximum number of backups to keep.')
+        self.fields['node'].choices = get_nodes(
+            request, is_backup=True).values_list('hostname', 'hostname')
         self.fields['zpool'].choices = get_zpools(request).filter(node__is_backup=True) \
             .values_list('zpool', 'storage__alias').distinct()
 
@@ -820,7 +855,7 @@ class CreateBackupDefineForm(BackupDefineForm, CreateSnapshotDefineForm):
 
 class UpdateBackupDefineForm(BackupDefineForm, UpdateSnapshotDefineForm):
     def __init__(self, *args, **kwargs):
-        super(UpdateBackupDefineForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['type'].widget.attrs['disabled'] = 'disabled'
 
 
@@ -834,7 +869,7 @@ class BackupForm(HostnameForm):
 
     def __init__(self, vm, *args, **kwargs):
         self._vm = vm
-        super(BackupForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
 
 class CreateBackupForm(BackupForm):
@@ -845,7 +880,7 @@ class CreateBackupForm(BackupForm):
                                widget=forms.Select(attrs={'class': 'input-select2 narrow', 'required': 'required'}))
 
     def __init__(self, vm, bkpdefs, *args, **kwargs):
-        super(CreateBackupForm, self).__init__(vm, *args, **kwargs)
+        super().__init__(vm, *args, **kwargs)
         # Displays node hostname (complete web_data)
         disks = vm.json_active_get_disks()
 
@@ -855,10 +890,10 @@ class CreateBackupForm(BackupForm):
             except IndexError:
                 return {'size': 0}
 
-        self.fields['define'].choices = [('%s@%s' % (i.name,
-                                                     i.array_disk_id),
-                                          '%s - %s' % (i.name,
-                                                       disk_id_option(i.array_disk_id, get_disk(i.array_disk_id - 1))))
+        self.fields['define'].choices = [('{}@{}'.format(i.name,
+                                                         i.array_disk_id),
+                                          '{} - {}'.format(
+                                              i.name, disk_id_option(i.array_disk_id, get_disk(i.array_disk_id - 1))))
                                          for i in bkpdefs]
 
 
@@ -874,12 +909,13 @@ class UpdateBackupForm(BackupForm):
                                                          'disabled': 'disabled'}))
 
     def __init__(self, *args, **kwargs):
-        super(UpdateBackupForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if self._vm:
             self.fields['disk_id'].choices = vm_disk_id_choices(self._vm)
         else:
             # we use DISK_ID_MAX_BHYVE here because it's bigger than DISK_ID_MAX
-            self.fields['disk_id'].choices = [(i, _('Disk') + ' %d' % i) for i in range(1, DISK_ID_MAX_BHYVE + 1)]
+            self.fields['disk_id'].choices = [
+                (i, _('Disk') + ' %d' % i) for i in range(1, DISK_ID_MAX_BHYVE + 1)]
 
     def _get_real_disk_id(self):
         return Backup.get_disk_id(self._vm, self.cleaned_data['disk_id'])
@@ -911,7 +947,7 @@ class RestoreBackupForm(forms.Form):
                                                                        'required': 'required'}))
 
     def __init__(self, vms, *args, **kwargs):
-        super(RestoreBackupForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         # noinspection PyShadowingNames
         def disks(vm):
@@ -946,6 +982,6 @@ class SnapshotImageForm(HostnameForm, _ImageForm):
                                                                 'required': 'required', 'disabled': 'disabled'}))
 
     def __init__(self, vm, *args, **kwargs):
-        super(SnapshotImageForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._vm = vm
         self.fields['disk_id'].choices = vm_disk_id_choices(vm)

@@ -1,4 +1,5 @@
-from unittest import TestCase
+import os
+from unittest import TestCase, skipUnless
 
 from django.utils.crypto import get_random_string
 from django.conf import settings
@@ -12,6 +13,8 @@ from vms.models import Dc
 from gui.models import User, Role
 
 
+@skipUnless(os.environ.get('ESDC_ZABBIX_INTEGRATION'),
+            'requires a live Zabbix server and a seeded database')
 class ZabbixAPIAdapterTests(TestCase):
     """
     These tests are designed to run in one and only one DC.
@@ -123,10 +126,10 @@ class ZabbixAPIAdapterTests(TestCase):
                                                                                              wanted_user_media_sendto))
             elif media_type_desc:
                 self.assertNotIn(media_type_desc, zabbix_user_medias,
-                                 'user should not have media type={} in zabbix'.format(media_type))
+                                 f'user should not have media type={media_type} in zabbix')
             elif wanted_user_media_sendto:
-                self.assertNotIn(wanted_user_media_sendto, zabbix_user_medias.values(),
-                                 'user should not have media type={} in zabbix'.format(media_type))
+                self.assertNotIn(wanted_user_media_sendto, list(zabbix_user_medias.values()),
+                                 f'user should not have media type={media_type} in zabbix')
             else:
                 raise AssertionError
 
@@ -146,14 +149,14 @@ class ZabbixAPIAdapterTests(TestCase):
         zabbix_user_group_users = {user['alias']: user for user in zabbix_user_group.get('users', [])}
 
         if empty:
-            self.assertEquals(len(zabbix_user_group_users), 0, 'the group should be empty in zabbix')
+            self.assertEqual(len(zabbix_user_group_users), 0, 'the group should be empty in zabbix')
             return
 
         for db_user in db_group.user_set.all():
             self.assertIn(db_user.username, zabbix_user_group_users,
                           'user should be member of the user group in zabbix')
             zabbix_user = self._get_zabbix_user(db_user)
-            self.assertEquals(zabbix_user_group_users[db_user.username]['userid'], zabbix_user['userid'])
+            self.assertEqual(zabbix_user_group_users[db_user.username]['userid'], zabbix_user['userid'])
             self._check_user_media(db_user, zabbix_user)
 
     def _delete_zabbix_user_group(self, db_group, last_for_all_users=False):
@@ -183,9 +186,9 @@ class ZabbixAPIAdapterTests(TestCase):
 
         self.assertEqual(len(zabbix_user_), 1, 'user should be in zabbix by now')
         zabbix_user = zabbix_user_[0]
-        zabbix_user_groups = set(group['name'] for group in zabbix_user.get('usrgrps', []))
-        wanted_zabbix_user_groups = set(ZabbixUserGroupContainer.user_group_name_factory(self.dc.name, db_group.name)
-                                        for db_group in db_user.roles.all())
+        zabbix_user_groups = {group['name'] for group in zabbix_user.get('usrgrps', [])}
+        wanted_zabbix_user_groups = {ZabbixUserGroupContainer.user_group_name_factory(self.dc.name, db_group.name)
+                                     for db_group in db_user.roles.all()}
         self.assertSetEqual(zabbix_user_groups, wanted_zabbix_user_groups, "user's groups in zabbix should "
                                                                            "match groups in DB")
         self._check_user_media(db_user, zabbix_user)

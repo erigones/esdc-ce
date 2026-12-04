@@ -18,7 +18,8 @@ class DomainMetadata(models.Model):
         content text
     );
     """
-    domain = models.ForeignKey('pdns.Domain', blank=True, null=True)
+    domain = models.ForeignKey(
+        'pdns.Domain', on_delete=models.CASCADE, blank=True, null=True)
     kind = models.CharField(max_length=32, blank=True, null=True)
     content = models.TextField(blank=True, null=True)
 
@@ -27,17 +28,17 @@ class DomainMetadata(models.Model):
         db_table = 'domainmetadata'
 
     def __unicode__(self):
-        return '(%s: %s=%s)' % (self.domain, self.kind, self.content)
+        return '({}: {}={})'.format(self.domain, self.kind, self.content)
 
     def save(self, *args, **kwargs):
         logger.info('Saving domainmetadata entry for domain "%s": "%s"="%s"',
                     self.domain, self.kind, self.content)
-        return super(DomainMetadata, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         logger.info('Deleting domainmetadata entry for domain "%s": "%s"="%s"',
                     self.domain, self.kind, self.content)
-        return super(DomainMetadata, self).delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)
 
     @property
     def get_content(self):
@@ -78,7 +79,8 @@ class TsigKey(models.Model):
     ALGORITHMS = [x[1] for x in ALGORITHM]
 
     name = models.CharField(max_length=255, blank=True, null=True)
-    algorithm = models.CharField(max_length=50, blank=True, null=True, choices=ALGORITHM, default=ALGORITHM_DEFAULT)
+    algorithm = models.CharField(
+        max_length=50, blank=True, null=True, choices=ALGORITHM, default=ALGORITHM_DEFAULT)
     secret = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
@@ -88,23 +90,24 @@ class TsigKey(models.Model):
 
     def validate(self):
         logger.error('Matching name: ', self.name)
-        if not re.match('^[A-Za-z0-9\._/-]{1,250}$', self.name):
+        if not re.match(r'^[A-Za-z0-9\._/-]{1,250}$', self.name):
             logger.error('Matching name 2x: ', self.name)
             raise InvalidInput('Invalid TSIG name: "%s"' % self.name)
         if len(self.secret) > 250:
             raise InvalidInput('TSIG secret too long')
         if self.algorithm not in self.ALGORITHMS:
-            raise InvalidInput('Invalid TSIG algorithm: "%s". Must be one of: %s' % (self.algorithm, self.ALGORITHMS))
+            raise InvalidInput('Invalid TSIG algorithm: "{}". Must be one of: {}'.format(
+                self.algorithm, self.ALGORITHMS))
         return True
 
     def __str__(self):
-        return '(%s:%s:%s)' % (self.algorithm, self.name, self.secret)
+        return '({}:{}:{})'.format(self.algorithm, self.name, self.secret)
 
     def __unicode__(self):
         return self.__str__()
 
     def to_str(self):
-        return '%s:%s:%s' % (self.algorithm, self.name, self.secret)
+        return '{}:{}:{}'.format(self.algorithm, self.name, self.secret)
 
     # def save(self, *args, **kwargs):
     #     logger.info('Saving tsigkey entry "%s" with algoritm "%s" and content "%s"',
@@ -117,7 +120,7 @@ class TsigKey(models.Model):
 
         logger.info('Deleting tsigkey entry "%s" with algoritm "%s" and content "%s"',
                     self.name, self.algorithm, self.secret)
-        return super(TsigKey, self).delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)
 
     @staticmethod
     def get_linked_axfr_keys(domain):
@@ -143,12 +146,14 @@ class TsigKey(models.Model):
         :return: django exception on error, else nothing
         """
         try:
-            DomainMetadata.objects.get(kind='TSIG-ALLOW-AXFR', domain_id=domain.id, content=self.name)
+            DomainMetadata.objects.get(
+                kind='TSIG-ALLOW-AXFR', domain_id=domain.id, content=self.name)
             # key already exists, do nothing
             return
 
         except DomainMetadata.DoesNotExist:
-            DomainMetadata(kind='TSIG-ALLOW-AXFR', domain_id=domain.id, content=self.name).save()
+            DomainMetadata(kind='TSIG-ALLOW-AXFR',
+                           domain_id=domain.id, content=self.name).save()
 
     def unlink_axfr_domain(self, domain):
         """
@@ -157,11 +162,13 @@ class TsigKey(models.Model):
         :return: django exception on error, else nothing
         """
         try:
-            link = DomainMetadata.objects.get(kind='TSIG-ALLOW-AXFR', domain_id=domain.id, content=self.name)
+            link = DomainMetadata.objects.get(
+                kind='TSIG-ALLOW-AXFR', domain_id=domain.id, content=self.name)
             link.delete()
             if len(self.get_linked_axfr_domains()) == 0:
                 # no domains use this key anymore... we can delete it
-                logger.info('The TSIG key "%s" is no longer in use. Deleting it.' % self.name)
+                logger.info(
+                    'The TSIG key "%s" is no longer in use. Deleting it.' % self.name)
                 self.delete()
 
         except DomainMetadata.DoesNotExist:

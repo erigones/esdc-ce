@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 import os
 from logging import getLogger
 from subprocess import PIPE, STDOUT
@@ -52,7 +50,7 @@ def node_worker_start(sender):
     worker = sender.split('@')
 
     if worker[0].startswith(Q_FAST):
-        queue = '%s.%s' % (Q_FAST, worker[1])
+        queue = '{}.{}'.format(Q_FAST, worker[1])
 
         try:
             node_uuid = fetch_node_uuid()
@@ -131,7 +129,7 @@ def update_command(version, key=None, cert=None, force=False, sudo=False, run=Fa
         try:
             with os.fdopen(os.open(ssl_key_file, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as f:
                 f.write(key)
-        except IOError as err:
+        except OSError as err:
             logger.error('Error writing private key to file %s (%s)', ssl_key_file, err)
 
     # this serves double purpose to check if file was properly written
@@ -143,7 +141,7 @@ def update_command(version, key=None, cert=None, force=False, sudo=False, run=Fa
         try:
             with os.fdopen(os.open(ssl_cert_file, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as f:
                 f.write(cert)
-        except IOError as err:
+        except OSError as err:
             logger.error('Error writing private cert to file %s (%s)', ssl_cert_file, err)
 
     # this serves double purpose to check if file was properly written
@@ -195,7 +193,7 @@ def system_read_logs(state, log_files):
         try:
             with open(abs_path_name) as f:
                 log_files_result[log] = read_file(f)
-        except IOError as exc:
+        except OSError as exc:
             logger.error('Error retrieving log file %s (%s)', abs_path_name, exc)
             # return an empty string for the log file which raised the exception
             log_files_result[log] = None

@@ -27,15 +27,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Provides various authentication policies.
 """
-from __future__ import unicode_literals
+
 
 import base64
 import binascii
 
 from django.contrib.auth import authenticate, get_user_model
 from django.middleware.csrf import CsrfViewMiddleware
-from django.utils.six import text_type
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from api import exceptions
 from api.settings import HTTP_HEADER_ENCODING
@@ -47,8 +46,8 @@ def get_authorization_header(request):
 
     Hide some test client ickiness where the header can be unicode.
     """
-    auth = request.META.get('HTTP_AUTHORIZATION', b'')
-    if isinstance(auth, text_type):
+    auth = request.headers.get('authorization', b'')
+    if isinstance(auth, str):
         # Work around django test client oddness
         auth = auth.encode(HTTP_HEADER_ENCODING)
     return auth
@@ -60,7 +59,7 @@ class CSRFCheck(CsrfViewMiddleware):
         return reason
 
 
-class BaseAuthentication(object):
+class BaseAuthentication:
     """
     All authentication classes should extend BaseAuthentication.
     """
@@ -164,7 +163,15 @@ class SessionAuthentication(BaseAuthentication):
         """
         Enforce CSRF validation for session based authentication.
         """
-        reason = CSRFCheck().process_view(request, None, (), {})
+        # Django 5 requires MiddlewareMixin subclasses to receive get_response.
+        # process_request() loads the CSRF secret (cookie or session) into
+        # request.META; without it process_view() always reports a missing cookie.
+        # Run the check on the underlying HttpRequest: the API Request wrapper
+        # parses request.POST as an API body (JSON), which rejects GUI form data.
+        django_request = getattr(request, '_request', request)
+        check = CSRFCheck(lambda request: None)
+        check.process_request(django_request)
+        reason = check.process_view(django_request, None, (), {})
         if reason:
             # CSRF failed, bail with explicit error message
             raise exceptions.PermissionDenied('CSRF Failed: %s' % reason)

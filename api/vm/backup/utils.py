@@ -11,7 +11,7 @@ logger = get_task_logger(__name__)
 BACKUP_TASK_EXPIRES = 14400
 
 try:
-    t_long = long
+    t_long = int
 except NameError:
     t_long = int
 
@@ -74,15 +74,15 @@ def get_backup_cmd(action, bkp, bkps=None, define=None, zfs_filesystem=None, fsf
 
     if action == 'create':
         if file_backup:
-            cmd_args.append('-f "%s" -s %s -m "%s" -j -' % (bkp.create_file_path(), zfs_filesystem,
-                                                            bkp.create_file_manifest_path()))
+            cmd_args.append('-f "{}" -s {} -m "{}" -j -'.format(bkp.create_file_path(), zfs_filesystem,
+                                                                bkp.create_file_manifest_path()))
 
             if define.compression:
                 cmd_args.append('-c %s' % define.get_compression_display())
         else:
-            cmd_args.append('-d %s -s %s@%s -n "%s" -m "%s" -j -' % (bkp.create_dataset_path(), zfs_filesystem,
-                                                                     bkp.snap_name, bkp.name,
-                                                                     bkp.create_dataset_manifest_path()))
+            cmd_args.append('-d {} -s {}@{} -n "{}" -m "{}" -j -'.format(bkp.create_dataset_path(), zfs_filesystem,
+                                                                         bkp.snap_name, bkp.name,
+                                                                         bkp.create_dataset_manifest_path()))
 
         if define.bwlimit:
             cmd_args.append('-l %d' % define.bwlimit)
@@ -103,9 +103,9 @@ def get_backup_cmd(action, bkp, bkps=None, define=None, zfs_filesystem=None, fsf
 
             if vm:
                 if bkps:
-                    last = ' '.join(['%s@%s' % (b.zfs_filesystem_real, b.snap_name) for b in bkps if b.last])
+                    last = ' '.join(['{}@{}'.format(b.zfs_filesystem_real, b.snap_name) for b in bkps if b.last])
                 elif bkp.last:
-                    last = '%s@%s' % (bkp.zfs_filesystem_real, bkp.snap_name)
+                    last = '{}@{}'.format(bkp.zfs_filesystem_real, bkp.snap_name)
                 else:
                     last = None
 
@@ -117,14 +117,14 @@ def get_backup_cmd(action, bkp, bkps=None, define=None, zfs_filesystem=None, fsf
 
     elif action == 'restore':
         if file_backup:
-            cmd_args.append('-f "%s" -d %s -c %s' % (bkp.file_path, zfs_filesystem, bkp.checksum))
+            cmd_args.append('-f "{}" -d {} -c {}'.format(bkp.file_path, zfs_filesystem, bkp.checksum))
         else:
-            cmd_args.append('-s %s -d %s' % (bkp.file_path, zfs_filesystem))
+            cmd_args.append('-s {} -d {}'.format(bkp.file_path, zfs_filesystem))
 
     else:
         raise APIError('Invalid backup action')
 
-    return 'esbackup %s-%s %s' % (action_prefix, action, ' '.join(cmd_args))
+    return 'esbackup {}-{} {}'.format(action_prefix, action, ' '.join(cmd_args))
 
 
 def is_backup_task_running(obj):
@@ -132,7 +132,7 @@ def is_backup_task_running(obj):
     bkp_tasks = obj.get_tasks(match_dict={'view': 'vm_backup'})
     bkp_tasks.update(obj.get_tasks(match_dict={'view': 'vm_backup_list'}))
 
-    return any(t.get('method', '').upper() in ('POST', 'PUT', 'DELETE') for t in bkp_tasks.values())
+    return any(t.get('method', '').upper() in ('POST', 'PUT', 'DELETE') for t in list(bkp_tasks.values()))
 
 
 def sync_backups(db_backups, node_snaps):

@@ -14,8 +14,9 @@ function update_content(url, go_back_on_error) {
   // this will clear the backdrop.
   hide_loading_screen();
 
-  // Show loading screen for ajax movement
-  var backdrop = get_loading_screen();
+  // Show the tracked loading screen for ajax movement, so that a stuck
+  // request or an error in a handler cannot leave the overlay on screen.
+  show_loading_screen();
 
   // Load will also remove the darkness
   AJAX = $.ajax({
@@ -24,12 +25,11 @@ function update_content(url, go_back_on_error) {
     cache: false,
     timeout: TIMEOUT,
     beforeSend: function(xhr, ajaxOptions) {
-      backdrop.appendTo(document.body);
       $('body').css('cursor', 'wait');
     },
     complete: function(xhr) {
       AJAX = null;
-      backdrop.detach();
+      hide_loading_screen();
       $('body').css('cursor', 'auto');
     },
 

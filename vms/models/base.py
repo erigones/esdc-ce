@@ -2,19 +2,18 @@ import re
 
 from django.db import models, transaction
 from django.utils import timezone
-from django.utils.six import iteritems, with_metaclass
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousOperation
 from django.contrib.contenttypes.models import ContentType
-from djcelery.models import PeriodicTask, CrontabSchedule
+from django_celery_beat.models import PeriodicTask, CrontabSchedule
 
 import base64
 import copy
 
 try:
     # noinspection PyPep8Naming
-    import cPickle as pickle
+    import pickle as pickle
 except ImportError:
     import pickle
 
@@ -39,7 +38,7 @@ class _DummyModelBase(type):
         return new_class
 
 
-class _DummyModel(with_metaclass(_DummyModelBase)):
+class _DummyModel(metaclass=_DummyModelBase):
     """
     Dummy model simulating some properties of django models
     """
@@ -49,7 +48,7 @@ class _DummyModel(with_metaclass(_DummyModelBase)):
         pass
 
 
-class _DummyDataModel(with_metaclass(_DummyModelBase)):
+class _DummyDataModel(metaclass=_DummyModelBase):
     """
     Dummy model simulating some properties of django models + serialization of internal data dictionary.
     """
@@ -57,8 +56,8 @@ class _DummyDataModel(with_metaclass(_DummyModelBase)):
         pass
 
     def __new__(cls, *args, **kwargs):
-        # noinspection PyArgumentList
-        obj = super(_DummyDataModel, cls).__new__(cls, *args, **kwargs)
+        # object.__new__() does not accept constructor arguments on Python 3
+        obj = super().__new__(cls)
         obj._data = {}
         return obj
 
@@ -69,19 +68,19 @@ class _DummyDataModel(with_metaclass(_DummyModelBase)):
     def __getattr__(self, key):
         if key.startswith('_'):
             # noinspection PyUnresolvedReferences
-            return super(_DummyDataModel, self).__getattr__(key)
+            return super().__getattr__(key)
         else:
             return self._data[key]
 
     def __setattr__(self, key, value):
         if key.startswith('_'):
-            return super(_DummyDataModel, self).__setattr__(key, value)
+            return super().__setattr__(key, value)
         else:
             self._data[key] = value
 
     def __delattr__(self, key):
         if key.startswith('_'):
-            return super(_DummyDataModel, self).__delattr__(key)
+            return super().__delattr__(key)
         else:
             return self._data.__delitem__(key)
 
@@ -92,7 +91,7 @@ class _DummyDataModel(with_metaclass(_DummyModelBase)):
         self._data = state
 
     def __iter__(self):
-        return iteritems(self._data)
+        return iter(self._data.items())
 
     def __getitem__(self, item):
         return self._data.__getitem__(item)
@@ -115,7 +114,7 @@ class _PickleModel(models.Model):
     @staticmethod
     def _decode(xdata):
         """Unpickle data from DB and return a PickleDict object"""
-        data = pickle.loads(base64.decodestring(xdata))
+        data = pickle.loads(base64.b64decode(xdata))
         if not isinstance(data, PickleDict):
             data = PickleDict(data)
         return data
@@ -125,7 +124,7 @@ class _PickleModel(models.Model):
         """Pickle a dict object and return data, which can be saved in DB"""
         if not isinstance(xdata, dict):
             raise ValueError('json is not a dict')
-        return base64.encodestring(pickle.dumps(copy.copy(dict(xdata))))
+        return base64.b64encode(pickle.dumps(copy.copy(dict(xdata)))).decode('ascii')
 
 
 class _JsonPickleModel(_PickleModel):
@@ -229,7 +228,7 @@ class _StatusModel(models.Model):
         abstract = True
 
     def __init__(self, *args, **kwargs):
-        super(_StatusModel, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._orig_status = self.status
 
     @staticmethod
@@ -257,7 +256,7 @@ class _StatusModel(models.Model):
     def save(self, *args, **kwargs):
         """Update status_change and cache when needed"""
         if self._lock:  # Used for active json display in vm_define when the json is overwritten by active json
-            raise SuspiciousOperation('%s object "%s" is locked!' % (self.__class__.__name__, self))
+            raise SuspiciousOperation('{} object "{}" is locked!'.format(self.__class__.__name__, self))
 
         now = timezone.now()
         status_change_time = kwargs.pop('status_change_time', now)
@@ -271,7 +270,7 @@ class _StatusModel(models.Model):
         if self.status != self._orig_status:
             self.status_change = status_change_time
 
-        res = super(_StatusModel, self).save(*args, **kwargs)
+        res = super().save(*args, **kwargs)
 
         # update cache if status changed
         if self.status != self._orig_status and (update_fields is None or 'status' in update_fields):
@@ -410,7 +409,7 @@ class _VirtModel(models.Model):
         return '%s' % self.name
 
 
-class _UserTasksModel(object):
+class _UserTasksModel:
     """
     Model for working (listing, adding, removing) with user tasks related to this object.
 
@@ -449,15 +448,15 @@ class _UserTasksModel(object):
         tasks and if task is found return only the one task else return {}."""
         res = {}
 
-        for tid, task in iteritems(self._get_tasks(self.owner.id)):
+        for tid, task in self._get_tasks(self.owner.id).items():
             if task.get(self._pk_key, None) == self.pk:
                 res[tid] = task.get('apiview', {})
 
         if match_dict:
             subtasks = {}
 
-            for tid, task in iteritems(res):
-                match_found = all(task.get(k, None) == v for k, v in iteritems(match_dict))
+            for tid, task in res.items():
+                match_found = all(task.get(k, None) == v for k, v in match_dict.items())
 
                 if match_found:
                     subtasks[tid] = task
@@ -623,7 +622,7 @@ class _ScheduleModel(models.Model):
     PT = PeriodicTask
     _active = None  # cached enabled attribute
     _schedule = None  # cached crontab entry
-    periodic_task = models.ForeignKey(PT, null=True, blank=True)
+    periodic_task = models.ForeignKey(PT, on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         app_label = 'vms'
@@ -646,7 +645,7 @@ class _ScheduleModel(models.Model):
         def s(f):
             return f and str(f).replace(' ', '') or '*'
 
-        return '%s %s %s %s %s' % (s(c.minute), s(c.hour), s(c.day_of_month), s(c.month_of_year), s(c.day_of_week))
+        return '{} {} {} {} {}'.format(s(c.minute), s(c.hour), s(c.day_of_month), s(c.month_of_year), s(c.day_of_week))
 
     @property
     def active(self):
@@ -680,7 +679,7 @@ class _ScheduleModel(models.Model):
     def save(self, *args, **kwargs):
         """Create or update periodic task and cron schedule in DB"""
         # Save first, because the periodic_task needs this object's ID
-        super(_ScheduleModel, self).save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
         do_save = False
         pt = self.periodic_task

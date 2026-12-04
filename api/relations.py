@@ -30,19 +30,18 @@ Serializer fields that deal with relationships.
 These fields allow you to specify the style that should be used to represent
 model relationships, including hyperlinks, primary keys, or slugs.
 """
-from __future__ import unicode_literals
+
 
 import warnings
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.core.urlresolvers import resolve, get_script_prefix, NoReverseMatch
+from django.urls import NoReverseMatch, get_script_prefix, resolve
 from django import forms
 from django.db.models.fields import BLANK_CHOICE_DASH
 from django.forms import widgets
 from django.forms.models import ModelChoiceIterator
-from django.utils import six
-from django.utils.encoding import smart_text
-from django.utils.translation import ugettext_lazy as _
+from django.utils.encoding import smart_str
+from django.utils.translation import gettext_lazy as _
 from taggit.utils import split_strip
 
 from api.fields import Field, WritableField, get_component, is_simple_callable
@@ -87,7 +86,7 @@ class RelatedField(WritableField):
             self.form_field_class = self.many_form_field_class
 
         kwargs['read_only'] = kwargs.pop('read_only', self.read_only)
-        super(RelatedField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         if not self.required:
             # Accessed in ModelChoiceIterator django/forms/models.py:1034
@@ -97,7 +96,7 @@ class RelatedField(WritableField):
         self.queryset = queryset
 
     def initialize(self, parent, field_name):
-        super(RelatedField, self).initialize(parent, field_name)
+        super().initialize(parent, field_name)
         if self.queryset is None and not self.read_only:
             manager = getattr(self.parent.opts.model, self.source or field_name)
             if hasattr(manager, 'related'):  # Forward
@@ -116,11 +115,11 @@ class RelatedField(WritableField):
         """
         Return a readable representation for use with eg. select widgets.
         """
-        desc = smart_text(obj)
-        ident = smart_text(self.to_native(obj))
+        desc = smart_str(obj)
+        ident = smart_str(self.to_native(obj))
         if desc == ident:
             return desc
-        return "%s - %s" % (desc, ident)
+        return "{} - {}".format(desc, ident)
 
     def _get_queryset(self):
         return self._queryset
@@ -157,7 +156,7 @@ class RelatedField(WritableField):
     # Default value handling
 
     def get_default_value(self):
-        default = super(RelatedField, self).get_default_value()
+        default = super().get_default_value()
         if self.many and default is None:
             return []
         return default
@@ -242,11 +241,11 @@ class PrimaryKeyRelatedField(RelatedField):
         """
         Return a readable representation for use with eg. select widgets.
         """
-        desc = smart_text(obj)
-        ident = smart_text(self.to_native(obj.pk))
+        desc = smart_str(obj)
+        ident = smart_str(self.to_native(obj.pk))
         if desc == ident:
             return desc
-        return "%s - %s" % (desc, ident)
+        return "{} - {}".format(desc, ident)
 
     # TODO: Possibly change this to just take `obj`, through prob less performant
     def to_native(self, pk):
@@ -259,7 +258,7 @@ class PrimaryKeyRelatedField(RelatedField):
         try:
             return self.queryset.get(pk=data)
         except ObjectDoesNotExist:
-            msg = self.error_messages['does_not_exist'] % smart_text(data)
+            msg = self.error_messages['does_not_exist'] % smart_str(data)
             raise ValidationError(msg)
         except (TypeError, ValueError):
             received = type(data).__name__
@@ -324,7 +323,7 @@ class SlugRelatedField(RelatedField):
     def __init__(self, *args, **kwargs):
         self.slug_field = kwargs.pop('slug_field', None)
         assert self.slug_field, 'slug_field is required'
-        super(SlugRelatedField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def to_native(self, obj):
         return getattr(obj, self.slug_field)
@@ -337,7 +336,7 @@ class SlugRelatedField(RelatedField):
             return self.queryset.get(**{self.slug_field: data})
         except ObjectDoesNotExist:
             raise ValidationError(self.error_messages['does_not_exist'] %
-                                  (self.slug_field, smart_text(data)))
+                                  (self.slug_field, smart_str(data)))
         except (TypeError, ValueError):
             msg = self.error_messages['invalid']
             raise ValidationError(msg)
@@ -389,7 +388,7 @@ class HyperlinkedRelatedField(RelatedField):
         default_slug_kwarg = self.slug_url_kwarg or self.slug_field
         self.slug_url_kwarg = kwargs.pop('slug_url_kwarg', default_slug_kwarg)
 
-        super(HyperlinkedRelatedField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     # noinspection PyShadowingBuiltins
     def get_url(self, obj, view_name, request, format):
@@ -560,7 +559,7 @@ class HyperlinkedIdentityField(Field):
         self.pk_url_kwarg = kwargs.pop('pk_url_kwarg', self.pk_url_kwarg)
         self.slug_url_kwarg = kwargs.pop('slug_url_kwarg', default_slug_kwarg)
 
-        super(HyperlinkedIdentityField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     # noinspection PyShadowingBuiltins
     def field_to_native(self, obj, field_name):
@@ -641,8 +640,8 @@ class HyperlinkedIdentityField(Field):
 
 class DcsField(SlugRelatedField):
     def __init__(self, many=True, source='dc', read_only=True, slug_field='name', *args, **kwargs):
-        super(DcsField, self).__init__(many=many, source=source, read_only=read_only, slug_field=slug_field,
-                                       *args, **kwargs)
+        super().__init__(many=many, source=source, read_only=read_only, slug_field=slug_field,
+                         *args, **kwargs)
 
 
 class RelatedArrayField(SlugRelatedField):
@@ -651,7 +650,7 @@ class RelatedArrayField(SlugRelatedField):
     """
     def __init__(self, *args, **kwargs):
         kwargs['many'] = True
-        super(RelatedArrayField, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def field_from_native(self, data, files, field_name, into):
         if self.read_only:
@@ -671,7 +670,7 @@ class RelatedArrayField(SlugRelatedField):
 
                 if value == [''] or not value:
                     value = []
-                elif isinstance(value, six.string_types):
+                elif isinstance(value, str):
                     value = split_strip(value)
                 elif isinstance(value, (list, tuple)):
                     pass

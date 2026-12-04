@@ -27,7 +27,7 @@ class SessionAuthentication(_SessionAuthentication):
     This authentication mechanism is used whenever we call some API function from the web browser (/socket.io).
     """
     def authenticate(self, request):
-        auth = super(SessionAuthentication, self).authenticate(request)
+        auth = super().authenticate(request)
 
         if auth and request.path.startswith('/api/'):  # Someone is most probably calling /api/ from the web browser
             return None
@@ -40,7 +40,7 @@ class ApiKeyAuthentication(BaseAuthentication):
     Authenticate against api_key header.
     """
     def authenticate(self, request):
-        api_key = request.META.get('HTTP_ES_API_KEY', None)
+        api_key = request.headers.get('es-api-key', None)
 
         if not api_key:
             return None
@@ -64,7 +64,7 @@ class ExpireTokenAuthentication(TokenAuthentication):
     Add expiration functionality into TokenAuthentication.
     """
     def authenticate(self, request):
-        auth = super(ExpireTokenAuthentication, self).authenticate(request)
+        auth = super().authenticate(request)
 
         if not auth:
             return None

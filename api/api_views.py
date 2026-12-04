@@ -1,7 +1,6 @@
 """
 The APIView and TaskAPIView classes where get(), post(), put() and delete() methods should be defined.
 """
-from django.utils.six import text_type
 
 from que.tasks import execute
 from vms.models import DefaultDc
@@ -11,7 +10,7 @@ from api.exceptions import InvalidInput
 from api.task.response import TaskResponse, FailureTaskResponse, SuccessTaskResponse
 
 
-class APIView(object):
+class APIView:
     """
     API view helper.
     """
@@ -48,7 +47,7 @@ class APIView(object):
 
             if cls.order_by_field_map:
                 # noinspection PyUnresolvedReferences
-                cls._order_by_available_fields.update(cls.order_by_field_map.keys())
+                cls._order_by_available_fields.update(list(cls.order_by_field_map.keys()))
 
         return cls._order_by_available_fields
 
@@ -87,7 +86,7 @@ class APIView(object):
             order = data.get(order_var, None)
 
             if order:
-                return cls.validate_order_by(text_type(order).split(','))
+                return cls.validate_order_by(str(order).split(','))
 
         return cls.order_by_default
 

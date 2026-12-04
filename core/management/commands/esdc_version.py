@@ -13,7 +13,7 @@ class Command(DanubeCloudCommand):
         from core.version import __version__, __edition__
 
         if full:
-            version = '%s:%s' % (__edition__, __version__)
+            version = '{}:{}'.format(__edition__, __version__)
         else:
             version = __version__
 

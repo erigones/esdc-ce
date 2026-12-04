@@ -1,6 +1,3 @@
-from __future__ import absolute_import
-from __future__ import print_function
-
 import os
 import getpass
 
@@ -10,8 +7,6 @@ from contextlib import contextmanager
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.management import call_command
-# noinspection PyUnresolvedReferences
-from django.utils.six.moves import input
 
 from django.conf import settings
 
@@ -23,7 +18,7 @@ def lcd(dirpath):
     """A context manager which changes the working directory to the given
     path, and then changes it back to its previous value on exit."""
     prev_cwd = os.getcwd()
-    dirpath = dirpath.replace(' ', '\ ')  # noqa: W605
+    dirpath = dirpath.replace(' ', r'\ ')  # noqa: W605
 
     if not dirpath.startswith('/') and not dirpath.startswith('~'):
         new_cwd = os.path.join(os.path.abspath(os.getcwd()), dirpath)
@@ -56,22 +51,40 @@ class DanubeCloudCommand(BaseCommand):
     cmd_tag = 'git symbolic-ref -q --short HEAD || git describe --tags --exact-match'
 
     default_verbosity = 1
+    requires_system_checks = []
     verbose = False
     strip_newline = False
     colors = shell_color
     options = ()
-    option_list = BaseCommand.option_list + (
+    option_list = (
         CommandOption('--no-newline', action='store_true', dest='no_newline', default=False,
                       help='Strip newlines from output'),
     )
 
     _local_username = None
 
+    def add_arguments(self, parser):
+        """Translate the historical optparse-based option_list to argparse."""
+        for option in self.option_list:
+            kwargs = {}
+
+            for attr in ('action', 'dest', 'default', 'help', 'choices', 'const'):
+                if hasattr(option, attr):
+                    value = getattr(option, attr)
+                    if value is not None or attr == 'default':
+                        kwargs[attr] = value
+
+            if getattr(option, 'type', None) not in (None, 'string'):
+                kwargs['type'] = {'int': int, 'float': float}.get(option.type, str)
+
+            args = list(option._short_opts) + list(option._long_opts)
+            parser.add_argument(*args, **kwargs)
+
     def __init__(self, **kwargs):
         if self.options:
             self.option_list = self.__class__.option_list + self.options
 
-        super(DanubeCloudCommand, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def get_version(self):
         """This isn't used anywhere"""
@@ -80,10 +93,16 @@ class DanubeCloudCommand(BaseCommand):
 
     def get_git_version(self):
         with lcd(self.PROJECT_DIR):
-            _tag = self.local(self.cmd_tag, capture=True).strip().split('/')[-1]
+            _tag = self.local(self.cmd_tag, capture=True).strip()
             _sha = self.local(self.cmd_sha, capture=True).strip()
 
-            return _tag, _sha
+            if isinstance(_tag, bytes):
+                _tag = _tag.decode('utf-8', errors='replace')
+
+            if isinstance(_sha, bytes):
+                _sha = _sha.decode('utf-8', errors='replace')
+
+            return _tag.split('/')[-1], _sha
 
     def execute(self, *args, **options):
         """Set some default attributes before calling handle()"""
@@ -94,13 +113,13 @@ class DanubeCloudCommand(BaseCommand):
             options['no_color'] = True
             self.colors = no_color
 
-        return super(DanubeCloudCommand, self).execute(*args, **options)
+        return super().execute(*args, **options)
 
     @staticmethod
     def confirm(question, default='yes'):
         """
         http://stackoverflow.com/questions/3041986/python-command-line-yes-no-input
-        Ask a yes/no question via raw_input() and return their answer.
+        Ask a yes/no question via input() and return their answer.
 
         "question" is a string that is presented to the user.
         "default" is the presumed answer if the user just hits <Enter>.
@@ -151,8 +170,8 @@ class DanubeCloudCommand(BaseCommand):
     @property
     def command_prompt(self):
         """Return command prompt: [user@localhost CWD] """
-        return '%s%s:%s]' % (self.colors.reset('['), self.colors.cyan('%s@localhost' % self.local_username),
-                             self.colors.blue(os.path.realpath(os.getcwd())))
+        return '{}{}:{}]'.format(self.colors.reset('['), self.colors.cyan('%s@localhost' % self.local_username),
+                                 self.colors.blue(os.path.realpath(os.getcwd())))
 
     def display(self, text, stderr=False, color=None, ending=None):
         """Display message on stdout or stderr"""
@@ -186,7 +205,7 @@ class DanubeCloudCommand(BaseCommand):
             out_stream = err_stream = None
 
         if echo_command:
-            self.display('%s %s' % (self.command_prompt, command), stderr=True)
+            self.display('{} {}'.format(self.command_prompt, command), stderr=True)
 
         p = Popen(command, shell=shell, stdout=out_stream, stderr=err_stream, close_fds=True, bufsize=-1)
         stdout, stderr = p.communicate()
@@ -206,8 +225,8 @@ class DanubeCloudCommand(BaseCommand):
         """Run Django management command. WARNING: the kwargs options have usually different names
         than the command line parameters - check the source code of the specific django command for more info"""
         if kwargs.pop('echo_command', self.verbose):
-            params = ' '.join(['--%s=%s' % (k, repr(v)) for k, v in kwargs.items()] + list(args))
-            self.display('%s manage.py %s %s' % (self.command_prompt, cmd, params), stderr=True)
+            params = ' '.join(['--{}={}'.format(k, repr(v)) for k, v in list(kwargs.items())] + list(args))
+            self.display('{} manage.py {} {}'.format(self.command_prompt, cmd, params), stderr=True)
 
         return call_command(cmd, *args, **kwargs)
 
@@ -216,7 +235,7 @@ class DanubeCloudCommand(BaseCommand):
         cmd_desc = 'ctl.sh ' + ' '.join(cmd)
 
         if kwargs.get('echo_command', self.verbose):
-            self.display('%s %s' % (self.command_prompt, cmd_desc), stderr=True)
+            self.display('{} {}'.format(self.command_prompt, cmd_desc), stderr=True)
 
         cmd = (self.CTLSH,) + cmd
         p = Popen(cmd, shell=False, close_fds=True, bufsize=-1)

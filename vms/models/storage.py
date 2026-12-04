@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core.cache import cache
 import decimal
 
@@ -8,7 +8,7 @@ from vms.models.base import _VirtModel, _UserTasksModel
 from vms.models.dc import Dc
 
 try:
-    t_long = long
+    t_long = int
 except NameError:
     t_long = int
 
@@ -145,8 +145,8 @@ class NodeStorage(models.Model, _UserTasksModel):
     _dc = None  # Dc object used to simplify API/GUI views
 
     zpool = models.CharField(_('Zpool'), max_length=64, db_index=True)
-    node = models.ForeignKey('vms.Node', verbose_name=_('Compute node'))
-    storage = models.ForeignKey(Storage, verbose_name=_('Storage'))
+    node = models.ForeignKey('vms.Node', on_delete=models.CASCADE, verbose_name=_('Compute node'))
+    storage = models.ForeignKey(Storage, on_delete=models.CASCADE, verbose_name=_('Storage'))
     dc = models.ManyToManyField(Dc, verbose_name=_('Datacenter'), blank=True)
     images = models.ManyToManyField('vms.Image', verbose_name=_('Images'), blank=True)
 
@@ -161,11 +161,11 @@ class NodeStorage(models.Model, _UserTasksModel):
 
     @property
     def alias(self):  # task log requirement
-        return '%s@%s' % (self.storage.alias, self.node.hostname)
+        return '{}@{}'.format(self.storage.alias, self.node.hostname)
 
     @property
     def name(self):  # task log requirement
-        return '%s@%s' % (self.zpool, self.node.hostname)
+        return '{}@{}'.format(self.zpool, self.node.hostname)
 
     @property
     def owner(self):  # task log requirement
@@ -386,7 +386,7 @@ class NodeStorage(models.Model, _UserTasksModel):
                                   recalculate_dc_backups_size=recalculate_dc_backups_size,
                                   recalculate_images_size=recalculate_images_size)
 
-        ret = super(NodeStorage, self).save(**kwargs)
+        ret = super().save(**kwargs)
 
         if update_resources and update_dcnode_resources:
             from vms.models.node import DcNode

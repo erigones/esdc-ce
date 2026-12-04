@@ -17,7 +17,7 @@ class VmQGA(APIView):
     api.vm.qga.views.vm_qga
     """
     def __init__(self, request, hostname_or_uuid, command, data):
-        super(VmQGA, self).__init__(request)
+        super().__init__(request)
         self.hostname_or_uuid = hostname_or_uuid
         self.command = command
         self.data = data
@@ -46,7 +46,7 @@ class VmQGA(APIView):
             'hostname': vm.hostname,
             'command': command,
         }
-        cmd = 'qga-client %s %s 2>&1' % (vm.qga_socket_path, ' '.join(ser.get_full_command()))
+        cmd = 'qga-client {} {} 2>&1'.format(vm.qga_socket_path, ' '.join(ser.get_full_command()))
         lock = 'vm_qga vm:%s' % vm.uuid
         meta = {
             'output': {'returncode': 'returncode', 'stdout': 'message'},

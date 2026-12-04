@@ -1,7 +1,7 @@
 from django import forms
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.contrib import messages
-from django.core.urlresolvers import reverse
+from django.urls import reverse
 from logging import getLogger
 
 from api.dc.utils import get_dc, get_dcs
@@ -19,7 +19,7 @@ class DcSwitch(forms.Form):
     def __init__(self, request, *args, **kwargs):
         self.request = request
         kwargs['initial'] = {'name': request.dc.name}
-        super(DcSwitch, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['name'].choices = get_dcs(request).values_list('name', 'alias')
 
     def save(self):
