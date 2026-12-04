@@ -23,6 +23,27 @@ port; they are not regressions:
   ``/api/dc/<name>/``. A GET to ``/dc/<name>/`` returns 404 by design.
 
 
+Upgrading from a Django 1.8 installation
+=======================================
+
+The Django 1.8 releases stored periodic tasks with django-celery (``djcelery``),
+which this version replaces with django-celery-beat. On such a database plain
+``migrate`` stops with ``InconsistentMigrationHistory`` because
+``vms.0001_initial`` is applied while its ``django_celery_beat`` dependency is
+not. Use the dedicated command instead, which adopts the celery beat tables and
+then runs the ordinary migrations for both databases::
+
+    bin/manage.py upgrade_db
+
+``vms.0010_migrate_djcelery_periodic_tasks`` then copies the old periodic tasks
+into django-celery-beat and repoints the snapshot and backup definitions, so
+automatic snapshots and backups keep their schedule. Fresh installations do not
+need this command.
+
+The upgrade path is covered by ``bin/test-upgrade.py``, which restores the
+pre-port dumps from ``etc/testdata/`` into scratch databases, runs
+``upgrade_db`` and verifies the migrated data, schema, GUI and API.
+
 Links
 =====
 

@@ -117,5 +117,8 @@ jobs:
             exit 1
           fi
 
+      - name: Pre-port database upgrade test
+        run: python bin/test-upgrade.py
+
       - name: es smoke test
         run: python bin/test-es.py
