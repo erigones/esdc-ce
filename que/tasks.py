@@ -126,7 +126,9 @@ def _exc_signal(exc):
 
 
 @cq.task(name='que.tasks.execute', base=MetaTask, bind=True)  # noqa: R701
-def _execute(self, cmd, stdin, meta=None, callback=None):
+def _execute(self, cmd, stdin, meta=None, callback=None, lock=None, block=None, check_user_tasks=False):
+    # lock, block and check_user_tasks are consumed by MetaTask.__call__(); they must stay in the
+    # signature because Celery 5 validates the task arguments against run() before sending the task.
     """
     The "real" execute function.
     Just like executing a command in the shell on the compute node.
