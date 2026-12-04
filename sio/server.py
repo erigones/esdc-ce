@@ -9,6 +9,7 @@ The WSGI application in :mod:`core.wsgi` routes ``/socket.io/`` requests here
 before handing everything else to Django.
 """
 
+import json
 import logging
 import threading
 import time
@@ -17,6 +18,8 @@ import socketio
 from django.contrib.auth.middleware import AuthenticationMiddleware
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core.handlers.wsgi import WSGIRequest
+
+from api.utils import encoders
 
 from sio.monitor import que_monitor
 from sio.namespaces import APINamespace
@@ -54,6 +57,18 @@ def build_django_request(environ):
     return request
 
 
+def _json_safe(data):
+    """Convert a payload to plain JSON types.
+
+    API responses carry sets, datetimes, UUIDs and Decimal values, which the
+    plain ``json`` encoder used by python-socketio refuses; the event would be
+    dropped with a TypeError inside the packet encoder.  The conversion uses
+    the same encoder as the REST responses, so both transports carry the same
+    shapes to the browser.
+    """
+    return json.loads(json.dumps(data, cls=encoders.JSONEncoder))
+
+
 def _emit_to(sid, event, args):
     """Emit a Socket.IO event, preserving multiple callback arguments.
 
@@ -67,7 +82,7 @@ def _emit_to(sid, event, args):
         data = args[0]
     else:
         data = args
-    sio.emit(event, data, to=sid)
+    sio.emit(event, _json_safe(data), to=sid)
 
 
 def _get_session(sid):
