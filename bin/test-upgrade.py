@@ -171,8 +171,9 @@ def run_checks():
 
     admin = User.objects.get(username='admin')
 
-    check('user survives with password hash', lambda: 'superuser' if admin.is_superuser and
-          admin.check_password('preport-test-password') else (_ for _ in ()).throw(AssertionError('bad password check')))
+    check('user survives with password hash',
+          lambda: 'superuser' if admin.is_superuser and admin.check_password('preport-test-password')
+          else (_ for _ in ()).throw(AssertionError('bad password check')))
     check('user profile survives', lambda: UserProfile.objects.get(user=admin).user_id)
     check('second user, password and role survive',
           lambda: '%s/%s' % (User.objects.get(username='operator').api_access, Role.objects.get(name='Operator').name)
@@ -343,7 +344,7 @@ def main():
 
         # Pre-migration state of the restored dumps.
         legacy = psql_count(server, names['esdc'], "SELECT count(*) FROM information_schema.tables "
-                                                        "WHERE table_schema = 'public' AND table_name LIKE 'djcelery%'")
+                            "WHERE table_schema = 'public' AND table_name LIKE 'djcelery%'")
         check('dump contains pre-port djcelery tables', lambda: legacy if legacy >= 4 else
               (_ for _ in ()).throw(AssertionError('found %s djcelery tables' % legacy)))
         applied = psql_count(server, names['esdc'],
