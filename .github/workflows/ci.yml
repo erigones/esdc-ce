@@ -90,7 +90,10 @@ jobs:
           PGPASSWORD=esdc psql -h 127.0.0.1 -U esdc -d esdc -c 'CREATE DATABASE pdns'
 
       - name: Prepare runtime directories
-        run: mkdir -p var/log var/run var/lib
+        run: mkdir -p var/log var/run var/lib var/www/static
+
+      - name: Compress static assets
+        run: python bin/manage.py compress --force
 
       - name: Django check and migration check
         run: |
