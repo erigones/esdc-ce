@@ -9,16 +9,6 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     services:
-      redis:
-        image: redis:7
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
       postgres:
         image: postgres:16
         env:
@@ -55,7 +45,19 @@ jobs:
           pip install -r etc/requirements-init.txt -r etc/requirements-both.txt -r etc/requirements-mgmt.txt
           pip install flake8 radon
 
-      - name: Configure CI database and cache
+      - name: Start Redis
+        run: |
+          docker run -d --name ci-redis -p 6379:6379 redis:7 redis-server --requirepass S3cr3tP4ssw0rd
+          for attempt in $(seq 1 30); do
+            if docker exec ci-redis redis-cli -a S3cr3tP4ssw0rd ping 2>/dev/null | grep -q PONG; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Redis did not become ready" >&2
+          exit 1
+
+      - name: Configure CI database
         run: |
           cat > local_settings.py <<'EOF'
           DATABASES = {
@@ -82,16 +84,6 @@ jobs:
                   'PASSWORD': 'esdc',
                   'HOST': '127.0.0.1',
                   'PORT': '5432',
-              },
-          }
-          CACHES = {
-              'default': {
-                  'BACKEND': 'django_redis.cache.RedisCache',
-                  'LOCATION': 'redis://127.0.0.1:6379/0',
-              },
-              'redis': {
-                  'BACKEND': 'django_redis.cache.RedisCache',
-                  'LOCATION': 'redis://127.0.0.1:6379/0',
               },
           }
           EOF
